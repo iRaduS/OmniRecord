@@ -110,7 +110,8 @@ Clip reject reasons: `too_long`, `too_large`, `unreadable`, `no_video_stream`, `
 - **Tenancy:** for every org-scoped endpoint, a member of another org gets `404` and an unauthenticated call gets `401`.
 - **Auth:** a refresh token works once; reusing it revokes its family; a disabled user can't log in or refresh.
 - An event moves to `collecting` only with an artist and a `ready` track.
-- Generate requires `collecting` or `review` and at least `MIN_READY_CLIPS` ready, non-excluded clips. Scoring waits for personas `ready` or `fallback`.
+- Generate requires `collecting`, `review` or `failed`, a `ready` song, no render in flight and at least `MIN_READY_CLIPS` ready, non-excluded clips. The render asks for `min(OMNIMIX_TARGET_DURATION_S, song length)`. Scoring waits for personas `ready` or `fallback`.
+- A render's status only moves forward (`queued → submitted → running → completed | failed | cancelled`); nothing changes after a final status except Retry. A candidate is `received` only after a HEAD finds its video in the bucket.
 - A clip is `ready` only if probe duration ≤ 15.0 s (+0.25 s container tolerance), size ≤ 200 MB and a video stream exists.
 - Selecting a winner requires `review`, and the candidate must belong to that event's latest scored render.
 

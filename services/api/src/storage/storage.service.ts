@@ -21,6 +21,9 @@ export interface PresignedPut {
   expiresAt: Date;
 }
 
+/** Who will call a presigned URL: browsers use S3_PUBLIC_ENDPOINT, OmniMix its own endpoint, 24 h. */
+export type Audience = 'browser' | 'omnimix';
+
 export interface ObjectHead {
   sizeBytes: number;
   contentType: string | null;
@@ -35,6 +38,7 @@ export interface ObjectHead {
 export class StorageService {
   readonly internal?: S3Client;
   private readonly presigner?: S3Client;
+  private readonly omnimixPresigner?: S3Client;
 
   constructor(@Inject(API_ENV) private readonly env: ApiEnv) {
     if (env.S3_ENDPOINT && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY) {
@@ -54,6 +58,10 @@ export class StorageService {
       this.presigner = new S3Client({
         ...base,
         endpoint: env.S3_PUBLIC_ENDPOINT ?? env.S3_ENDPOINT,
+      });
+      this.omnimixPresigner = new S3Client({
+        ...base,
+        endpoint: env.OMNIMIX_S3_ENDPOINT ?? env.S3_PUBLIC_ENDPOINT ?? env.S3_ENDPOINT,
       });
     }
   }
@@ -75,28 +83,39 @@ export class StorageService {
   }
 
   /** A PUT the browser sends straight to S3. The Content-Type header is signed and must be sent. */
-  async presignPut(key: string, contentType: string): Promise<PresignedPut> {
-    const client = this.need(this.presigner);
+  async presignPut(
+    key: string,
+    contentType: string,
+    audience: Audience = 'browser',
+  ): Promise<PresignedPut> {
+    const ttl = audience === 'omnimix' ? PRESIGN_TTL_S.omnimix : PRESIGN_TTL_S.put;
     const url = await getSignedUrl(
-      client,
+      this.signer(audience),
       new PutObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key, ContentType: contentType }),
-      { expiresIn: PRESIGN_TTL_S.put, signableHeaders: new Set(['content-type']) },
+      { expiresIn: ttl, signableHeaders: new Set(['content-type']) },
     );
     return {
       url,
       headers: { 'Content-Type': contentType },
-      expiresAt: new Date(Date.now() + PRESIGN_TTL_S.put * 1000),
+      expiresAt: new Date(Date.now() + ttl * 1000),
     };
   }
 
-  async presignGet(key: string): Promise<{ url: string; expiresAt: Date }> {
-    const client = this.need(this.presigner);
+  async presignGet(
+    key: string,
+    audience: Audience = 'browser',
+  ): Promise<{ url: string; expiresAt: Date }> {
+    const ttl = audience === 'omnimix' ? PRESIGN_TTL_S.omnimix : PRESIGN_TTL_S.get;
     const url = await getSignedUrl(
-      client,
+      this.signer(audience),
       new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }),
-      { expiresIn: PRESIGN_TTL_S.get },
+      { expiresIn: ttl },
     );
-    return { url, expiresAt: new Date(Date.now() + PRESIGN_TTL_S.get * 1000) };
+    return { url, expiresAt: new Date(Date.now() + ttl * 1000) };
+  }
+
+  private signer(audience: Audience): S3Client {
+    return this.need(audience === 'omnimix' ? this.omnimixPresigner : this.presigner);
   }
 
   /** The object's size and type, or null when it isn't there. */

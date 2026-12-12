@@ -6,7 +6,7 @@ import { isDemo, streamEvents } from './client';
 import { LiveContext, markLive, type LiveStatus } from './liveState';
 import { qk } from './queries';
 
-type Topic = 'clips' | 'event' | 'jobs' | 'personas' | 'links' | 'events' | 'members';
+type Topic = 'clips' | 'event' | 'jobs' | 'personas' | 'links' | 'renders' | 'events' | 'members';
 type Notice =
   | { kind: 'clips_received'; count: number }
   | { kind: 'personas_ready' }
@@ -26,6 +26,10 @@ function refetchEvent(qc: QueryClient, orgId: string, eventId: string, topics: T
     else if (t === 'jobs') void qc.invalidateQueries({ queryKey: qk.jobs(orgId, eventId) });
     else if (t === 'personas') void qc.invalidateQueries({ queryKey: qk.personas(orgId, eventId) });
     else if (t === 'links') void qc.invalidateQueries({ queryKey: qk.links(orgId, eventId) });
+    else if (t === 'renders') {
+      void qc.invalidateQueries({ queryKey: qk.renders(orgId, eventId) });
+      void qc.invalidateQueries({ queryKey: ['orgs', orgId, 'renders'] });
+    }
   }
 }
 

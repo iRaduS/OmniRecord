@@ -24,7 +24,7 @@ After every concert, artists post "send us your videos!" on Instagram. The clips
 | Presentation site, admin dashboard, fan upload site | this repo | `apps/` |
 | API, auth, orchestration, storage, queues | this repo | `services/api` |
 | Swarm: media analysis, persona agents, FEO scoring | this repo | `services/analyzer`, `services/swarm-worker` |
-| OmniMix-1 (video model, GPU cluster) | colleague, separate repo | HTTP + webhooks: [docs/contracts/omnimix.md](docs/contracts/omnimix.md) |
+| OmniMix-1 (video model, GPU cluster) | `services/omnimix` (snapshot of `omni_records`, which runs on dgx11) | HTTP + webhooks over an SSH tunnel: [docs/contracts/omnimix.md](docs/contracts/omnimix.md) |
 | Data ingestion: scrapers and persona cards | colleague, in this repo | `services/analyzer/src/analyzer/ingestion/scrapers/` (the `ingestion.request` job): [docs/contracts/ingestion.md](docs/contracts/ingestion.md) |
 
 ## Stack
@@ -49,6 +49,7 @@ services/
   api/            NestJS REST API: auth, org endpoints, public upload endpoints, webhooks, orchestrator
   swarm-worker/   NestJS worker: perception, editor and persona agents, FEO scoring
   analyzer/       Python worker: media probing and proxies, the ingestion scrapers, candidate analysis (next)
+  omnimix/        OmniMix-1: the GPU pipeline and its OmniRecord service (runs on dgx11; weights stay there)
   llm-bridge/     (not built yet) OpenAI-compatible HTTP shim over CLI agents (codex exec, claude -p) on the Mac mini
   mocks/          omnimix-mock (stub until M3) and ingestion-mock (old HTTP path, unused)
 packages/
@@ -83,7 +84,7 @@ M0, M1 and M2 are done and run end to end on real data (see the [end-to-end run]
 - Teams invite each other by email from the Members page (no email is sent yet: the admin copies the invite link).
 - The swarm core (FEO maths, LLM layer, persona agents) is built and tested on a fake model, but not yet wired to the database.
 
-Next is M3, rendering through the OmniMix contract, so Generate, Renders and Results run on real data ([docs/ROADMAP.md](docs/ROADMAP.md#next-up)). Until then, those screens run on demo data (the switch in the dashboard's top bar). The presentation site is live at <https://omnirecord.pages.dev>.
+M3 runs on the real model: Generate sends the clip pool to OmniMix-1 on the GPU cluster, which renders three different candidates into the bucket, shown on the Renders screen. Next is M4, the swarm on the database, so Results runs on real data ([docs/ROADMAP.md](docs/ROADMAP.md#next-up)). Until then, Results runs on demo data (the switch in the dashboard's top bar). The presentation site is live at <https://omnirecord.pages.dev>.
 
 `docs/` is the source of truth for what we are building. When a decision changes, update the doc and the ADR in the same PR.
 
@@ -114,7 +115,7 @@ Then open <http://localhost:5174>:
 File uploads need S3 keys. `.env.example` already points at the team's RustFS on the Mac mini; put your personal key in `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. Without keys, everything else runs and readiness reports storage as `not_configured`.
 
 Optional:
-- `yarn dev:mocks` runs the OmniMix mock (a stub until M3).
+- `yarn omnimix:tunnel` connects to OmniMix-1 on dgx11 (SSH access needed; [docs/INFRA.md §4](docs/INFRA.md#4-networking)). Without it, `yarn dev:mocks` runs the OmniMix mock, still a stub.
 - `COMPOSE_PROFILES=app,mocks yarn stack:up` runs everything in containers.
 
 Checks: `yarn typecheck && yarn lint && yarn format:check && yarn test`, and `uv run ruff check . && uv run pytest` in `services/analyzer`. CI runs the same checks. The API's cross-tenant tests need the local Postgres and skip without it.
@@ -126,6 +127,6 @@ Checks: `yarn typecheck && yarn lint && yarn format:check && yarn test`, and `uv
 3. **Set up** with the steps above. Each of us runs our own Postgres and RabbitMQ; only the files are shared.
 4. **Where to start:**
    - Scrapers and personas: `services/analyzer/src/analyzer/ingestion/scrapers/` and its README. `build_personas` reads YouTube comments and returns the persona cards.
-   - OmniMix-1: [docs/contracts/omnimix.md](docs/contracts/omnimix.md). The API side of M3 is next on our list.
+   - OmniMix-1: [docs/contracts/omnimix.md](docs/contracts/omnimix.md), and `services/api/src/renders/` for the platform side.
    - Everything else: [docs/ROADMAP.md](docs/ROADMAP.md#next-up) lists what is open. Read `CLAUDE.md` for the ground rules.
 5. **Work on a branch** and open a pull request into `main`. CI runs on every push.

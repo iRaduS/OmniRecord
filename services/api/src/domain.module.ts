@@ -19,9 +19,14 @@ import { OrgsController } from './orgs/orgs.controller';
 import { PersonasService } from './personas/personas.service';
 import { PublicController } from './public/public.controller';
 import { SubmissionsService } from './public/submissions.service';
+import { OmniMixClient } from './renders/omnimix.client';
+import { OmniMixSubmitConsumer } from './renders/omnimix.consumer';
+import { RendersController } from './renders/renders.controller';
+import { RendersService } from './renders/renders.service';
 import { ProbeResultsService } from './results/probe.service';
+import { WebhooksController } from './webhooks/webhooks.controller';
 
-/** M1 + M2: auth, orgs, invites, events, uploads, links, personas trigger, jobs and the fan endpoints. */
+/** M1–M3: auth, orgs, invites, events, uploads, links, personas, jobs, fan endpoints, renders. */
 @Global()
 @Module({
   controllers: [
@@ -31,6 +36,8 @@ import { ProbeResultsService } from './results/probe.service';
     StaffController,
     PublicController,
     LiveController,
+    RendersController,
+    WebhooksController,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ApiErrorFilter },
@@ -47,6 +54,9 @@ import { ProbeResultsService } from './results/probe.service';
     ProbeResultsService,
     OrchestratorConsumer,
     SubmissionsService,
+    OmniMixClient,
+    RendersService,
+    OmniMixSubmitConsumer,
   ],
   exports: [JobsService, RateLimitService],
 })

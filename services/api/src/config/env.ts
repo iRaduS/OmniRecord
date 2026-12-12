@@ -54,6 +54,17 @@ export const ApiEnvSchema = z.object({
   OMNIMIX_URL: z.url(),
   OMNIMIX_API_KEY: secret,
   OMNIMIX_WEBHOOK_SECRET: secret,
+  /** S3 as OmniMix reaches it (e.g. its end of the SSH tunnel). URLs presigned for OmniMix sign this host. */
+  OMNIMIX_S3_ENDPOINT: optionalUrl,
+  /** Webhook URL as OmniMix reaches it. Unset: `<PUBLIC_API_URL>/v1/webhooks/omnimix`, or polling only. */
+  OMNIMIX_CALLBACK_URL: optionalUrl,
+  OMNIMIX_CANDIDATES: z.coerce.number().int().min(1).max(20).default(3),
+  OMNIMIX_TARGET_DURATION_S: z.coerce.number().positive().default(180),
+  OMNIMIX_ASPECT: z.enum(['9:16', '16:9', '1:1']).default('16:9'),
+  /** How often in-flight renders are reconciled with `GET /v1/jobs/{id}`. */
+  OMNIMIX_POLL_S: z.coerce.number().int().min(5).default(30),
+  /** A render still unfinished this long after submission fails (retryable). */
+  OMNIMIX_TIMEOUT_MIN: z.coerce.number().int().min(1).default(180),
   INGESTION_URL: z.url(),
   INGESTION_API_KEY: secret,
   INGESTION_WEBHOOK_SECRET: secret,

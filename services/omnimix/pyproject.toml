@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omnimix"
+version = "0.1.0"
+description = "OmniMix: clips + tracks -> beat-synchronous aftermovie (learned core, bridges, DJ mix)"
+requires-python = ">=3.11"
+# Runtime deps are pinned in env/requirements-main.txt / env/pip-freeze-main.txt (installed by T01);
+# only the minimum for omnimix.core is declared here so an editable --no-deps install stays cheap.
+dependencies = ["torch>=2.6"]
+
+[project.scripts]
+omnimix = "omnimix.pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["omnimix*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

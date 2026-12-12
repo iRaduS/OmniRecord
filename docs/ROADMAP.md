@@ -8,8 +8,9 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 - **Running on real data:** sign in → create an event with the artist's links → upload the song → Build personas → upload link and QR → a fan uploads from the phone page → the clip is probed and shows in the dashboard. The [end-to-end run](#end-to-end-run-2026-12-12) walked through all of it in Chrome.
 - **Teams:** organisations, roles and invites by email work (an admin copies the invite link; no email is sent yet). Teammates set up from the README's "For teammates" section.
 - **Challenge:** the team entered hackstage's **Content & Production** challenge; the presentation site says so.
-- **Not wired yet:** Generate, renders and results (M3, and the database side of M4). The Renders and Results screens still run only on demo data (the admin's top-bar switch).
-- **Next:** M3 with the OmniMix mock, then connecting the swarm consumers to the database. See [Next up](#next-up).
+- **M3 on the real model:** Generate sends the clip pool to OmniMix-1 on dgx11 through an SSH tunnel; three distinct candidates come back into RustFS and show on the Renders screen ([run](#omnimix-1-run-2026-12-12)).
+- **Not wired yet:** the database side of M4 (candidate analysis, swarm consumers), so Results still runs only on demo data.
+- **Next:** the swarm on the database. See [Next up](#next-up).
 
 ## Workstreams
 
@@ -69,9 +70,10 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 ### M3: Rendering through the contract
 - [x] Ingestion in the repo: `ingestion.request` runs in the analyzer (artist name + YouTube, Instagram, TikTok links), started by the Personas tab button; the result becomes the active persona set, with the bundled fallback set on failure. `INGESTION_IMPL` picks the stub or the scrapers.
 - [ ] omnimix-mock (ffmpeg beat-cut + EDL + webhooks)
-- [ ] api: Generate (rules, snapshot), `omnimix.submit`, webhook handling, reconciliation poll
-- [ ] orchestrator `decide()` with unit tests for the lifecycle
-- [ ] api: render progress and retry for the built Renders screen (polling)
+- [x] api: Generate (rules, snapshot), `omnimix.submit`, webhook handling (HMAC, deduplicated), reconciliation poll
+- [x] render lifecycle as a pure `decideRender` with unit tests (`services/api/src/renders/rules.ts`); the wider orchestrator `decide()` comes with M4
+- [x] api: render progress, retry and candidate playback for the built Renders screen (polling + live topic `renders`)
+- [x] OmniMix-1 HTTP service on dgx11 (`omni_records/src/omnimix/service`): contract v0.1, durable job store, webhook outbox, N candidates from edit recipes; tunnel via `yarn omnimix:tunnel`
 
 ### M4: The swarm
 - [ ] analyzer: `candidate.analyze` (cuts with light normalization, quality per shot, audio energy, beats, rises, cuts on beat, keyframes); it must produce `CandidateDossierSchema` (example in `services/swarm-worker/test/fixtures/candidate-analysis.json`)
@@ -117,9 +119,33 @@ Run on `main` after merging the three branches, in Claude in Chrome, against the
 - RabbitMQ's default 30-minute consumer timeout caps one scrape; longer scrapes need a higher `consumer_timeout` or several jobs.
 - The old HTTP ingestion path (`ingestion-mock`, `INGESTION_URL`, `INGESTION_API_KEY`, `INGESTION_WEBHOOK_SECRET`, the orchestrator's `requestIngestion`) can be removed.
 
+## OmniMix-1 run (2026-12-12)
+
+Run on the local stack against the real model: Postgres and RabbitMQ in docker, the API, two analyzer workers, RustFS on the Mac mini, and OmniMix-1 on dgx11 (8× V100) through `yarn omnimix:tunnel`. Inputs: 24 Pexels clips (T0) trimmed to 14 s and uploaded through the fan page's API by three test fans, plus a CC BY 4.0 song (266 s).
+
+| Step | Result |
+|---|---|
+| Organizer: event, song, upload link | ✓ |
+| Three fans upload 8 clips each; `media.probe` | ✓ 24 ready |
+| Generate → `omnimix.submit` → `POST /v1/jobs` over the tunnel | ✓ |
+| Progress on the Renders screen through webhooks | ✓ downloading → analysing → tagging → planning → generating transitions → rendering |
+| Candidates in RustFS, `candidate.ready` → HEAD → `received` | ✓ 3 of 3 in 13 min 32 s; 180.0 s each, H.264 High 1280×704 24 fps, AAC 48 kHz, 109–116 MB |
+| Candidates differ | A "OmniMix cut" (106 shots, 6 bridges), B "Artist focus" (104, 4), C "Crowd and lights" (142, 8); same clip at the same moment 3–6 % |
+| EDLs | valid `EdlSchema`; every `clipId` is in the render's snapshot (credits can be computed) |
+| Admin responses | `RenderProgressSchema`, `RenderListSchema` and `EventDetailSchema` parse; the event ends in `scoring` |
+
+**Found and fixed:**
+- The tunnel dropped mid-render (the jump host to dgx11 timed out twice). B and C were rendered but their uploads gave up after 6 s, so OmniMix correctly reported one candidate and the API's reconciliation poll completed the render with A only. Now uploads retry for about 6 minutes and once more before `job.completed`, the tunnel reconnects by itself, and inputs are cached on the cluster by object, so the second Generate started rendering after 20 s instead of a 10-minute download.
+- The first output ran 185.8 s for a 180 s target: the song section is now fitted to the target on the beat grid.
+
+**Found, still open:**
+- Throughput through the tunnel is about 0.5 MB/s (INFRA §4). Before the demo, give OmniMix the public S3 endpoint.
+- With M4 not wired, a completed render leaves the event in `scoring`, where Generate is refused. The run reset the test event to `collecting` by hand.
+- Some Wan bridges fail OmniMix's black-frame check on dark concert footage and are drawn as luma fades (2 of 7 in one candidate).
+
 ## Next up
 
-1. **M3 with the mock:** omnimix-mock (ffmpeg beat-cut, EDL, webhooks), Generate in the API, `decide()` with tests, render progress for the Renders screen.
+1. **Before the demo:** a direct S3 route for OmniMix (public Funnel endpoint as `OMNIMIX_S3_ENDPOINT`), and the omnimix-mock for offline development.
 2. **Swarm on the database:** `candidate.analyze` in the analyzer, swarm consumers reading and writing the database, then candidates, credits and selection in the API, so Results runs on real data.
 3. **Real models:** the llm-bridge on the Mac mini and a sanity run per backend.
 4. **Shared environment and public hostnames:** then a dry run from real phones on mobile data.

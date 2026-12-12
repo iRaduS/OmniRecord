@@ -28,6 +28,7 @@
     "build": "yarn build:packages && yarn workspace @omnirecord/api build && yarn workspace @omnirecord/swarm-worker build && yarn workspace @omnirecord/omnimix-mock build && yarn workspace @omnirecord/ingestion-mock build && yarn workspace @omnirecord/web build && yarn workspace @omnirecord/admin build && yarn workspace @omnirecord/upload build",
     "dev": "yarn build:packages && concurrently -n api,worker,web,admin,upload -c blue,magenta,green,cyan,yellow \"yarn workspace @omnirecord/api dev\" \"yarn workspace @omnirecord/swarm-worker dev\" \"yarn workspace @omnirecord/web dev\" \"yarn workspace @omnirecord/admin dev\" \"yarn workspace @omnirecord/upload dev\"",
     "dev:mocks": "concurrently -n omnimix,ingestion -c red,gray \"yarn workspace @omnirecord/omnimix-mock dev\" \"yarn workspace @omnirecord/ingestion-mock dev\"",
+    "omnimix:tunnel": "bash scripts/omnimix-tunnel.sh",
     "typecheck": "yarn workspaces run typecheck",
     "test": "yarn workspaces run test",
     "lint": "eslint .",
