@@ -42,7 +42,7 @@ erDiagram
 
 | Table | Columns | Notes |
 |---|---|---|
-| `users` | id, email (citext, unique), password_hash (argon2id), display_name, created_at, last_login_at, disabled_at | |
+| `users` | id, email (lowercased, unique), password_hash (argon2id), display_name, created_at, last_login_at, disabled_at | |
 | `refresh_tokens` | id, user_id → users, family_id, token_hash (unique), expires_at, revoked_at, replaced_by_id, created_at, user_agent, ip_hash | rotation with reuse detection (ADR-0002) |
 | `organizations` | id, name, slug (unique), kind `label \| organizer \| artist_team`, created_at | |
 | `memberships` | id, org_id → organizations, user_id → users, role `org_role`, created_at | unique (org_id, user_id) |
@@ -57,7 +57,7 @@ erDiagram
 | `upload_links` | id, org_id, event_id, token_hash (unique), token_enc, token_prefix, status `link_status`, opens_at, closes_at, max_submissions, created_by, created_at | lookup by `sha256(token)`; `token_enc` (AES-GCM) lets members show the QR again |
 | `consent_versions` | id, version (unique), text, created_at | immutable once used |
 | `submissions` | id, org_id, event_id, upload_link_id, status `submission_status`, consent_version_id, consent_accepted_at, ip_hash, user_agent, upload_token_hash, expires_at, created_at | `expires_at` = created + 1 h until completed |
-| `contributors` | id, org_id, submission_id, name, email (citext), is_primary, created_at | exactly one primary per submission |
+| `contributors` | id, org_id, submission_id, name, email (lowercased), is_primary, created_at | exactly one primary per submission |
 | `clips` | id, org_id, event_id, submission_id, storage_key, filename, mime, size_bytes, duration_s, width, height, fps, rotation, video_codec, has_audio, sha256, thumb_key, proxy_key, status `media_status`, reject_reason, excluded, excluded_by, created_at | index (event_id, status, excluded) |
 
 ### Personas

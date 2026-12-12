@@ -23,15 +23,21 @@ Read `README.md`, then `docs/ARCHITECTURE.md`, before changing code. The contrac
 - **Postgres and RabbitMQ are never published publicly:** localhost on laptops, the Tailscale IP on the Mac mini. Only `main` runs on the shared environment.
 - **Secrets live in `.env`**, which is gitignored. Keep `.env.example` current, with placeholders only.
 
-## Commands (planned, filled in when the skeleton lands)
+## Commands
 
 ```bash
-yarn install
-docker compose -f infra/docker-compose.yml --profile core --profile mocks up -d   # postgres, rabbitmq, mocks
-yarn db:migrate                                                                  # prisma migrate dev
-yarn dev                                                                         # api, workers, apps
-yarn typecheck && yarn lint && yarn test
+nvm use && yarn install
+yarn env:init                      # once: .env with generated secrets
+yarn stack:up                      # postgres + rabbitmq (COMPOSE_PROFILES=app,mocks for the rest)
+yarn bootstrap                     # prisma generate + build packages/{contracts,queue,db}
+yarn db:migrate && yarn db:seed    # new migration: yarn db:migrate --name <change>
+yarn dev                           # api :3000, swarm-worker, web :5173, admin :5174, upload :5175
+yarn dev:mocks                     # omnimix-mock :8090, ingestion-mock :8091
+yarn typecheck && yarn lint && yarn format:check && yarn test
+cd services/analyzer && uv sync && uv run ruff check . && uv run pytest && uv run python -m analyzer
 ```
+
+Rebuild `packages/*` (`yarn build:packages`) after changing them: services and apps consume their `dist/`.
 
 ## Conventions
 

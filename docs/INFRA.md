@@ -19,17 +19,22 @@ Your local stack only processes your jobs, because it has its own database and b
 
 ## 2. Compose (`infra/docker-compose.yml`)
 
+`postgres` and `rabbitmq` have no profile, so they always start. Profiles add the rest:
+
 | Profile | Services |
 |---|---|
-| `core` | `postgres`, `rabbitmq` |
 | `app` | `api`, `swarm-worker`, `analyzer` |
 | `mocks` | `omnimix-mock`, `ingestion-mock` |
 
 ```bash
-cp .env.example .env
-docker compose -f infra/docker-compose.yml --profile core --profile mocks up -d
-yarn db:migrate     # prisma migrate dev
-yarn dev            # api + swarm-worker + apps on the host, hot reload
+nvm use                          # Node 22 from .nvmrc
+yarn install
+yarn env:init                    # .env with generated secrets (gitignored)
+yarn stack:up                    # postgres + rabbitmq
+yarn bootstrap                   # prisma generate + build shared packages
+yarn db:migrate && yarn db:seed  # apply migrations, seed the consent text
+yarn dev                         # api + swarm-worker + apps, hot reload
+yarn dev:mocks                   # omnimix-mock + ingestion-mock (or COMPOSE_PROFILES=mocks yarn stack:up)
 ```
 
 Every service has a Dockerfile, a health check and env-only configuration. Postgres and RabbitMQ are never published on `0.0.0.0`: localhost only on laptops, the Tailscale IP only on the Mac mini (the pontario pattern with `WG_IP`).
@@ -53,7 +58,7 @@ Every service has a Dockerfile, a health check and env-only configuration. Postg
 ## 3. The shared environment on the Mac mini
 
 1. Clone the repo and run `main`. Use `infra/.env.shared` (never committed) with strong passwords and `TAILSCALE_IP` for the port bindings.
-2. Start `docker compose --profile core --profile app --profile mocks up -d`. The api runs `prisma migrate deploy` on start.
+2. Run `yarn db:deploy` (applies committed migrations), then `COMPOSE_PROFILES=app,mocks yarn stack:up`.
 3. Serve the built apps with Caddy, and publish `upload`, `api` and `s3` over HTTPS for the demo (§4).
 4. Colleagues connect over Tailscale:
    - the database (DataGrip, psql) with a read-write user for developers

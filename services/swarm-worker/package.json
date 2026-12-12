@@ -1,0 +1,27 @@
+{
+  "name": "@omnirecord/swarm-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Consumes swarm.* jobs: perception, editor pass, persona agents, FEO aggregation (docs/SWARM.md).",
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only src/main.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --require ts-node/register/transpile-only --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.2.0",
+    "@nestjs/core": "^11.2.0",
+    "@omnirecord/contracts": "0.1.0",
+    "@omnirecord/db": "0.1.0",
+    "@omnirecord/queue": "0.1.0",
+    "dotenv": "^16.4.7",
+    "nestjs-pino": "^5.3.2",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.3.5"
+  }
+}

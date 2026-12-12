@@ -77,4 +77,35 @@ Read in this order:
 
 ## Status
 
-Planning. There is no code yet. `docs/` is the source of truth for what we are building. When a decision changes, update the doc and the ADR in the same PR.
+The monorepo skeleton (M0) is in place:
+- Every workspace builds, typechecks and lints.
+- Tests pass (28 TypeScript, 5 Python).
+- Postgres and RabbitMQ run in docker compose. The first migration is applied.
+- The API's `/v1/health/ready` checks the database, queue and storage.
+- Test jobs travel through RabbitMQ to the analyzer and the swarm worker.
+
+Feature work starts with M1 ([docs/ROADMAP.md](docs/ROADMAP.md)). The identity and UI are being designed in a separate session ([docs/setup/design-session.md](docs/setup/design-session.md)).
+
+`docs/` is the source of truth for what we are building. When a decision changes, update the doc and the ADR in the same PR.
+
+## Getting started
+
+You need Node 22 (`nvm use`), yarn 1, Docker, and [uv](https://docs.astral.sh/uv/) for the Python analyzer.
+
+```bash
+nvm use && yarn install
+yarn env:init                    # .env with generated secrets (gitignored)
+yarn stack:up                    # postgres + rabbitmq on localhost
+yarn bootstrap                   # prisma generate + build shared packages
+yarn db:migrate && yarn db:seed  # apply migrations, seed the consent text
+yarn dev                         # api :3000 (Swagger /docs), swarm-worker, web :5173, admin :5174, upload :5175
+```
+
+Optional:
+- `yarn dev:mocks` runs the OmniMix and ingestion mocks.
+- `cd services/analyzer && uv sync && uv run python -m analyzer` runs the analyzer.
+- `COMPOSE_PROFILES=app,mocks yarn stack:up` runs everything in containers.
+
+S3 settings come from the RustFS handoff ([docs/INFRA.md §5](docs/INFRA.md#5-external-s3-storage-rustfs-on-the-mac-mini)). Until then, readiness reports storage as `not_configured`.
+
+Checks: `yarn typecheck && yarn lint && yarn format:check && yarn test`, and `uv run ruff check . && uv run pytest` in `services/analyzer`. CI runs the same checks.

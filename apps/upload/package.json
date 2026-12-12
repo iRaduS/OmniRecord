@@ -1,0 +1,29 @@
+{
+  "name": "@omnirecord/upload",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fan upload page opened from the event QR code",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "echo 'no tests yet'"
+  },
+  "dependencies": {
+    "@omnirecord/contracts": "0.1.0",
+    "@tanstack/react-query": "^5.100.14",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-router-dom": "^7.18.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.2.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "tailwindcss": "^4.2.1",
+    "vite": "^7.3.8"
+  }
+}

@@ -1,0 +1,595 @@
+// OmniRecord data model. Source of truth for tables: docs/DATA_MODEL.md.
+// Tables and columns are snake_case in Postgres, camelCase in the client.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enums ----------
+
+enum OrgRole {
+  owner
+  admin
+  member
+
+  @@map("org_role")
+}
+
+enum OrgKind {
+  label
+  organizer
+  artist_team
+
+  @@map("org_kind")
+}
+
+enum EventStatus {
+  draft
+  collecting
+  rendering
+  scoring
+  review
+  completed
+  failed
+
+  @@map("event_status")
+}
+
+enum PersonaStatus {
+  pending
+  ready
+  fallback
+  failed
+
+  @@map("persona_status")
+}
+
+enum LinkStatus {
+  active
+  paused
+  revoked
+
+  @@map("link_status")
+}
+
+enum SubmissionStatus {
+  pending_upload
+  processing
+  done
+  expired
+
+  @@map("submission_status")
+}
+
+enum MediaStatus {
+  pending_upload
+  uploaded
+  probing
+  ready
+  rejected
+
+  @@map("media_status")
+}
+
+enum RenderStatus {
+  queued
+  submitted
+  running
+  completed
+  failed
+  cancelled
+
+  @@map("render_status")
+}
+
+enum CandidateStatus {
+  expected
+  received
+  analyzing
+  perceiving
+  scoring
+  scored
+  failed
+
+  @@map("candidate_status")
+}
+
+enum EvaluationStatus {
+  queued
+  running
+  done
+  failed
+
+  @@map("evaluation_status")
+}
+
+enum JobStatus {
+  queued
+  running
+  done
+  failed
+
+  @@map("job_status")
+}
+
+enum PersonaSource {
+  ingestion
+  fallback
+  manual
+
+  @@map("persona_source")
+}
+
+enum IngestionStatus {
+  queued
+  requested
+  running
+  completed
+  failed
+
+  @@map("ingestion_status")
+}
+
+enum WebhookSource {
+  omnimix
+  ingestion
+
+  @@map("webhook_source")
+}
+
+// ---------- Auth and organizations ----------
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique // stored lowercased by the API
+  passwordHash String    @map("password_hash")
+  displayName  String    @map("display_name")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz
+  disabledAt   DateTime? @map("disabled_at") @db.Timestamptz
+
+  memberships   Membership[]
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  familyId     String    @map("family_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  userAgent    String?   @map("user_agent")
+  ipHash       String?   @map("ip_hash")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Organization {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String   @unique
+  kind      OrgKind
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  memberships Membership[]
+  artists     Artist[]
+  events      Event[]
+
+  @@map("organizations")
+}
+
+model Membership {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      OrgRole
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  org  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+// ---------- Events and collection ----------
+
+model Artist {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  name      String
+  handles   Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  org    Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  events Event[]
+
+  @@index([orgId])
+  @@map("artists")
+}
+
+model Event {
+  id                  String        @id @default(uuid()) @db.Uuid
+  orgId               String        @map("org_id") @db.Uuid
+  artistId            String        @map("artist_id") @db.Uuid
+  title               String
+  venue               String?
+  city                String?
+  startsAt            DateTime?     @map("starts_at") @db.Timestamptz
+  status              EventStatus   @default(draft)
+  personaStatus       PersonaStatus @default(pending) @map("persona_status")
+  swarmConfig         Json          @default("{}") @map("swarm_config")
+  selectedCandidateId String?       @unique @map("selected_candidate_id") @db.Uuid
+  selectedById        String?       @map("selected_by") @db.Uuid
+  selectedAt          DateTime?     @map("selected_at") @db.Timestamptz
+  createdById         String?       @map("created_by") @db.Uuid
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  org               Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  artist            Artist             @relation(fields: [artistId], references: [id])
+  selectedCandidate Candidate?         @relation("EventSelectedCandidate", fields: [selectedCandidateId], references: [id])
+  track             Track?
+  uploadLinks       UploadLink[]
+  submissions       Submission[]
+  clips             Clip[]
+  personaSets       PersonaSet[]
+  ingestionRequests IngestionRequest[]
+  renderJobs        RenderJob[]
+
+  @@index([orgId, status])
+  @@map("events")
+}
+
+model Track {
+  id           String      @id @default(uuid()) @db.Uuid
+  orgId        String      @map("org_id") @db.Uuid
+  eventId      String      @unique @map("event_id") @db.Uuid
+  storageKey   String      @map("storage_key")
+  filename     String
+  mime         String
+  sizeBytes    BigInt      @map("size_bytes")
+  durationS    Float?      @map("duration_s")
+  sha256       String?
+  status       MediaStatus @default(pending_upload)
+  rejectReason String?     @map("reject_reason")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@map("tracks")
+}
+
+model UploadLink {
+  id             String     @id @default(uuid()) @db.Uuid
+  orgId          String     @map("org_id") @db.Uuid
+  eventId        String     @map("event_id") @db.Uuid
+  tokenHash      String     @unique @map("token_hash")
+  tokenEnc       String     @map("token_enc")
+  tokenPrefix    String     @map("token_prefix")
+  status         LinkStatus @default(active)
+  opensAt        DateTime?  @map("opens_at") @db.Timestamptz
+  closesAt       DateTime?  @map("closes_at") @db.Timestamptz
+  maxSubmissions Int?       @map("max_submissions")
+  createdById    String?    @map("created_by") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  event       Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  submissions Submission[]
+
+  @@index([eventId])
+  @@map("upload_links")
+}
+
+model ConsentVersion {
+  id        String   @id @default(uuid()) @db.Uuid
+  version   String   @unique
+  text      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  submissions Submission[]
+
+  @@map("consent_versions")
+}
+
+model Submission {
+  id                String           @id @default(uuid()) @db.Uuid
+  orgId             String           @map("org_id") @db.Uuid
+  eventId           String           @map("event_id") @db.Uuid
+  uploadLinkId      String           @map("upload_link_id") @db.Uuid
+  status            SubmissionStatus @default(pending_upload)
+  consentVersionId  String           @map("consent_version_id") @db.Uuid
+  consentAcceptedAt DateTime         @map("consent_accepted_at") @db.Timestamptz
+  ipHash            String?          @map("ip_hash")
+  userAgent         String?          @map("user_agent")
+  uploadTokenHash   String?          @map("upload_token_hash")
+  expiresAt         DateTime?        @map("expires_at") @db.Timestamptz
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  event          Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  uploadLink     UploadLink     @relation(fields: [uploadLinkId], references: [id])
+  consentVersion ConsentVersion @relation(fields: [consentVersionId], references: [id])
+  contributors   Contributor[]
+  clips          Clip[]
+
+  @@index([eventId, status])
+  @@index([status, expiresAt])
+  @@map("submissions")
+}
+
+model Contributor {
+  id           String   @id @default(uuid()) @db.Uuid
+  orgId        String   @map("org_id") @db.Uuid
+  submissionId String   @map("submission_id") @db.Uuid
+  name         String
+  email        String // lowercased
+  isPrimary    Boolean  @map("is_primary")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+  @@index([orgId, email])
+  @@map("contributors")
+}
+
+model Clip {
+  id           String      @id @default(uuid()) @db.Uuid
+  orgId        String      @map("org_id") @db.Uuid
+  eventId      String      @map("event_id") @db.Uuid
+  submissionId String      @map("submission_id") @db.Uuid
+  storageKey   String      @map("storage_key")
+  filename     String
+  mime         String
+  sizeBytes    BigInt      @map("size_bytes")
+  durationS    Float?      @map("duration_s")
+  width        Int?
+  height       Int?
+  fps          Float?
+  rotation     Int?
+  videoCodec   String?     @map("video_codec")
+  hasAudio     Boolean?    @map("has_audio")
+  sha256       String?
+  thumbKey     String?     @map("thumb_key")
+  proxyKey     String?     @map("proxy_key")
+  status       MediaStatus @default(pending_upload)
+  rejectReason String?     @map("reject_reason")
+  excluded     Boolean     @default(false)
+  excludedById String?     @map("excluded_by") @db.Uuid
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  event      Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  submission Submission      @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  renders    RenderJobClip[]
+
+  @@index([eventId, status, excluded])
+  @@map("clips")
+}
+
+// ---------- Personas ----------
+
+model PersonaSet {
+  id                 String        @id @default(uuid()) @db.Uuid
+  orgId              String        @map("org_id") @db.Uuid
+  eventId            String        @map("event_id") @db.Uuid
+  source             PersonaSource
+  ingestionRequestId String?       @map("ingestion_request_id") @db.Uuid
+  fanbase            Json?
+  active             Boolean       @default(false)
+  receivedAt         DateTime      @default(now()) @map("received_at") @db.Timestamptz
+
+  event    Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  personas Persona[]
+
+  @@index([eventId, active])
+  @@map("persona_sets")
+}
+
+model Persona {
+  id           String   @id @default(uuid()) @db.Uuid
+  orgId        String   @map("org_id") @db.Uuid
+  personaSetId String   @map("persona_set_id") @db.Uuid
+  key          String
+  name         String
+  card         Json
+  weight       Float
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  personaSet  PersonaSet   @relation(fields: [personaSetId], references: [id], onDelete: Cascade)
+  evaluations Evaluation[]
+
+  @@unique([personaSetId, key])
+  @@map("personas")
+}
+
+model IngestionRequest {
+  id          String          @id @default(uuid()) @db.Uuid
+  orgId       String          @map("org_id") @db.Uuid
+  eventId     String          @map("event_id") @db.Uuid
+  status      IngestionStatus @default(queued)
+  requestedAt DateTime        @default(now()) @map("requested_at") @db.Timestamptz
+  completedAt DateTime?       @map("completed_at") @db.Timestamptz
+  error       Json?
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@map("ingestion_requests")
+}
+
+// ---------- Rendering and scoring ----------
+
+model RenderJob {
+  id                  String       @id @default(uuid()) @db.Uuid // = OmniMix jobId
+  orgId               String       @map("org_id") @db.Uuid
+  eventId             String       @map("event_id") @db.Uuid
+  status              RenderStatus @default(queued)
+  requestedCandidates Int          @map("requested_candidates")
+  targetDurationS     Float        @map("target_duration_s")
+  aspect              String
+  modelVersion        String?      @map("model_version")
+  progress            Float?
+  stage               String?
+  error               Json?
+  submittedAt         DateTime?    @map("submitted_at") @db.Timestamptz
+  completedAt         DateTime?    @map("completed_at") @db.Timestamptz
+  createdById         String?      @map("created_by") @db.Uuid
+  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  event      Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  clips      RenderJobClip[]
+  candidates Candidate[]
+
+  @@index([eventId, createdAt])
+  @@map("render_jobs")
+}
+
+model RenderJobClip {
+  renderJobId String @map("render_job_id") @db.Uuid
+  clipId      String @map("clip_id") @db.Uuid
+
+  renderJob RenderJob @relation(fields: [renderJobId], references: [id], onDelete: Cascade)
+  clip      Clip      @relation(fields: [clipId], references: [id], onDelete: Cascade)
+
+  @@id([renderJobId, clipId])
+  @@map("render_job_clips")
+}
+
+model Candidate {
+  id           String          @id @default(uuid()) @db.Uuid
+  orgId        String          @map("org_id") @db.Uuid
+  renderJobId  String          @map("render_job_id") @db.Uuid
+  index        Int
+  storageKey   String          @map("storage_key")
+  edlKey       String          @map("edl_key")
+  durationS    Float?          @map("duration_s")
+  width        Int?
+  height       Int?
+  status       CandidateStatus @default(expected)
+  dossierKey   String?         @map("dossier_key")
+  perception   Json?
+  timelineText String?         @map("timeline_text")
+  editorReview Json?           @map("editor_review")
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz
+
+  renderJob     RenderJob       @relation(fields: [renderJobId], references: [id], onDelete: Cascade)
+  evaluations   Evaluation[]
+  score         CandidateScore?
+  selectedForBy Event?          @relation("EventSelectedCandidate")
+
+  @@unique([renderJobId, index])
+  @@map("candidates")
+}
+
+model Evaluation {
+  id          String           @id @default(uuid()) @db.Uuid
+  orgId       String           @map("org_id") @db.Uuid
+  candidateId String           @map("candidate_id") @db.Uuid
+  personaId   String           @map("persona_id") @db.Uuid
+  repeatIndex Int              @default(0) @map("repeat_index")
+  status      EvaluationStatus @default(queued)
+  verdict     Json?
+  anomaly     Boolean          @default(false)
+  backendId   String?          @map("backend_id")
+  model       String?
+  latencyMs   Int?             @map("latency_ms")
+  usage       Json?
+  error       String?
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  persona   Persona   @relation(fields: [personaId], references: [id], onDelete: Cascade)
+
+  @@unique([candidateId, personaId, repeatIndex])
+  @@map("evaluations")
+}
+
+model CandidateScore {
+  candidateId   String   @id @map("candidate_id") @db.Uuid
+  orgId         String   @map("org_id") @db.Uuid
+  feo           Int
+  absolute      Float
+  relative      Float
+  craft         Float
+  rank          Int
+  criteria      Json
+  retention     Json
+  hookRetention Float    @map("hook_retention")
+  halfLifeS     Float?   @map("half_life_s")
+  disagreement  Float
+  shareIntent   Float    @map("share_intent")
+  topComments   Json     @map("top_comments")
+  byPersona     Json     @map("by_persona")
+  computedAt    DateTime @default(now()) @map("computed_at") @db.Timestamptz
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@map("candidate_scores")
+}
+
+// ---------- Plumbing ----------
+
+model Job {
+  id            String    @id @default(uuid()) @db.Uuid
+  orgId         String?   @map("org_id") @db.Uuid
+  type          String
+  status        JobStatus @default(queued)
+  correlationId String    @map("correlation_id")
+  refType       String?   @map("ref_type")
+  refId         String?   @map("ref_id") @db.Uuid
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error")
+  payload       Json      @default("{}")
+  result        Json?
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  startedAt     DateTime? @map("started_at") @db.Timestamptz
+  finishedAt    DateTime? @map("finished_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@index([correlationId])
+  @@map("jobs")
+}
+
+model WebhookEvent {
+  id              String        @id @default(uuid()) @db.Uuid
+  source          WebhookSource
+  externalEventId String        @map("external_event_id")
+  type            String
+  payload         Json
+  receivedAt      DateTime      @default(now()) @map("received_at") @db.Timestamptz
+  processedAt     DateTime?     @map("processed_at") @db.Timestamptz
+
+  @@unique([source, externalEventId])
+  @@map("webhook_events")
+}
+
+model AuditLog {
+  id       String   @id @default(uuid()) @db.Uuid
+  orgId    String   @map("org_id") @db.Uuid
+  actorId  String?  @map("actor_id") @db.Uuid
+  action   String
+  entity   String
+  entityId String?  @map("entity_id") @db.Uuid
+  data     Json?
+  at       DateTime @default(now()) @db.Timestamptz
+
+  @@index([orgId, at])
+  @@map("audit_log")
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@omnirecord/ingestion-mock",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stand-in for the ingestion service implementing docs/contracts/ingestion.md (full behaviour lands with M3).",
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only src/main.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "echo 'no tests yet'"
+  },
+  "dependencies": {
+    "@omnirecord/contracts": "0.1.0",
+    "fastify": "^5.12.0"
+  }
+}

@@ -1,0 +1,135 @@
+# OmniRecord stack. Run from the repo root:
+#   yarn stack:up                                   postgres + rabbitmq (always on)
+#   COMPOSE_PROFILES=mocks yarn stack:up            + omnimix-mock, ingestion-mock
+#   COMPOSE_PROFILES=app,mocks yarn stack:up        + api, swarm-worker, analyzer in containers
+# S3 storage is external (RustFS on the Mac mini, docs/INFRA.md §5): never add it here.
+# Ports bind to BIND_IP only: 127.0.0.1 on laptops, the Tailscale IP on the Mac mini.
+name: omnirecord
+
+x-node-service: &node-service
+  build: &node-build
+    context: ..
+    dockerfile: infra/docker/node.Dockerfile
+  env_file: ../.env
+  restart: unless-stopped
+  environment: &container-env
+    DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+    OMNIMIX_URL: http://omnimix-mock:8090
+    INGESTION_URL: http://ingestion-mock:8091
+  depends_on:
+    postgres:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?run yarn env:init}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run yarn env:init}
+      POSTGRES_DB: ${POSTGRES_DB:-omnirecord}
+    ports:
+      - '${BIND_IP:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?run yarn env:init}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?run yarn env:init}
+    ports:
+      - '${BIND_IP:-127.0.0.1}:5672:5672'
+      - '${BIND_IP:-127.0.0.1}:15672:15672'
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  api:
+    <<: *node-service
+    profiles: [app]
+    build:
+      <<: *node-build
+      args:
+        WORKSPACE: '@omnirecord/api'
+        WORKSPACE_DIR: services/api
+    ports:
+      - '${BIND_IP:-127.0.0.1}:${API_PORT:-3000}:3000'
+    environment:
+      <<: *container-env
+      API_PORT: '3000'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  swarm-worker:
+    <<: *node-service
+    profiles: [app]
+    build:
+      <<: *node-build
+      args:
+        WORKSPACE: '@omnirecord/swarm-worker'
+        WORKSPACE_DIR: services/swarm-worker
+
+  analyzer:
+    profiles: [app]
+    build:
+      context: ../services/analyzer
+    env_file: ../.env
+    restart: unless-stopped
+    environment:
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  omnimix-mock:
+    build:
+      <<: *node-build
+      args:
+        WORKSPACE: '@omnirecord/omnimix-mock'
+        WORKSPACE_DIR: services/mocks/omnimix-mock
+    profiles: [mocks]
+    restart: unless-stopped
+    environment:
+      PORT: '8090'
+    ports:
+      - '${BIND_IP:-127.0.0.1}:8090:8090'
+
+  ingestion-mock:
+    build:
+      <<: *node-build
+      args:
+        WORKSPACE: '@omnirecord/ingestion-mock'
+        WORKSPACE_DIR: services/mocks/ingestion-mock
+    profiles: [mocks]
+    restart: unless-stopped
+    environment:
+      PORT: '8091'
+    ports:
+      - '${BIND_IP:-127.0.0.1}:8091:8091'
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
