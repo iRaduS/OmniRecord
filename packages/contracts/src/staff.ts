@@ -3,7 +3,7 @@ import { ArtistLinksInputSchema, ArtistLinksSchema } from './artist-links';
 import { Uuid } from './common';
 import { JobTypeSchema } from './jobs';
 import { FanbaseFactsSchema, PersonaCardSchema } from './persona';
-import { CRITERIA, type Criterion } from './swarm';
+import { CRITERIA, EvaluationStatusSchema, type Criterion } from './swarm';
 import { UPLOAD_LIMITS } from './upload';
 
 /**
@@ -57,7 +57,6 @@ export const CandidateStatusSchema = z.enum([
   'scored',
   'failed',
 ]);
-export const EvaluationStatusSchema = z.enum(['queued', 'running', 'done', 'failed']);
 export const JobStatusSchema = z.enum(['queued', 'running', 'done', 'failed']);
 export const OrgRoleSchema = z.enum(['owner', 'admin', 'member']);
 export type OrgRole = z.infer<typeof OrgRoleSchema>;
