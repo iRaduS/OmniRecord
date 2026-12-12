@@ -1,0 +1,6 @@
+node_modules
+out
+
+# Large binaries stay out of git (README: "Assets not in git")
+public/screens/
+public/footage/

@@ -13,6 +13,7 @@ export default defineConfig(
       '**/dist/**',
       '**/coverage/**',
       'services/analyzer/**',
+      'video/**',
       'packages/db/prisma/migrations/**',
     ],
   },

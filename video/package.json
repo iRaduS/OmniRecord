@@ -1,0 +1,31 @@
+{
+  "name": "omnirecord-pitch-video",
+  "private": true,
+  "description": "The OmniRecord pitch video, built with Remotion. Not a yarn workspace.",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Pitch out/omnirecord-pitch.mp4",
+    "still": "remotion still src/index.ts Pitch out/still.png"
+  },
+  "dependencies": {
+    "@fontsource-variable/anybody": "^5.3.1",
+    "@fontsource-variable/onest": "^5.3.2",
+    "@remotion/cli": "^4.0.549",
+    "@remotion/media": "^4.0.549",
+    "@remotion/paths": "^4.0.549",
+    "@remotion/shapes": "^4.0.549",
+    "@remotion/transitions": "^4.0.549",
+    "lucide-react": "^1.91.0",
+    "playwright-core": "^1.66.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "remotion": "^4.0.549"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}
