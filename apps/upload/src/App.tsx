@@ -173,7 +173,7 @@ function Title({ children, id }: { children: ReactNode; id?: string }) {
     <h1
       id={id}
       tabIndex={-1}
-      className="max-w-[11ch] font-display text-[40px] font-black leading-[0.95] tracking-[-0.03em] outline-none [font-stretch:125%] [font-variation-settings:'wdth'_125]"
+      className="max-w-[11ch] font-display text-[40px] font-black leading-[1.04] tracking-[-0.03em] outline-none [font-stretch:125%] [font-variation-settings:'wdth'_125]"
     >
       {children}
     </h1>

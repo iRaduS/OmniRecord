@@ -416,7 +416,7 @@ export default function ResultsPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2
             id="verdicts-h"
-            className="font-display text-[30px] font-extrabold leading-none tracking-[-0.02em] [font-stretch:115%] [font-variation-settings:'wdth'_115]"
+            className="font-display text-[30px] font-extrabold leading-[1.08] tracking-[-0.02em] [font-stretch:115%] [font-variation-settings:'wdth'_115]"
           >
             What they said about Video {focus.letter}
           </h2>

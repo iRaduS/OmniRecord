@@ -59,7 +59,7 @@ export function EventLayout() {
                 <span className="text-sm text-wine-100">
                   {event.data.venue}, {event.data.city}, {eventDate(event.data.startsAt)}
                 </span>
-                <h1 className="font-display text-[40px] font-black leading-[0.95] font-wide tracking-[-0.035em] text-white sm:text-display-lg">
+                <h1 className="font-display text-[40px] font-black leading-[1.04] font-wide tracking-[-0.035em] text-white sm:text-display-lg">
                   {event.data.artist.name}
                 </h1>
               </div>
@@ -68,7 +68,7 @@ export function EventLayout() {
                 <span className="text-sm text-muted-foreground">
                   {event.data.venue}, {event.data.city}, {eventDate(event.data.startsAt)}
                 </span>
-                <h1 className="font-display text-[40px] font-black leading-[0.95] font-wide tracking-[-0.035em] sm:text-display-lg">
+                <h1 className="font-display text-[40px] font-black leading-[1.04] font-wide tracking-[-0.035em] sm:text-display-lg">
                   {event.data.artist.name}
                 </h1>
               </div>

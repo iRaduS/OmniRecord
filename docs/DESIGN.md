@@ -214,10 +214,10 @@ Scale (Tailwind tokens, section 14):
 
 | Token | Size / line height | Face | Typical use |
 |---|---|---|---|
-| `text-display-2xl` | 92 / 0.92 | Anybody wide 900 | presentation hero H1 (clamp down to 44 on phones) |
-| `text-display-xl` | 76 / 0.94 | Anybody wide 900 | page heroes |
-| `text-display-lg` | 52 / 0.95 | Anybody wide 900 | admin page title (artist name) |
-| `text-display-md` | 34 / 1.0 | Anybody 115 800 | section titles ("Your fans' top 3 of 8") |
+| `text-display-2xl` | 92 / 1.02 | Anybody wide 900 | presentation hero H1 (clamp down to 44 on phones) |
+| `text-display-xl` | 76 / 1.02 | Anybody wide 900 | page heroes |
+| `text-display-lg` | 52 / 1.04 | Anybody wide 900 | admin page title (artist name) |
+| `text-display-md` | 34 / 1.06 | Anybody 115 800 | section titles ("Your fans' top 3 of 8") |
 | `text-display-sm` | 26 / 1.05 | Anybody 110 800 | card titles, "FEO score" label |
 | `text-display-xs` | 20 / 1.15 | Anybody 105 700 | verdict quotes |
 | `text-lg` | 19 / 1.55 | Onest 400 | lead paragraphs |

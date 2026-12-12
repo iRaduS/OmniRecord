@@ -60,7 +60,7 @@ function H2({ id, children, className }: { id: string; children: ReactNode; clas
     <h2
       id={id}
       className={cn(
-        'max-w-[22ch] font-display text-[34px] font-extrabold leading-none tracking-[-0.025em] [font-stretch:115%] [font-variation-settings:"wdth"_115] md:text-[44px] xl:text-[52px]',
+        'max-w-[22ch] font-display text-[34px] font-extrabold leading-[1.08] tracking-[-0.025em] [font-stretch:115%] [font-variation-settings:"wdth"_115] md:text-[44px] xl:text-[52px]',
         className,
       )}
     >
@@ -121,7 +121,7 @@ function Hero() {
         >
           <h1
             id="hero-h1"
-            className="max-w-[14ch] animate-swell font-display text-[clamp(44px,6vw,92px)] font-black leading-[0.92] tracking-[-0.03em] [font-stretch:125%]"
+            className="max-w-[14ch] animate-swell font-display text-[clamp(44px,6vw,92px)] font-black leading-[1.02] tracking-[-0.03em] [font-stretch:125%]"
           >
             Made by the crowd. Ranked by the fans it is for.
           </h1>
@@ -216,7 +216,7 @@ function Problem() {
         <div className="flex flex-col gap-8">
           <h2
             id="problem-h2"
-            className="swell-in font-display text-[clamp(40px,6vw,84px)] font-black leading-[0.92] tracking-[-0.035em] [font-stretch:125%] [font-variation-settings:'wdth'_125]"
+            className="swell-in font-display text-[clamp(40px,6vw,84px)] font-black leading-[1.02] tracking-[-0.035em] [font-stretch:125%] [font-variation-settings:'wdth'_125]"
           >
             “Send us your videos.”
           </h2>
@@ -612,7 +612,7 @@ function Close() {
           </span>
           <h2
             id="close-h2"
-            className="max-w-[16ch] font-display text-[clamp(40px,6vw,84px)] font-black leading-[0.92] tracking-[-0.035em] [font-stretch:125%] [font-variation-settings:'wdth'_125]"
+            className="max-w-[16ch] font-display text-[clamp(40px,6vw,84px)] font-black leading-[1.02] tracking-[-0.035em] [font-stretch:125%] [font-variation-settings:'wdth'_125]"
           >
             Your fans already filmed it. Let them pick the edit.
           </h2>
