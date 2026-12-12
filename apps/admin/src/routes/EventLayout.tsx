@@ -44,14 +44,35 @@ export function EventLayout() {
       ) : (
         <>
           <div className="flex flex-col gap-[18px]">
-            <div className="flex flex-col gap-1">
-              <span className="text-sm text-muted-foreground">
-                {event.data.venue}, {event.data.city}, {eventDate(event.data.startsAt)}
-              </span>
-              <h1 className="font-display text-[40px] font-black leading-[0.95] font-wide tracking-[-0.035em] sm:text-display-lg">
-                {event.data.artist.name}
-              </h1>
-            </div>
+            {event.data.coverUrl ? (
+              <div className="relative isolate flex min-h-[176px] flex-col justify-end overflow-hidden rounded-xl bg-wine-950 px-6 pb-6 pt-16 md:min-h-[208px] md:px-8">
+                <img
+                  src={event.data.coverUrl}
+                  alt=""
+                  className="absolute inset-0 -z-10 size-full object-cover"
+                />
+                {/* Fixed wine scrim (not themed): white text needs the same ground in light and dark. */}
+                <div
+                  aria-hidden
+                  className="absolute inset-0 -z-10 bg-gradient-to-t from-wine-950/90 via-wine-950/55 to-wine-950/10"
+                />
+                <span className="text-sm text-wine-100">
+                  {event.data.venue}, {event.data.city}, {eventDate(event.data.startsAt)}
+                </span>
+                <h1 className="font-display text-[40px] font-black leading-[0.95] font-wide tracking-[-0.035em] text-white sm:text-display-lg">
+                  {event.data.artist.name}
+                </h1>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1">
+                <span className="text-sm text-muted-foreground">
+                  {event.data.venue}, {event.data.city}, {eventDate(event.data.startsAt)}
+                </span>
+                <h1 className="font-display text-[40px] font-black leading-[0.95] font-wide tracking-[-0.035em] sm:text-display-lg">
+                  {event.data.artist.name}
+                </h1>
+              </div>
+            )}
             <nav aria-label="Event" className="relative -mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
               <ul className="m-0 flex w-max list-none gap-1.5 p-1">
                 {TABS.map(([path, label]) => (

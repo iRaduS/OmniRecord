@@ -354,7 +354,7 @@ Built in `packages/ui` on shadcn/ui (Radix primitives) and restyled with the tok
 | **Checkbox** (consent) | 24 px box inside a 44 px row; the label is the whole row | must be checked to continue; error says why |
 | **Select, Combobox** | shadcn | keyboard complete |
 | **Tabs** (event navigation) | pills; active = ink background with white text (light) or rose background with wine text (dark) | instant switch, no animation |
-| **Chip / Badge** | soft (`--primary-soft`), outline status (success, danger with icon), live (`--link-soft` with a dot) | "Polarizing" = primary-soft; "Ready" = success outline + ✓; "Too long" = danger outline + ✗; "Scoring, 31 of 40" = live |
+| **Chip / Badge** | soft (`--primary-soft`), outline status (success, danger with icon), live (`--link-soft` with a static dot; only running Swarm cells breathe) | "Polarizing" = primary-soft; "Ready" = success outline + ✓; "Too long" = danger outline + ✗; "Scoring, 31 of 40" = live |
 | **Card** | `bg-card rounded-lg shadow-e1`; winner variant `rounded-2xl shadow-e3` | hover lift of 2 px only on linked cards |
 | **Dialog, Sheet** | Radix; sheets from the bottom on phones | stage the focus behind; focus trapped and restored |
 | **Toast** | sonner, bottom-centre on phones, bottom-right on desktop; `bg-popover` | success / error / undo; an undo toast lasts 6 s |
@@ -503,7 +503,8 @@ Ingestion's personas arrive asynchronously. The Personas tab shows:
 
 ### `apps/admin`, [results board](https://claude.ai/artifact/Fw9VxiBKVTx8UKRCUByUsr#play-C-results)
 - **Shell:** top bar (mark + wordmark, org pill, theme toggle, avatar); event header (venue, city, date; artist name `text-display-lg font-wide`); pill tabs: Overview, Upload link, Clips, Personas, Renders, Results.
-- **Events list:** cards per event with status chip (Draft / Collecting / Rendering / Scoring / Review / Completed), clip count and the persona status. Empty: "Create your first event".
+- **Event cover:** the event's own still (`coverUrl`, presigned) heads its card on the events list and sits under the event header, white type on a fixed wine scrim. No cover yet: the plain header, and the card says the first fan clip becomes the cover.
+- **Events list:** cards per event with the cover, status chip (Draft / Collecting / Rendering / Scoring / Review / Completed), clip count and the persona status. Empty: "Create your first event".
 - **Event overview:** checklist (artist and song, upload link live, personas ready, 20 ready clips) with the **Generate** button, disabled with the reason until the rules pass.
 - **Upload link:** QRCard large; link window; pause / revoke; downloads.
 - **Clips:** grid of ClipTiles with filters (status, excluded) and play in a dialog.
@@ -520,7 +521,7 @@ Ingestion's personas arrive asynchronously. The Personas tab shows:
 
 ### `apps/upload` (fan, phone only, always dark), [upload board](https://claude.ai/artifact/Fw9VxiBKVTx8UKRCUByUsr#artboard-C-upload)
 One decision per screen, with a full-width primary button in the thumb zone (58 px):
-1. **Event card:** artist, venue and date. "Add your clips" / "Start".
+1. **Event card:** the event's cover photo as the screen's ground (fading into wine), then venue and date, artist, one sentence, and "Add your clips". No step list. The thank-you screen reuses the cover.
 2. **Who's filming:** your name and email, then "Add a friend" (up to 10, one primary). Everyone is credited on every clip.
 3. **Consent:** the versioned text in a sheet; a checkbox row; "I agree".
 4. **Pick clips:**

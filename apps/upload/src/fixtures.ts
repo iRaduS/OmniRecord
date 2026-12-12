@@ -30,7 +30,8 @@ export async function fixture(method: string, path: string, body?: unknown): Pro
         venue: 'Arena',
         city: 'Bucharest',
         startsAt: new Date().toISOString(),
-        coverUrl: null,
+        // A generated stand-in still (design/brand/PROMPTS.md).
+        coverUrl: '/demo/cover.webp',
       },
       consent: {
         version: '2026-12-12.1',

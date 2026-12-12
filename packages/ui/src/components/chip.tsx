@@ -43,7 +43,7 @@ export function Chip({ tone, icon, className, children, ...props }: ChipProps) {
       ? null
       : (icon ??
         (tone === 'live' ? (
-          <span aria-hidden className="size-2 rounded-full bg-link animate-breathe" />
+          <span aria-hidden className="size-2 rounded-full bg-link" />
         ) : (
           ICON[tone ?? 'neutral']
         )));

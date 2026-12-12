@@ -69,7 +69,7 @@ function Timeline({
               <Check className="size-5" strokeWidth={2.5} aria-hidden />
             ) : null}
             {s.status === 'active' ? (
-              <span aria-hidden className="size-2.5 animate-breathe rounded-full bg-link" />
+              <span aria-hidden className="size-2.5 rounded-full bg-link" />
             ) : null}
             {s.status === 'failed' ? <X className="size-5" strokeWidth={2.5} aria-hidden /> : null}
           </span>

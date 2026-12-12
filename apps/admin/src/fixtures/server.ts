@@ -27,6 +27,12 @@ import {
 } from './data';
 
 const KEY = 'omni-fixtures-v1';
+/** Generated stand-in stills (design/brand/PROMPTS.md); the draft event has no photo yet. */
+const COVERS: Record<string, string> = {
+  'ev-selene': '/demo/clip-10.webp',
+  'ev-lanterns': '/demo/clip-6.webp',
+  'ev-ferry': '/demo/clip-9.webp',
+};
 const UPLOAD_URL = import.meta.env.VITE_UPLOAD_URL ?? 'http://localhost:5175';
 
 interface RenderSim {
@@ -562,6 +568,7 @@ function summary(e: EventRow): EventDetail {
     link: e.link ? { id: e.link.id, status: e.link.status } : null,
     latestRender,
     selectedCandidateId: e.selectedCandidateId,
+    coverUrl: COVERS[e.id] ?? null,
     rules: { minReadyClips: 20 },
     swarmConfig: {
       topK: 3,

@@ -1,4 +1,4 @@
-import { Card, Chip, EmptyState, Button, Skeleton } from '@omnirecord/ui';
+import { Card, Chip, EmptyState, Button, Mark, Skeleton } from '@omnirecord/ui';
 import { Link, useParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useEvents } from '../api/queries';
@@ -57,8 +57,25 @@ export function EventsPage() {
         <ul className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))]">
           {events.data.items.map((e) => (
             <li key={e.id} className="min-w-0">
-              <Card interactive className="relative flex h-full flex-col gap-4">
-                <div className="flex items-start justify-between gap-3">
+              <Card interactive className="group relative flex h-full flex-col gap-4 p-[14px]">
+                <div className="aspect-[16/9] overflow-hidden rounded-md bg-muted">
+                  {e.coverUrl ? (
+                    <img
+                      src={e.coverUrl}
+                      alt=""
+                      loading="lazy"
+                      className="size-full object-cover transition-transform duration-(--duration-slow) ease-out group-hover:scale-[1.03]"
+                    />
+                  ) : (
+                    <div className="grid size-full place-items-center text-center">
+                      <span className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                        <Mark size={32} variant="violet" />
+                        The first fan clip becomes the cover.
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-start justify-between gap-3 px-2">
                   <div className="flex min-w-0 flex-col gap-1">
                     <span className="text-sm text-muted-foreground">
                       {e.venue}, {e.city}, {eventDate(e.startsAt)}
@@ -75,7 +92,7 @@ export function EventsPage() {
                   </div>
                   <Chip tone={STATUS_TONE[e.status]}>{STATUS_LABEL[e.status]}</Chip>
                 </div>
-                <dl className="mt-auto grid grid-cols-2 gap-3 text-sm">
+                <dl className="mt-auto grid grid-cols-2 gap-3 px-2 pb-2 text-sm">
                   <div className="flex flex-col">
                     <dt className="text-muted-foreground">Clips</dt>
                     <dd className="font-display text-[28px] font-black leading-none font-tall tabular">

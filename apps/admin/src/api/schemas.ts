@@ -85,6 +85,8 @@ export const EventSummarySchema = z.object({
   link: z.object({ id: z.string(), status: LinkStatus }).nullable(),
   latestRender: z.object({ id: z.string(), status: RenderStatus }).nullable(),
   selectedCandidateId: z.string().nullable(),
+  /** A still from the event, presigned; shown on the events list and the event header. */
+  coverUrl: z.string().nullable().optional(),
 });
 export type EventSummary = z.infer<typeof EventSummarySchema>;
 

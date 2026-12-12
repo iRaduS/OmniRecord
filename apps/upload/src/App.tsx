@@ -80,21 +80,39 @@ function Shell({
   children,
   action,
   top,
+  cover,
 }: {
   children: ReactNode;
   action?: ReactNode;
   top?: ReactNode;
+  /** The event's own photo: replaces the disc as the screen's ground (event card and thank-you). */
+  cover?: string | null;
 }) {
   return (
     <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-[170px] -top-[150px] w-[400px] opacity-90"
-      >
-        <Mark size="100%" />
-      </div>
+      {cover ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-[52dvh] max-h-[460px]"
+        >
+          <img src={cover} alt="" className="size-full object-cover" fetchPriority="high" />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/65 via-55% to-background" />
+        </div>
+      ) : (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-[170px] -top-[150px] w-[400px] opacity-90"
+        >
+          <Mark size="100%" />
+        </div>
+      )}
       {top}
-      <main className="relative flex flex-1 flex-col gap-[22px] px-5 pb-6 pt-[60px]">
+      <main
+        className={cx(
+          'relative flex flex-1 flex-col gap-[22px] px-5 pb-6',
+          cover ? 'pt-[min(34dvh,300px)]' : 'pt-[60px]',
+        )}
+      >
         {children}
       </main>
       {action ? (
@@ -731,27 +749,16 @@ export function App() {
 
   if (step === 'event')
     return (
-      <Shell action={<Primary onClick={() => setStep('who')}>Add your clips</Primary>}>
-        <span className="text-sm text-muted-foreground">{when}</span>
+      <Shell
+        cover={info.event.coverUrl}
+        action={<Primary onClick={() => setStep('who')}>Add your clips</Primary>}
+      >
+        <span className="text-sm font-medium text-foreground">{when}</span>
         <Title id="screen-title">You filmed {info.event.artist}</Title>
         <p className="text-base text-muted-foreground">
-          Add up to {info.limits.maxClips} clips of {MAX} seconds. Your clips may end up in the
-          artist's next post, credited to you.
+          Send up to {info.limits.maxClips} clips of {MAX} seconds. Everyone who filmed with you is
+          credited if a clip makes the artist's next post.
         </p>
-        <ul className="m-0 flex list-none flex-col gap-3 p-0 text-sm">
-          {[
-            'Add who filmed with you',
-            'Agree how your clips are used',
-            'Pick your clips and send',
-          ].map((t, i) => (
-            <li key={t} className="flex items-center gap-3">
-              <span className="grid size-8 place-items-center rounded-full bg-card font-display font-black font-tall tabular">
-                {i + 1}
-              </span>
-              {t}
-            </li>
-          ))}
-        </ul>
       </Shell>
     );
 
@@ -1053,6 +1060,7 @@ export function App() {
 
   return (
     <Shell
+      cover={info.event.coverUrl}
       action={
         <Primary
           onClick={() => {
