@@ -2,4 +2,5 @@
 @import '@omnirecord/ui/theme.css';
 @import '@omnirecord/ui/encore.css';
 @import '@omnirecord/ui/fonts.css';
+@import './scroll.css';
 @source '../../../packages/ui/src';

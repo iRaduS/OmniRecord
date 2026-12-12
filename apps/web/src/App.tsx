@@ -14,7 +14,7 @@ import {
   type PersonaInfo,
 } from '@omnirecord/ui';
 import { QrCode, Upload, Clapperboard, Users, Trophy } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { DEMO_DROPS, DEMO_RETENTION } from './demo';
 
 const ADMIN_URL = import.meta.env.VITE_ADMIN_URL ?? 'http://localhost:5174';
@@ -74,17 +74,18 @@ const ctaPrimary =
 const ctaSecondary =
   'inline-flex h-[58px] items-center justify-center rounded-full bg-card px-[30px] text-[17px] font-semibold text-foreground shadow-[inset_0_0_0_1.5px_var(--foreground)] transition-[background-color,transform] duration-(--duration-fast) hover:bg-muted active:scale-[.98]';
 
+/** Size, entrance delay and where each clip drifts as the hero scrolls away (scroll.css). */
 const FRAMES = [
-  { w: 118, h: 210, mb: 0, delay: 490, seed: 11 },
-  { w: 136, h: 242, mb: 34, delay: 370, seed: 12 },
-  { w: 158, h: 281, mb: 68, delay: 250, seed: 13 },
-  { w: 136, h: 242, mb: 34, delay: 370, seed: 14 },
-  { w: 118, h: 210, mb: 0, delay: 490, seed: 15 },
-];
+  { w: 118, h: 210, mb: 0, delay: 490, seed: 11, exit: ['-150px', '-20px', '-9deg', 1] },
+  { w: 136, h: 242, mb: 34, delay: 370, seed: 12, exit: ['-70px', '-70px', '-4deg', 1] },
+  { w: 158, h: 281, mb: 68, delay: 250, seed: 13, exit: ['0px', '-120px', '0deg', 1.12] },
+  { w: 136, h: 242, mb: 34, delay: 370, seed: 14, exit: ['70px', '-70px', '4deg', 1] },
+  { w: 118, h: 210, mb: 0, delay: 490, seed: 15, exit: ['150px', '-20px', '9deg', 1] },
+] as const;
 
 function Hero() {
   return (
-    <header className="relative isolate overflow-hidden lg:min-h-svh">
+    <header className="hero relative isolate overflow-clip lg:min-h-svh">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-8 px-5 pb-16 pt-[26px] md:px-8 xl:px-10">
         <nav aria-label="Main" className="flex flex-wrap items-center justify-between gap-5">
           <a href="#top" className="rounded-full" aria-label="OmniRecord, top of the page">
@@ -131,7 +132,9 @@ function Hero() {
               className="pointer-events-none absolute -bottom-[260px] right-[calc((100%-100vw)/2-210px)] -z-10 w-[480px] animate-pop md:-bottom-[300px] md:w-[620px] xl:-top-[70px] xl:bottom-auto xl:right-[calc((100%-100vw)/2-170px)] xl:w-[720px]"
               style={{ animationDuration: '1200ms' }}
             >
-              <SunsetDisc className="w-full" />
+              <div className="hero-disc">
+                <SunsetDisc className="w-full" />
+              </div>
             </div>
             <div className="flex max-w-[440px] flex-col gap-[22px] xl:max-w-[420px]">
               <p className="text-lg text-muted-foreground">
@@ -163,22 +166,32 @@ function Hero() {
                 <li
                   key={f.seed}
                   aria-hidden
-                  className="shrink-0 snap-center overflow-hidden rounded-lg shadow-[0_30px_60px_-30px_rgb(29_16_38/0.6)] animate-drift"
-                  style={{
-                    width: f.w,
-                    height: f.h,
-                    marginBottom: f.mb,
-                    animationDelay: `${f.delay}ms`,
-                  }}
+                  className="hero-clip shrink-0 snap-center"
+                  style={
+                    {
+                      width: f.w,
+                      height: f.h,
+                      marginBottom: f.mb,
+                      '--dx': f.exit[0],
+                      '--dy': f.exit[1],
+                      '--rot': f.exit[2],
+                      '--s': f.exit[3],
+                    } as CSSProperties
+                  }
                 >
-                  <img
-                    src={`/img/clip-${i + 1}.webp`}
-                    alt=""
-                    width={f.w}
-                    height={f.h}
-                    className="size-full object-cover"
-                    fetchPriority={i === 2 ? 'high' : undefined}
-                  />
+                  <div
+                    className="size-full overflow-hidden rounded-lg shadow-[0_30px_60px_-30px_rgb(29_16_38/0.6)] animate-drift"
+                    style={{ animationDelay: `${f.delay}ms` }}
+                  >
+                    <img
+                      src={`/img/clip-${i + 1}.webp`}
+                      alt=""
+                      width={f.w}
+                      height={f.h}
+                      className="size-full object-cover"
+                      fetchPriority={i === 2 ? 'high' : undefined}
+                    />
+                  </div>
                 </li>
               ))}
             </ol>
@@ -198,12 +211,12 @@ const COMMENTS = [
 
 function Problem() {
   return (
-    <Screen id="problem" labelledBy="problem-h2" className="bg-card">
+    <Screen id="problem" labelledBy="problem-h2" className="sheet overflow-x-clip bg-card">
       <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
         <div className="flex flex-col gap-8">
           <h2
             id="problem-h2"
-            className="font-display text-[clamp(40px,6vw,84px)] font-black leading-[0.92] tracking-[-0.035em] [font-stretch:125%] [font-variation-settings:'wdth'_125]"
+            className="swell-in font-display text-[clamp(40px,6vw,84px)] font-black leading-[0.92] tracking-[-0.035em] [font-stretch:125%] [font-variation-settings:'wdth'_125]"
           >
             “Send us your videos.”
           </h2>
@@ -237,9 +250,10 @@ function Problem() {
             <div
               key={c.text}
               className={cn(
-                'flex items-center gap-3 rounded-lg bg-background p-4 shadow-e1',
+                'land-in flex items-center gap-3 rounded-lg bg-background p-4 shadow-e1',
                 i % 2 === 1 && 'lg:ml-10',
               )}
+              style={{ '--i': i } as CSSProperties}
             >
               <span
                 aria-hidden
@@ -250,7 +264,10 @@ function Problem() {
               <span className="text-base">{c.text}</span>
             </div>
           ))}
-          <div className="flex items-center gap-3 rounded-lg bg-background p-4 shadow-e1 lg:ml-10">
+          <div
+            className="land-in flex items-center gap-3 rounded-lg bg-background p-4 shadow-e1 lg:ml-10"
+            style={{ '--i': COMMENTS.length } as CSSProperties}
+          >
             <span
               aria-hidden
               className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold"
@@ -353,41 +370,77 @@ const STEPS: { title: string; text: string; icon: ReactNode; visual: ReactNode }
   },
 ];
 
+/**
+ * How it works: five cards. At desktop sizes with scroll timelines the section pins, and each card in
+ * turn grows and lifts while the others wait (scroll.css). Everywhere else it is the plain grid.
+ */
 function How() {
   return (
-    <Screen id="how" labelledBy="how-h2">
-      <div className="flex flex-col gap-3">
-        <H2 id="how-h2">From the crowd's phones to one post, in five steps</H2>
+    <section id="how" aria-labelledby="how-h2" className="how-track scroll-mt-4">
+      <div className="how-sticky flex flex-col justify-center py-16 lg:min-h-svh lg:py-20">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 px-5 md:px-8 xl:px-10">
+          <H2 id="how-h2">From the crowd's phones to one post, in five steps</H2>
+          <ol className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))]">
+            {STEPS.map((s, i) => (
+              <li
+                key={s.title}
+                className="how-card flex min-w-0 flex-col gap-4 rounded-lg bg-card p-[22px] shadow-e1"
+                style={{ '--i': i } as CSSProperties}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-[44px] font-black leading-none font-tall tabular text-primary">
+                    {i + 1}
+                  </span>
+                  <span className="grid size-11 place-items-center rounded-full bg-muted text-foreground [&_svg]:size-5">
+                    {s.icon}
+                  </span>
+                </div>
+                <div className="how-card-visual grid h-[140px] place-items-center overflow-hidden rounded-md bg-muted p-3">
+                  <div className="how-card-zoom">{s.visual}</div>
+                </div>
+                <h3 className="font-display text-display-xs font-bold font-wider">{s.title}</h3>
+                <p className="text-sm text-muted-foreground">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
-      <ol className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))]">
-        {STEPS.map((s, i) => (
-          <li
-            key={s.title}
-            className="flex min-w-0 flex-col gap-4 rounded-lg bg-card p-[22px] shadow-e1"
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-display text-[44px] font-black leading-none font-tall tabular text-primary">
-                {i + 1}
-              </span>
-              <span className="grid size-11 place-items-center rounded-full bg-muted text-foreground [&_svg]:size-5">
-                {s.icon}
-              </span>
-            </div>
-            <div className="grid h-[140px] place-items-center overflow-hidden rounded-md bg-muted p-3">
-              {s.visual}
-            </div>
-            <h3 className="font-display text-display-xs font-bold font-wider">{s.title}</h3>
-            <p className="text-sm text-muted-foreground">{s.text}</p>
-          </li>
-        ))}
-      </ol>
-    </Screen>
+    </section>
   );
 }
 
+/** True once the element has scrolled a fifth of the way into view (and stays true). */
+function useSeen<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return setSeen(true);
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px -20% 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return [ref, seen] as const;
+}
+
+const reducedMotion = () =>
+  typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function Feo() {
+  // The disc, its number and the bar play when they arrive, not at page load far above.
+  const [scoreRef, seen] = useSeen<HTMLDivElement>();
+  const still = reducedMotion();
+  const play = seen && !still;
   return (
-    <Screen id="feo" labelledBy="feo-h2" className="bg-card">
+    <Screen id="feo" labelledBy="feo-h2" className="sheet bg-card">
       <div className="flex flex-col gap-3">
         <H2 id="feo-h2">One number for what the fans would watch, out of 100</H2>
         <p className="max-w-[60ch] text-lg text-muted-foreground">
@@ -397,9 +450,18 @@ function Feo() {
         </p>
       </div>
       <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="flex min-w-0 flex-col gap-7">
+        <div
+          ref={scoreRef}
+          className={cn('flex min-w-0 flex-col gap-7', !seen && !still && 'invisible')}
+        >
           <div className="flex flex-wrap items-center gap-5">
-            <FEOScore value={84} rank={1} candidateLabel="Video A" />
+            <FEOScore
+              key={play ? 'play' : 'rest'}
+              value={84}
+              rank={1}
+              candidateLabel="Video A"
+              animate={play}
+            />
             <div className="flex flex-col gap-1.5">
               <span className="font-display text-display-sm font-extrabold font-wide tracking-[-0.02em]">
                 Video A
@@ -410,6 +472,8 @@ function Feo() {
             </div>
           </div>
           <ScoreBreakdownBar
+            key={play ? 'play' : 'rest'}
+            animate={play}
             feo={84}
             parts={{ absolute: 81, relative: 88, craft: 85 }}
             candidateLabel="Video A"
@@ -442,7 +506,7 @@ function Feo() {
             ))}
           </dl>
         </div>
-        <div className="flex min-w-0 flex-col gap-4 rounded-lg bg-background p-4 shadow-e1 sm:p-[22px]">
+        <div className="feo-curve flex min-w-0 flex-col gap-4 rounded-lg bg-background p-4 shadow-e1 sm:p-[22px]">
           <RetentionCurve
             title="Predicted retention, Video A"
             retention={DEMO_RETENTION}
@@ -495,18 +559,23 @@ function Who() {
         <H2 id="who-h2">Teams who post for an artist after every show</H2>
       </div>
       <ul className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))]">
-        {WHO.map((w) => (
+        {WHO.map((w, i) => (
           <li
             key={w.t}
             className="flex min-w-0 flex-col gap-4 rounded-[32px] bg-card p-[18px] shadow-e1"
           >
-            <div className="h-[220px] overflow-hidden rounded-md lg:h-[300px]">
-              <img
-                src={w.img}
-                alt=""
-                loading="lazy"
-                className="size-full object-cover transition-transform duration-(--duration-slow) ease-out hover:scale-[1.03]"
-              />
+            <div
+              className="unmask h-[220px] overflow-hidden rounded-md lg:h-[300px]"
+              style={{ '--i': i } as CSSProperties}
+            >
+              <div className="settle size-full">
+                <img
+                  src={w.img}
+                  alt=""
+                  loading="lazy"
+                  className="size-full object-cover transition-transform duration-(--duration-slow) ease-out hover:scale-[1.03]"
+                />
+              </div>
             </div>
             <div className="flex flex-col gap-2.5 px-2 pb-2">
               <h3 className="font-display text-[24px] font-extrabold leading-tight tracking-[-0.02em] [font-stretch:110%] [font-variation-settings:'wdth'_110]">
@@ -526,10 +595,21 @@ function Close() {
     <footer className="flex flex-col lg:min-h-svh">
       <section
         aria-labelledby="close-h2"
-        className="flex flex-1 flex-col justify-center bg-burgundy-700 py-20 text-white"
+        className="close-scene relative isolate flex flex-1 flex-col justify-center overflow-clip bg-burgundy-700 py-20 text-white"
       >
+        {/* The disc rises behind the last call to action as the section arrives (scroll.css). */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-[26%] -right-[12%] -z-10 hidden w-[min(50vw,660px)] md:block"
+        >
+          <div className="sunrise">
+            <SunsetDisc className="w-full" />
+          </div>
+        </div>
         <div className="mx-auto flex w-full max-w-[1280px] flex-col items-start gap-8 px-5 md:px-8 xl:px-10">
-          <Mark size={64} variant="white" />
+          <span className="mark-turn inline-flex">
+            <Mark size={64} variant="white" />
+          </span>
           <h2
             id="close-h2"
             className="max-w-[16ch] font-display text-[clamp(40px,6vw,84px)] font-black leading-[0.92] tracking-[-0.035em] [font-stretch:125%] [font-variation-settings:'wdth'_125]"
@@ -567,6 +647,7 @@ export function App() {
       >
         Skip to content
       </a>
+      <div aria-hidden className="scroll-progress" />
       <Hero />
       <main id="main">
         <Problem />

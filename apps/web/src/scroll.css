@@ -1,0 +1,294 @@
+/*
+  Scroll choreography for the presentation site (docs/DESIGN.md §6, "Scroll").
+
+  Native scrolling only: every effect is a CSS scroll-driven animation (animation-timeline), so nothing
+  runs on the main thread and nothing fights a trackpad or a screen reader. Browsers without scroll
+  timelines, and anyone who asks for reduced motion, get the static page, which is complete on its own.
+
+  The moments, top to bottom:
+  - a sunset progress line along the top edge;
+  - the hero comes apart as you leave it: the clips fan out, the disc turns and grows;
+  - "Send us your videos." swells to full width as it arrives, and the comments land one by one;
+  - each card-coloured section opens like a sheet (rounded, inset edges that straighten);
+  - How it works pins at desktop sizes, and its five cards grow and lift one by one;
+  - the retention curve draws from left to right;
+  - the Who photographs unmask and settle;
+  - the closing disc rises behind the last call to action like a sunrise.
+*/
+
+/* Shown only where scroll timelines run. */
+.scroll-progress {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* ---------- Progress line ---------- */
+    .scroll-progress {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 40;
+      height: 3px;
+      background-image: var(--gradient-sunset);
+      transform-origin: 0 50%;
+      pointer-events: none;
+      animation: scroll-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+    @keyframes scroll-progress {
+      from {
+        scale: 0 1;
+      }
+      to {
+        scale: 1 1;
+      }
+    }
+
+    /* ---------- Hero exit ---------- */
+    .hero {
+      view-timeline: --hero block;
+    }
+    .hero-disc {
+      animation: hero-disc linear both;
+      animation-timeline: --hero;
+      animation-range: exit 0% exit 100%;
+    }
+    @keyframes hero-disc {
+      to {
+        rotate: 38deg;
+        scale: 1.28;
+        translate: 0 12%;
+      }
+    }
+    @media (min-width: 640px) {
+      .hero-clip {
+        animation: hero-clip linear both;
+        animation-timeline: --hero;
+        animation-range: exit 0% exit 90%;
+      }
+    }
+    @keyframes hero-clip {
+      to {
+        translate: var(--dx, 0) var(--dy, -40px);
+        rotate: var(--rot, 0deg);
+        scale: var(--s, 1);
+      }
+    }
+
+    /* ---------- Problem ---------- */
+    .swell-in {
+      animation: swell-in linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+    @keyframes swell-in {
+      from {
+        font-variation-settings: 'wdth' 62;
+      }
+      to {
+        font-variation-settings: 'wdth' 125;
+      }
+    }
+    .land-in {
+      animation: land-in linear both;
+      animation-timeline: view();
+      animation-range: entry calc(30% + var(--i, 0) * 14%) cover calc(28% + var(--i, 0) * 4%);
+    }
+    @keyframes land-in {
+      from {
+        opacity: 0;
+        translate: 64px 18px;
+        scale: 0.94;
+      }
+      to {
+        opacity: 1;
+        translate: 0 0;
+        scale: 1;
+      }
+    }
+
+    /* ---------- Sheets: card-coloured sections open as they arrive ---------- */
+    .sheet {
+      animation: sheet linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+    @keyframes sheet {
+      from {
+        clip-path: inset(0 4% 0 4% round 56px 56px 0 0);
+      }
+      to {
+        clip-path: inset(0 0 0 0 round 0);
+      }
+    }
+
+    /* ---------- FEO: the curve draws ---------- */
+    .feo-curve svg {
+      animation: draw-across linear both;
+      animation-timeline: view();
+      animation-range: entry 40% cover 55%;
+    }
+    @keyframes draw-across {
+      from {
+        clip-path: inset(0 100% 0 0);
+      }
+      to {
+        clip-path: inset(0 0 0 0);
+      }
+    }
+
+    /* ---------- Who: photographs unmask and settle ---------- */
+    .unmask {
+      animation: unmask linear both;
+      animation-timeline: view();
+      animation-range: entry calc(10% + var(--i, 0) * 12%) cover calc(40% + var(--i, 0) * 6%);
+    }
+    @keyframes unmask {
+      from {
+        clip-path: inset(18% 10% 18% 10% round 24px);
+      }
+      to {
+        clip-path: inset(0 0 0 0 round 0);
+      }
+    }
+    .settle {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+    @keyframes settle {
+      from {
+        scale: 1.22;
+      }
+      to {
+        scale: 1;
+      }
+    }
+
+    /* ---------- Close: the sunrise ---------- */
+    /* The close is the last screen, so its range ends where the page can still scroll to. */
+    .close-scene {
+      view-timeline: --close block;
+    }
+    .sunrise {
+      animation: sunrise linear both;
+      animation-timeline: --close;
+      animation-range: entry 0% entry 100%;
+    }
+    @keyframes sunrise {
+      from {
+        translate: 0 60%;
+        rotate: -30deg;
+        scale: 0.8;
+      }
+      to {
+        translate: 0 0;
+        rotate: 0deg;
+        scale: 1;
+      }
+    }
+    .mark-turn {
+      animation: mark-turn linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 70%;
+    }
+    @keyframes mark-turn {
+      from {
+        rotate: -120deg;
+        scale: 0.5;
+        opacity: 0;
+      }
+      to {
+        rotate: 0deg;
+        scale: 1;
+        opacity: 1;
+      }
+    }
+
+    /* ---------- How it works: the cards take turns ---------- */
+    @media (min-width: 1024px) and (min-height: 640px) {
+      .how-track {
+        /* One viewport to read the section, then about half of one per card. */
+        height: calc(100svh + 5 * 48svh);
+        view-timeline: --how block;
+      }
+      .how-sticky {
+        position: sticky;
+        top: 0;
+        height: 100svh;
+        min-height: 0;
+      }
+      .how-card {
+        position: relative;
+        transform-origin: 50% 70%;
+        animation: card-turn linear both;
+        animation-timeline: --how;
+        animation-range: contain calc(var(--i) * 20%) contain calc((var(--i) + 1) * 20%);
+      }
+      .how-card-zoom {
+        animation: card-zoom linear both;
+        animation-timeline: --how;
+        animation-range: contain calc(var(--i) * 20%) contain calc((var(--i) + 1) * 20%);
+      }
+      /* Grow in, hold, settle back: the last card keeps its turn at the end. */
+      @keyframes card-turn {
+        0%,
+        100% {
+          scale: 1;
+          translate: 0 0;
+          box-shadow: var(--shadow-e1);
+          z-index: 0;
+        }
+        22%,
+        78% {
+          scale: 1.08;
+          translate: 0 -14px;
+          box-shadow: var(--shadow-e3, var(--shadow-e2));
+          z-index: 1;
+        }
+      }
+      @keyframes card-zoom {
+        0%,
+        100% {
+          scale: 1;
+        }
+        22%,
+        78% {
+          scale: 1.12;
+        }
+      }
+      .how-card:last-child,
+      .how-card:last-child .how-card-zoom {
+        animation-name: card-turn-last;
+      }
+      .how-card:last-child .how-card-zoom {
+        animation-name: card-zoom-last;
+      }
+      @keyframes card-turn-last {
+        0% {
+          scale: 1;
+          translate: 0 0;
+          box-shadow: var(--shadow-e1);
+          z-index: 0;
+        }
+        22%,
+        100% {
+          scale: 1.08;
+          translate: 0 -14px;
+          box-shadow: var(--shadow-e3, var(--shadow-e2));
+          z-index: 1;
+        }
+      }
+      @keyframes card-zoom-last {
+        0% {
+          scale: 1;
+        }
+        22%,
+        100% {
+          scale: 1.12;
+        }
+      }
+    }
+  }
+}

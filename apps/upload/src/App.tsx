@@ -1,5 +1,6 @@
 import { Mark, cx } from '@omnirecord/ui/upload';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ApiFailure,
   completeSubmission,
@@ -48,6 +49,8 @@ interface Person {
   email: string;
 }
 type Step = 'loading' | 'closed' | 'event' | 'who' | 'consent' | 'pick' | 'sending' | 'thanks';
+/** Screen order, so a step change knows whether it slides forward or back. */
+const ORDER: Step[] = ['loading', 'closed', 'event', 'who', 'consent', 'pick', 'sending', 'thanks'];
 
 const MAX = UPLOAD_LIMITS.maxClipSeconds;
 const token = decodeURIComponent(location.pathname.match(/^\/u\/([^/]+)/)?.[1] ?? '');
@@ -89,21 +92,32 @@ function Shell({
   cover?: string | null;
 }) {
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-hidden">
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-clip">
       {cover ? (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-[52dvh] max-h-[460px]"
+          className="vt-cover pointer-events-none absolute inset-x-0 top-0 h-[52dvh] max-h-[460px] overflow-clip"
         >
-          <img src={cover} alt="" className="size-full object-cover" fetchPriority="high" />
+          {/* The photo settles in on arrival, then drifts and dims as the fan scrolls to the form. */}
+          <div className="cover-drift size-full">
+            <img
+              src={cover}
+              alt=""
+              className="cover-settle size-full object-cover"
+              fetchPriority="high"
+            />
+          </div>
           <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/65 via-55% to-background" />
+          <div className="cover-dim absolute inset-0 bg-background" />
         </div>
       ) : (
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-[170px] -top-[150px] w-[400px] opacity-90"
+          className="vt-disc pointer-events-none absolute -right-[170px] -top-[150px] w-[400px] opacity-90"
         >
-          <Mark size="100%" />
+          <div className="disc-turn">
+            <Mark size="100%" />
+          </div>
         </div>
       )}
       {top}
@@ -116,7 +130,7 @@ function Shell({
         {children}
       </main>
       {action ? (
-        <div className="sticky bottom-0 z-10 flex flex-col gap-2.5 bg-gradient-to-t from-background from-70% to-transparent px-5 pb-[max(34px,env(safe-area-inset-bottom))] pt-5">
+        <div className="vt-action sticky bottom-0 z-10 flex flex-col gap-2.5 bg-gradient-to-t from-background from-70% to-transparent px-5 pb-[max(34px,env(safe-area-inset-bottom))] pt-5">
           {action}
         </div>
       ) : null}
@@ -252,6 +266,12 @@ function DiscRing({ clip }: { clip: Clip }) {
         )}
       </div>
       {clip.phase === 'ready' ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 animate-pulse-ring rounded-full border-2 border-primary"
+        />
+      ) : null}
+      {clip.phase === 'ready' ? (
         <span className="absolute -bottom-1 -right-1 grid size-[26px] animate-pop-in place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_0_0_3px_var(--card)]">
           <svg
             viewBox="0 0 24 24"
@@ -384,7 +404,18 @@ interface Saved {
 }
 
 export function App() {
-  const [step, setStep] = useState<Step>(token ? 'loading' : 'closed');
+  const [step, setStepNow] = useState<Step>(token ? 'loading' : 'closed');
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  /** Screens slide into each other where the browser has view transitions and motion is welcome. */
+  const setStep = (next: Step) => {
+    const from = stepRef.current;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (next === from || still || !('startViewTransition' in document)) return setStepNow(next);
+    document.documentElement.dataset.nav =
+      ORDER.indexOf(next) < ORDER.indexOf(from) ? 'back' : 'forward';
+    document.startViewTransition(() => flushSync(() => setStepNow(next)));
+  };
   const [info, setInfo] = useState<LinkInfo | null>(null);
   const [closedReason, setClosedReason] = useState(
     'Scan the QR code at the venue to add your clips.',
@@ -993,6 +1024,18 @@ export function App() {
       ['queued', 'uploading', 'retrying', 'checking'].includes(c.phase),
     );
     const ready = clips.filter((c) => c.phase === 'ready').length;
+    const overall = clips.length
+      ? clips.reduce(
+          (sum, c) =>
+            sum +
+            (c.phase === 'ready' || c.phase === 'checking'
+              ? 1
+              : c.phase === 'uploading' || c.phase === 'retrying'
+                ? c.progress
+                : 0),
+          0,
+        ) / clips.length
+      : 0;
     return (
       <Shell
         top={<OfflineBanner />}
@@ -1026,6 +1069,13 @@ export function App() {
               : 'Your clips need a fix'}
         </Title>
         <span className="text-sm text-muted-foreground">{credited}</span>
+        {/* The whole batch as one sunset meter; each row below carries its own announced progress. */}
+        <div aria-hidden className="h-2 overflow-hidden rounded-full bg-popover">
+          <div
+            className="h-full origin-left rounded-full bg-sunset transition-[scale] duration-500 ease-out"
+            style={{ scale: `${overall} 1` }}
+          />
+        </div>
         <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-live="polite">
           {clips.map((c, i) => (
             <UploadRow
@@ -1058,6 +1108,7 @@ export function App() {
     );
   }
 
+  const landed = clips.filter((c) => c.phase === 'ready');
   return (
     <Shell
       cover={info.event.coverUrl}
@@ -1074,8 +1125,30 @@ export function App() {
         </Primary>
       }
     >
+      {landed.length ? (
+        <ul aria-hidden className="m-0 flex list-none items-end p-0 pl-2">
+          {landed.slice(0, 5).map((c, i, all) => (
+            <li
+              key={c.id}
+              className="-ml-3 h-[104px] w-[60px] animate-pop-in overflow-hidden rounded-[14px] bg-wine-800 shadow-[0_0_0_3px_var(--background),0_18px_30px_-16px_rgb(0_0_0/0.7)]"
+              style={{
+                animationDelay: `${120 + i * 90}ms`,
+                rotate: `${(i - (all.length - 1) / 2) * 5}deg`,
+              }}
+            >
+              {c.thumb ? (
+                <img src={c.thumb} alt="" className="size-full object-cover" />
+              ) : (
+                <Mark size="100%" variant="current" className="text-wine-600" />
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <Title id="screen-title">You filmed {info.event.artist}.</Title>
-      <p className="text-lg">Your clips may end up in the artist's next post.</p>
+      <p className="animate-fade-in text-lg [animation-delay:380ms]">
+        Your clips may end up in the artist's next post.
+      </p>
       <p className="text-base text-muted-foreground">
         {credited} We'll write to you if your clips are picked.
       </p>

@@ -309,6 +309,19 @@ At most one e3 per screen. In dark, depth comes from surface steps first (`--bac
 4. **Winner reveal:** "Pick Video A" stages the focus. A banner rises with "Video A it is. Time to thank 33 fans." The confirmation pulses once.
 5. **Clip upload (fan page):** progress fills the ring around the thumbnail. On server ✓ the badge pops (spring). On ✗ the row shakes 2 px twice (120 ms) and the reason appears.
 
+### Scroll (presentation site and fan page)
+Native scrolling only: no smooth-scroll library and no scroll-jacking. Every scroll effect is a CSS scroll-driven animation (`animation-timeline: view()` / `scroll()`), gated by `@supports (animation-timeline: view())` and `prefers-reduced-motion: no-preference`. Without either, the page is the complete static page. The presentation site's moments live in `apps/web/src/scroll.css`:
+- a sunset progress line along the top edge;
+- the hero comes apart as you leave it: the clips fan out, the disc turns and grows (from 640 px);
+- "Send us your videos." swells from width 62 to 125 as it arrives, and the comments land one by one;
+- card-coloured sections open like sheets (inset, rounded edges that straighten);
+- How it works pins from 1024 × 640: each of the five cards in turn grows to 1.08 and lifts 14 px while its visual zooms, then settles back;
+- the FEO disc, number and breakdown play when they scroll into view (IntersectionObserver), and the retention curve draws left to right;
+- the Who photographs unmask and settle from 1.22 to 1;
+- the closing disc rises behind the last call to action like a sunrise.
+
+Dimming never uses opacity on text a reader still needs: a resting state uses the muted ink, which meets AA. On the fan page, step changes use the View Transitions API (the screen slides 36 px forward or back, the action bar and the event photo stay in place), the event photo settles in once and drifts and dims as the fan scrolls to the form, a batch meter in the sunset gradient sits above the upload rows, each landed clip pulses its ring once, and the thank-you screen fans out the clips that made it.
+
 ### Reduced motion
 `prefers-reduced-motion: reduce` turns every animation into its end state:
 - no swells, drifts, pops or blur staging
