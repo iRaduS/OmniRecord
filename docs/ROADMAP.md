@@ -23,7 +23,8 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 - [ ] Job-row lifecycle around consumers (running/done/failed, idempotent skip) and the republish sweeper
 - [x] `infra/docker-compose.yml`: postgres + rabbitmq always on, `app` and `mocks` profiles (no storage: S3 is external)
 - [ ] Shared environment on the Mac mini: Postgres + RabbitMQ bound to the Tailscale IP, nightly `pg_dump`
-- [ ] RustFS on the Mac mini, set up by a separate session with [setup/rustfs-mac-mini.md](setup/rustfs-mac-mini.md); put the HANDOFF endpoints in `.env.example` (placeholders for keys); run a presign smoke test from a teammate's laptop
+- [x] RustFS on the Mac mini, set up by a separate session with [setup/rustfs-mac-mini.md](setup/rustfs-mac-mini.md); endpoints in `.env.example` and INFRA §5
+- [ ] Teammates accept the Tailscale share and run the health check; public HTTPS for S3 (Funnel on :10000) before the demo
 - [x] CI: typecheck, lint, format, test, build, plus ruff and pytest for the analyzer (not yet run on GitHub)
 
 ### M1: Organizer basics

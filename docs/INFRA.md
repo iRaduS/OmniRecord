@@ -53,7 +53,7 @@ Every service has a Dockerfile, a health check and env-only configuration. Postg
 | ingestion-mock | 8091 |
 | llm-bridge (Mac mini) | 8787 |
 | Ollama (Mac mini) | 11434 |
-| S3 (external RustFS) | from the RustFS handoff (§5) |
+| S3 (external RustFS, Mac mini) | 9000 S3 API, 9001 console (tailnet only) |
 
 ## 3. The shared environment on the Mac mini
 
@@ -72,12 +72,12 @@ Every service has a Dockerfile, a health check and env-only configuration. Postg
 
 There are two needs:
 
-- **Private team network.** Laptops and the Mac mini (Postgres, RabbitMQ, RustFS, llm-bridge, Ollama) reach each other over **Tailscale** (MagicDNS name `mac-mini`): stable private addresses, no port forwarding, nothing public.
+- **Private team network.** Laptops and the Mac mini (Postgres, RabbitMQ, RustFS, llm-bridge, Ollama) reach each other over **Tailscale**: stable private addresses, no port forwarding, nothing public. The Mac mini is `alexandrus-mac-mini.tailcbc73a.ts.net`. Teammates the machine is shared with must use that full name, because the short name doesn't resolve for shared machines.
 - **Public HTTPS for the demo.** Fans' phones need `upload` (site), `api` (public endpoints) and `s3` (presigned PUTs). OmniMix needs `s3` and the `api` webhook. Two options:
-  - **Tailscale Funnel** (no domain, `*.ts.net` hostnames), if its limits fit
-  - **Cloudflare Tunnel** with a domain we control (`upload.`, `api.`, `s3.` subdomains)
+  - **Tailscale Funnel** (no domain, `*.ts.net` hostnames). Funnel only serves ports 443, 8443 and 10000, and 443 and 8443 already serve other apps on the Mac mini. So S3 would go on 10000 (see §5).
+  - **Cloudflare Tunnel** with a domain we control (`upload.`, `api.`, `s3.` subdomains). The free plan caps request bodies at 100 MB, so clips over 100 MB would need multipart uploads.
 
-  Pick one during the setup session. Postgres, RabbitMQ, llm-bridge and the RustFS console are **never** public.
+  Not chosen yet. Postgres, RabbitMQ, llm-bridge and the RustFS console are **never** public.
 
 Rules:
 - Presign with the **public** S3 hostname whenever a URL leaves the team network (fans, OmniMix). Presign with the Tailscale hostname for teammates' tools.
@@ -88,19 +88,59 @@ Rules:
 
 **RustFS is not part of our stack.** It runs standalone on the Mac mini, managed outside this repo, and the team shares it. Our services treat it like any third-party S3 provider: they only know the `S3_*` env settings. AWS S3, Cloudflare R2 or MinIO would work by changing env alone. Never add RustFS to our compose.
 
-It is set up by a separate Claude session on the Mac mini, using the prompt in [setup/rustfs-mac-mini.md](setup/rustfs-mac-mini.md). That session leaves a `HANDOFF.md` on the Mac mini (`~/services/rustfs/HANDOFF.md`) with the real endpoints and the key files.
+**Status: running since 2026-12-12** (RustFS 1.0.7, launchd agent, 42/42 verification checks passed). It was set up with the prompt in [setup/rustfs-mac-mini.md](setup/rustfs-mac-mini.md). Operations live on the Mac mini, not in this repo:
+- `~/services/rustfs/HANDOFF.md`: the full handoff
+- `~/services/rustfs/bin/`: `rustfsctl` (status, logs, restart, upgrade, rollback), `keys` (add, rotate, revoke), `cors` (add an origin)
 
-What OmniRecord needs from it:
+### Endpoints
 
-| Need | Value |
+| What | Value |
 |---|---|
-| Bucket | `omnirecord-media`, private, no anonymous access |
-| Keys | `omnirecord-api` (read, write, delete, list), `omnirecord-worker` (read, write, list), one per teammate. OmniMix needs no key; it only uses presigned URLs. |
-| CORS | `GET, PUT, HEAD` from `http://localhost:5173`, `:5174`, `:5175`, plus the demo hostnames later; exposes `ETag` |
-| Addressing | path-style, region `us-east-1` (any fixed value, the same everywhere) |
-| Reachability | Tailscale only for now. The S3 API goes public over HTTPS for the demo (§4). |
+| S3 API | `http://alexandrus-mac-mini.tailcbc73a.ts.net:9000` (tailnet only) |
+| Web console | `http://alexandrus-mac-mini.tailcbc73a.ts.net:9001/rustfs/console/` (`/` returns 403) |
+| Health (no auth) | `GET /health`, `GET /health/ready` on port 9000 |
+| Region, addressing | `us-east-1`, path-style only |
 
-Client settings: `S3_ENDPOINT` (the URL our services use), `S3_PUBLIC_ENDPOINT` (what browsers and OmniMix see; the same as `S3_ENDPOINT` until the demo tunnel exists), `S3_REGION=us-east-1`, `S3_FORCE_PATH_STYLE=true`, `S3_BUCKET=omnirecord-media`, plus the key pair.
+RustFS listens on 127.0.0.1 on the Mac mini. `tailscale serve --tcp` forwards 9000 and 9001 to the tailnet, keeping the `Host` header intact, so signatures for the MagicDNS name work. A URL presigned for that name is rejected when sent to `127.0.0.1` (verified). Always presign for the hostname the client will call.
+
+### Bucket and keys
+
+- **Bucket `omnirecord-media`:**
+  - private: anonymous GET, PUT and LIST return 403
+  - incomplete multipart uploads are aborted after 1 day
+  - CORS allows `GET, PUT, HEAD` from `http://localhost:5173`, `:5174` and `:5175`, exposing `ETag`
+  - add the demo origin on the Mac mini with `~/services/rustfs/bin/cors add-origin https://<demo-host>`
+- **Keys:** each key is its own RustFS user, scoped to this one bucket. The secrets live only on the Mac mini in `~/services/rustfs/credentials/<name>.env`. Hand them over privately; never commit them.
+
+| Access key ID | Can | Used by |
+|---|---|---|
+| `omnirecord-api` | list, read, write, delete | the API on the shared environment (`S3_ACCESS_KEY_ID`) |
+| `omnirecord-worker` | list, read, write, **no delete** | analyzer and swarm-worker on the shared environment (`WORKER_S3_ACCESS_KEY_ID`) |
+| `omnirecord-alexandru`, `omnirecord-radu`, `omnirecord-jany` | list, read, write, delete | each person's local development (`S3_ACCESS_KEY_ID`) |
+
+Locally, put your personal key in `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` and leave `WORKER_S3_*` empty, so the workers fall back to the same key. On the shared environment, compose gives the workers the worker key.
+
+### Teammate access
+
+The Mac mini is **shared** with Radu and Iani through Tailscale machine sharing (email invites). They see only this machine, and the tailnet policy limits shared users to TCP 9000 and 9001. To get access, a teammate:
+1. accepts the invite with their own Tailscale account
+2. turns on MagicDNS in their tailnet
+3. checks `curl http://alexandrus-mac-mini.tailcbc73a.ts.net:9000/health/ready` (expect 200)
+
+To add someone, use the same Share dialog plus `bin/keys add omnirecord-<name> rwd` on the Mac mini. To remove someone, remove the share and run `bin/keys revoke omnirecord-<name>`.
+
+### Open items
+
+1. **Public HTTPS for the demo.** An HTTPS page can't PUT to an `http://` URL, and the public can't reach the tailnet. The plan is Funnel on port 10000, S3 API only:
+   ```bash
+   /Applications/Tailscale.app/Contents/MacOS/Tailscale funnel --bg --tls-terminated-tcp=10000 tcp://127.0.0.1:9000
+   ```
+   Then set `S3_PUBLIC_ENDPOINT=https://alexandrus-mac-mini.tailcbc73a.ts.net:10000` and add the demo origin to CORS. The tailnet policy must allow Funnel for this node.
+2. **Backups:** not set up (no external disk yet). The plan is a nightly bucket mirror kept for 7 days.
+3. **Unattended reboots:** the Mac mini has no auto-login, so RustFS starts only after someone logs in.
+4. **Object keys must stay lowercase.** The data volume is case-insensitive APFS, so `A.mp4` and `a.mp4` would collide. Our keys are UUIDs plus lowercase fixed names, and extensions must be lowercased too ([ARCHITECTURE.md §8](ARCHITECTURE.md#8-storage)).
+5. **Single disk, no redundancy:** backups (item 2) are the only protection.
+6. **Teammate check pending:** neither invite had been accepted at setup time, so nobody has yet run the curl check from their own machine.
 
 ## 6. Environment variables
 
@@ -113,6 +153,7 @@ Every service validates its env with zod and refuses to start on a missing value
 | `JWT_SECRET` | api | 32+ random bytes, base64 |
 | `ALLOW_SIGNUP` | api | `true` during the hackathon |
 | `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE` | api, analyzer, swarm-worker | see §5 |
+| `WORKER_S3_ACCESS_KEY_ID`, `WORKER_S3_SECRET_ACCESS_KEY` | compose → analyzer, swarm-worker | the `omnirecord-worker` key on the shared environment; empty locally (falls back to `S3_*`) |
 | `PUBLIC_API_URL` | api (callback URLs; unset = polling mode) | `https://api.<demo-host>` |
 | `PUBLIC_UPLOAD_URL` | api (link URLs) | `https://upload.<demo-host>` |
 | `APP_ORIGINS` | api (CORS, cookie `Origin` check) | `http://localhost:5174,http://localhost:5175` |

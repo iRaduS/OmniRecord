@@ -91,6 +91,11 @@ services:
       args:
         WORKSPACE: '@omnirecord/swarm-worker'
         WORKSPACE_DIR: services/swarm-worker
+    environment:
+      <<: *container-env
+      # Workers use the no-delete key when set (shared environment), else the default key.
+      S3_ACCESS_KEY_ID: ${WORKER_S3_ACCESS_KEY_ID:-${S3_ACCESS_KEY_ID:-}}
+      S3_SECRET_ACCESS_KEY: ${WORKER_S3_SECRET_ACCESS_KEY:-${S3_SECRET_ACCESS_KEY:-}}
 
   analyzer:
     profiles: [app]
@@ -100,6 +105,8 @@ services:
     restart: unless-stopped
     environment:
       RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      S3_ACCESS_KEY_ID: ${WORKER_S3_ACCESS_KEY_ID:-${S3_ACCESS_KEY_ID:-}}
+      S3_SECRET_ACCESS_KEY: ${WORKER_S3_SECRET_ACCESS_KEY:-${S3_SECRET_ACCESS_KEY:-}}
     depends_on:
       rabbitmq:
         condition: service_healthy

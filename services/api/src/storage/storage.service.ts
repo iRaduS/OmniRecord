@@ -19,6 +19,10 @@ export class StorageService {
         endpoint: env.S3_ENDPOINT,
         region: env.S3_REGION,
         forcePathStyle: env.S3_FORCE_PATH_STYLE,
+        // S3-compatible stores (RustFS) reject the SDK's default extra checksums on
+        // presigned browser uploads; only send them when an operation requires it.
+        requestChecksumCalculation: 'WHEN_REQUIRED',
+        responseChecksumValidation: 'WHEN_REQUIRED',
         credentials: {
           accessKeyId: env.S3_ACCESS_KEY_ID,
           secretAccessKey: env.S3_SECRET_ACCESS_KEY,
