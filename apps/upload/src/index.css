@@ -9,3 +9,8 @@
 @theme {
   --font-display: 'Anybody Variable', 'Anybody Fallback', ui-sans-serif, system-ui, sans-serif;
 }
+
+/* The thumb-zone action bar is sticky: keep a focused field clear of it (WCAG 2.4.11). */
+@layer base {
+  :where(a, button, input, select, textarea, [tabindex]) { scroll-margin-bottom: 150px; }
+}
