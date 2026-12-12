@@ -248,3 +248,15 @@ describe('editor pass', () => {
     );
   });
 });
+
+describe('job errors', () => {
+  it('dead-letters a failed agent and retries everything else', async () => {
+    const { toJobError } = await import('../src/jobs/job-errors');
+    const { NonRetryableJobError } = await import('@omnirecord/queue');
+    const failed = toJobError(new AgentFailedError('persona rave-kid', 'invalid output'));
+    assert.ok(failed instanceof NonRetryableJobError);
+    assert.equal(failed.message, 'persona rave-kid: invalid output');
+    const transient = new LlmError('HTTP 503', { backendId: 'b', retryable: true });
+    assert.equal(toJobError(transient), transient);
+  });
+});
