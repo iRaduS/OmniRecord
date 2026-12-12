@@ -558,6 +558,8 @@ model Job {
   lastError     String?   @map("last_error")
   payload       Json      @default("{}")
   result        Json?
+  /// Set once the message reached RabbitMQ; the sweeper republishes queued rows still without it.
+  publishedAt   DateTime? @map("published_at") @db.Timestamptz
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
   startedAt     DateTime? @map("started_at") @db.Timestamptz
   finishedAt    DateTime? @map("finished_at") @db.Timestamptz
