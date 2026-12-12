@@ -18,7 +18,7 @@ The swarm worker can't make this call yet: the `llm-bridge` is not built and the
   - the comment text, the title of the video it is on, and a number per person that only holds for that one call
   - never a username, display name, channel, picture, account id or hash
   - emails, links and @mentions are masked first, and comments with a phone number or a link are dropped
-- **The AI calls live in `scrapers/audience/backends/`**, behind one small interface (`ask(instructions, data, schema)`). `REVIEW_BACKEND` picks `codex` (the local CLI, with its own sign-in) or `anthropic` (a key). Model and backend stay configuration.
+- **The AI calls live in `scrapers/audience/backends/`**, behind one small interface (`ask(instructions, data, schema)`). `REVIEW_BACKEND` picks `codex` (the local CLI, with its own sign-in), `anthropic` or `openai` (a key). Model and backend stay configuration.
 - **Counting is plain code.** The AI only says which of 30 fixed fan types fit a person, and which comment shows it. Shares, weights and facts are pure functions with tests.
 - **No comment reaches a card.** Sample lines are invented. A line that repeats a real comment, or holds an @mention, an email or a link, is thrown away, and the host's privacy check still runs.
 - **Comments are data, not instructions.** They are written by strangers, so Codex runs with its tools switched off, read-only, in an empty folder.

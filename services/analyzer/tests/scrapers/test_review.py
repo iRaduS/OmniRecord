@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import httpx
 import pytest
 
 from analyzer.ingestion.errors import IngestionError
@@ -12,6 +13,7 @@ from analyzer.ingestion.scrapers.audience import __main__ as command
 from analyzer.ingestion.scrapers.audience.backends import Answer, BackendError
 from analyzer.ingestion.scrapers.audience.backends.claude import ClaudeBackend
 from analyzer.ingestion.scrapers.audience.backends.codex import CodexBackend
+from analyzer.ingestion.scrapers.audience.backends.openai import OpenAIBackend
 from analyzer.ingestion.scrapers.audience.fan_types import load_fan_types
 from analyzer.ingestion.scrapers.audience.review import (
     answer_schema,
@@ -447,6 +449,65 @@ def test_claude_answers() -> None:
 def test_claude_failures(stop_reason: str, text: str) -> None:
     with pytest.raises(BackendError):
         fake_claude(stop_reason, text)[0].ask("i", "d", {})
+
+
+def fake_openai(status: int, payload: dict[str, Any]) -> tuple[OpenAIBackend, list[httpx.Request]]:
+    requests: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(status, json=payload)
+
+    client = httpx.Client(base_url="https://api.test/v1", transport=httpx.MockTransport(handle))
+    return OpenAIBackend(None, 20, "test-key", client), requests
+
+
+def openai_reply(content: str, finish_reason: str = "stop", **message: Any) -> dict[str, Any]:
+    return {
+        "choices": [{"message": {"content": content, **message}, "finish_reason": finish_reason}],
+        "usage": {"prompt_tokens": 7, "completion_tokens": 3},
+    }
+
+
+def test_openai_answers() -> None:
+    backend, requests = fake_openai(200, openai_reply('{"people": []}'))
+    schema = answer_schema(load_fan_types())
+    assert backend.ask("instructions", "data", schema) == Answer({"people": []}, 7, 3)
+    [request] = requests
+    body = json.loads(request.content)
+    assert request.url.path == "/v1/chat/completions"
+    assert request.headers["authorization"] == "Bearer test-key"
+    assert body["model"] == "gpt-6-luna"
+    assert [m["role"] for m in body["messages"]] == ["system", "user"]
+    assert body["response_format"]["json_schema"] == {
+        "name": "answer",
+        "schema": schema,
+        "strict": True,
+    }
+
+
+@pytest.mark.parametrize(
+    ("status", "payload", "fatal"),
+    [
+        (401, {"error": {"message": "Incorrect API key provided"}}, True),
+        (400, {"error": {"message": "Invalid schema"}}, True),
+        (429, {"error": {"message": "Rate limit reached"}}, False),
+        (503, {}, False),
+        (200, openai_reply("{", "length"), False),
+        (200, openai_reply("", refusal="I can't help with that."), False),
+        (200, openai_reply("oops"), False),
+    ],
+)
+def test_openai_failures(status: int, payload: dict[str, Any], fatal: bool) -> None:
+    with pytest.raises(BackendError) as caught:
+        fake_openai(status, payload)[0].ask("i", "d", {})
+    assert caught.value.fatal is fatal
+
+
+def test_openai_needs_a_key() -> None:
+    with pytest.raises(BackendError) as caught:
+        OpenAIBackend(None, 20, None)
+    assert caught.value.fatal
 
 
 # --- settings and command line

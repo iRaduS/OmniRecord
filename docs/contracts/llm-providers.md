@@ -58,6 +58,7 @@ Backends are defined once in env and referenced by id:
 LLM_BACKENDS='[
   {"id":"bridge","kind":"openai-compatible","baseUrl":"http://mac-mini:8787/v1","apiKeyEnv":"LLM_BRIDGE_KEY","images":true,"structuredOutput":"native","concurrency":6},
   {"id":"ollama-mini","kind":"openai-compatible","baseUrl":"http://mac-mini:11434/v1","apiKey":"ollama","images":false,"structuredOutput":"native","concurrency":2},
+  {"id":"openai","kind":"openai-compatible","baseUrl":"https://api.openai.com/v1","apiKeyEnv":"OPENAI_API_KEY","model":"gpt-6-luna","images":true,"structuredOutput":"native","tokenLimitParam":"max_completion_tokens","effort":"low","concurrency":8},
   {"id":"anthropic","kind":"anthropic","apiKeyEnv":"ANTHROPIC_API_KEY","images":true,"structuredOutput":"native","concurrency":8},
   {"id":"fake","kind":"fake","images":true,"structuredOutput":"native","concurrency":50}
 ]'
@@ -70,6 +71,8 @@ LLM_ROLE_PERSONA=bridge          # or ollama-mini:qwen3:8b, anthropic:claude-opu
 - `backendId:model` picks a model; a bare `backendId` uses the backend's default (`"model"` in its entry). An openai-compatible role with neither is refused at startup.
 - `concurrency` caps calls in flight per backend inside the worker, and becomes the RabbitMQ prefetch for jobs routed to that backend.
 - `retries` (openai-compatible, default 2) is how many times the adapter retries a retryable failure before the job itself fails.
+- `tokenLimitParam` (openai-compatible, default `max_tokens`): OpenAI's newer models refuse `max_tokens`, so its entry sets `max_completion_tokens`.
+- `effort` (openai-compatible, optional) is the `reasoning_effort` sent when a call sets none. `low` keeps reasoning models from spending the output limit on thinking.
 
 ## 4. `llm-bridge` (runs on the Mac mini)
 

@@ -17,6 +17,10 @@ export const LlmBackendSchema = z.discriminatedUnion('kind', [
     concurrency: z.int().min(1).default(2),
     /** Extra attempts after a retryable failure (timeout, 429, 5xx, network). */
     retries: z.int().min(0).max(5).default(2),
+    /** OpenAI's newer models take `max_completion_tokens` and refuse `max_tokens`. */
+    tokenLimitParam: z.enum(['max_tokens', 'max_completion_tokens']).default('max_tokens'),
+    /** Reasoning effort for calls that set none. Unset: the model's own default. */
+    effort: z.enum(['low', 'medium', 'high']).optional(),
   }),
   z.object({
     id,
