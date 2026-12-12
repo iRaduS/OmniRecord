@@ -1,39 +1,94 @@
-# Ingestion contract (v0.1 draft)
+# Ingestion contract (v0.1)
 
-Ingestion is built by a colleague. It crawls the artist's social presence and delivers **persona cards** (finished, in the schema below) plus **fan-base facts**. Details will be defined together. This draft fixes the shape so both sides can start, and the persona card format matches what the swarm consumes ([SWARM.md](../SWARM.md)).
+Ingestion turns the artist's social presence into **persona cards** (finished, in the schema below) and **fan-base facts**. A colleague writes the scraping scripts; they run **inside this repo**, in the Python analyzer, as the `ingestion.request` job ([ADR-0008](../decisions/0008-ingestion-in-repo.md)). The persona card format matches what the swarm consumes ([SWARM.md](../SWARM.md)).
 
-Signing, idempotency, retries and error shape follow [the common rules](README.md).
+For the POC this queue path **replaces** the HTTP request + webhook drafted earlier. Those shapes (`IngestionRequestSchema` with `callbackUrl`, `IngestionWebhookSchema`) stay in `packages/contracts` in case ingestion moves out to a service of its own, but nothing calls them.
 
-## 1. Request: `POST {INGESTION_URL}/v1/requests`
+Schemas: `packages/contracts/src/ingestion.ts` and `jobs.ts`, mirrored in Python by `services/analyzer/src/analyzer/ingestion/models.py`.
 
-`Authorization: Bearer {INGESTION_API_KEY}`. Sent when an event is created (job `ingestion.request`). An organizer can resend it from the dashboard.
+## 1. Request: the `ingestion.request` job
+
+The organizer presses **Build personas** in the admin (`POST /v1/events/:id/ingestion`). The API inserts a `jobs` row, then publishes the job to `omnirecord.jobs` with routing key `ingestion.request`. Pressing the button again sends a new `requestId`.
+
+The payload is `IngestionRequestPayloadSchema`: the ingestion request without `callbackUrl`.
 
 ```json
 {
-  "contractVersion": "0.1",
-  "requestId": "a6c2…",
-  "event": { "id": "7d1e…", "title": "Live at Arena", "date": "2026-12-12", "city": "Bucharest" },
-  "artist": {
-    "name": "Artist Name",
-    "handles": { "instagram": "artist", "tiktok": "artist", "youtube": "@artist", "spotify": "0OdUWJ0sBjDrqHygGUXeCF" }
-  },
-  "personaCount": 5,
-  "language": "en",
-  "callbackUrl": "https://<public-api>/v1/webhooks/ingestion"
+  "jobId": "0f8a…",
+  "type": "ingestion.request",
+  "attempt": 1,
+  "correlationId": "event:7d1e…",
+  "payload": {
+    "contractVersion": "0.1",
+    "requestId": "a6c2…",
+    "event": { "id": "7d1e…", "title": "Live at Arena", "date": "2026-12-12", "city": "Bucharest" },
+    "artist": {
+      "name": "Artist Name",
+      "handles": { "instagram": "artist", "tiktok": "@artist", "youtube": "https://www.youtube.com/@artist" }
+    },
+    "personaCount": 5,
+    "language": "en"
+  }
 }
 ```
 
-→ `202 { "requestId": "…", "status": "queued" }`. A replay of a known `requestId` returns `200` with the current status.
+- **Handles.** Each value is a handle (`artist`, `@artist`) or a full profile URL. The analyzer turns them into profile URLs for the scrapers.
+- **Who builds the personas.** The `ingestion` compose service consumes the job. `INGESTION_IMPL=stub` (the default) returns deterministic stand-in archetypes built from the request. `INGESTION_IMPL=scrapers` runs the colleague's scripts (`services/analyzer/src/analyzer/ingestion/scrapers/`).
+- **Retries.** Temporary failures are retried after 10 s, 60 s, 5 min and 5 min. After the fifth attempt the job fails.
+- **Time limit.** A scrape may take minutes. It runs on a worker thread, so heartbeats keep flowing, but RabbitMQ's `consumer_timeout` (30 min) caps a single attempt.
 
-## 2. Webhooks: `POST {callbackUrl}`
+## 2. Result: `results.analyzer.ingestion.request`
 
-| `type` | `data` |
+The analyzer publishes one message on `omnirecord.events` per finished job, with the job's `jobId` and `correlationId` (`AnalyzerResultMessageSchema`). The `result` is an `IngestionResult`:
+
+| `status` | Fields | Job row |
+|---|---|---|
+| `ready` | `requestId`, `source` (`stub` or `scrapers`), `rawKeys`, `fanbase: FanbaseFacts`, `personas: PersonaCard[]` (1–12, unique keys) | `done` |
+| `failed` | `requestId`, `code`, `message`, `retryable` | `failed` |
+
+```json
+{
+  "jobId": "0f8a…",
+  "type": "ingestion.request",
+  "attempt": 1,
+  "correlationId": "event:7d1e…",
+  "occurredAt": "2026-12-12T15:04:05Z",
+  "result": {
+    "status": "ready",
+    "requestId": "a6c2…",
+    "source": "scrapers",
+    "rawKeys": ["ingestion/a6c2…/raw/youtube/comments-0001.json"],
+    "fanbase": { "artist": "Artist Name", "collectedAt": "2026-12-12T15:04:00Z" },
+    "personas": [{ "key": "rave-kid", "…": "…" }]
+  }
+}
+```
+
+- **`ready`** carries the same `{ fanbase, personas }` as the old `personas.ready` webhook. Before publishing, the analyzer:
+  - keeps the `personaCount` heaviest personas
+  - renormalizes the weights to sum to 1
+  - runs the privacy check (§5)
+- **`failed`** is what the organizer sees. Codes so far:
+  - `invalid_payload`
+  - `not_implemented` (scrapers selected but not written yet)
+  - `invalid_personas`
+  - `privacy_check_failed`
+  - `scraper_error`
+  - `retries_exhausted`
+  - any code the scrapers raise, such as `account_not_found` or `rate_limited`
+
+  `retryable: true` means pressing the button again may help. Failed jobs are also copied to `jobs.ingestion.request.dlq`.
+- **A newer `ready` replaces the earlier set** for the event, as long as no render has been scored with it yet.
+
+### Storage
+
+Everything for one request lives under `ingestion/{requestId}/` in the bucket:
+
+| Key | What |
 |---|---|
-| `request.started` | `{}` |
-| `personas.ready` | `{ "fanbase": FanbaseFacts, "personas": PersonaCard[] }` |
-| `request.failed` | `{ "code": "…", "message": "…", "retryable": false }` |
-
-A second `personas.ready` for the same request replaces the earlier set, as long as no render has been scored with it yet.
+| `request.json` | the job payload |
+| `raw/…` | whatever the scrapers saved (`rawKeys` lists it). May hold fans' names and comments: it stays in the bucket |
+| `result.json` | the `ready` result. A redelivered job republishes it instead of scraping again |
 
 ## 3. PersonaCard
 
@@ -93,17 +148,27 @@ The swarm puts a short summary of these facts into each persona's context, and t
 
 ## 5. Privacy rules
 
-- Cards describe **segments, not people**: no handles, real names or photos of real fans, and no quotes that identify someone. `voiceSamples` should be paraphrased or synthesized in the segment's style.
-- Collect only what the platforms' terms allow. Prefer official APIs and data from accounts that agreed to take part.
+- **Cards describe segments, not people.**
+  - No handles, real names or photos of real fans, and no quotes that identify someone.
+  - `voiceSamples` are paraphrased or synthesized in the segment's style.
+  - The analyzer refuses cards whose text holds an @mention (other than the artist's own handles), an email address or a link (`privacy_check_failed`). It can't detect names, so the scrapers must never copy them in.
+- **Raw data stays in S3** under `ingestion/{requestId}/raw/`. It is never logged, never put in a card, and never sent to a third party or an LLM. Unexpected scraper errors are reported by exception type and line only, because their messages may quote scraped text.
+- **No LLM calls from the scrapers.** If persona synthesis needs an LLM, it goes through the provider interface in `services/swarm-worker/src/llm` ([ADR-0006](../decisions/0006-provider-agnostic-llm.md)), not a vendor SDK in Python.
+- **Collect only what the platforms' terms allow.** Prefer official APIs and data from accounts that agreed to take part.
 
-## 6. Fallback and mock
+## 6. Stub and fallback
 
-- `services/mocks/ingestion-mock` answers with a bundled set of hand-written archetypes (superfan, casual scroller, audio purist, aesthetic curator, rave kid, critic, first-timer, nostalgic fan, ported from `../swarm/personas`) after a short delay.
-- If ingestion fails and `allowFallbackPersonas` is on, the event uses the same set and is marked `fallback` in the UI.
+- **The stub** (`INGESTION_IMPL=stub`, `services/analyzer/src/analyzer/ingestion/stub.py`) answers with up to 12 hand-written archetypes: superfan, casual scroller, rave kid, audio purist, aesthetic curator, local pride, first-timer, nostalgic fan, critic, dance challenger, backstage curious and sing-along.
+  - Weights come from a hash of the artist's name.
+  - Their evidence and the fan-base notes say nothing was scraped.
+  - The whole flow works before the scrapers exist.
+- **`services/mocks/ingestion-mock`** belonged to the HTTP path. It is no longer needed.
+- **Fallback.** If ingestion fails and `allowFallbackPersonas` is on, the event uses the bundled default set and is marked `fallback` in the UI.
 
 ## 7. Open questions for the ingestion owner
 
-1. Which platforms and signals are in scope for the hackathon (Instagram comments, captions, TikTok, Spotify listener geography)?
-2. How long does a request take (minutes or hours)? Should it be triggered before the event day?
+1. Which platforms and signals are in scope for the hackathon (YouTube and TikTok comments, Instagram captions, Spotify listener geography)?
+2. How long does a request take? Over 25 minutes needs a higher `consumer_timeout`, or a split into several jobs.
 3. How are weights estimated (comment clustering, engagement share)?
-4. Can fan-base facts be refreshed without replacing the personas?
+4. Does turning scraped data into persona text need an LLM? If so, that step moves to the swarm worker (§5).
+5. Can fan-base facts be refreshed without replacing the personas?
