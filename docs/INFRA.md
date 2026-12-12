@@ -81,8 +81,15 @@ There are two needs:
 
 Rules:
 - Presign with the **public** S3 hostname whenever a URL leaves the team network (fans, OmniMix). Presign with the Tailscale hostname for teammates' tools.
-- An api without a public URL (local development) can't receive OmniMix webhooks. It polls `GET /v1/jobs/{id}` instead, or uses the mock.
-- How the GPU cluster reaches us, and the reverse, is an open question ([contracts/omnimix.md](contracts/omnimix.md#8-open-questions-for-the-omnimix-owner)). The fallback is a reverse SSH tunnel from the cluster to the Mac mini.
+- An api without a public URL can't receive OmniMix webhooks directly. It polls `GET /v1/jobs/{id}` every `OMNIMIX_POLL_S` in any case.
+- **Throughput:** every byte between OmniMix and RustFS crosses the API machine's link and the tailnet, about 0.5 MB/s in the first runs: ~10 min to fetch 24 clips (330 MB) and ~14 min to return one 116 MB candidate. Before the demo, give OmniMix a direct route to S3 (the public Funnel endpoint in §5, set as `OMNIMIX_S3_ENDPOINT`) and keep the tunnel for the API and the webhook only.
+- **The GPU cluster (dgx11) is reached through an SSH tunnel** opened by the machine that runs the API: `yarn omnimix:tunnel` (`scripts/omnimix-tunnel.sh`, host `dgx11` from `~/.ssh/config`). Ports come from `.env`:
+  - here `127.0.0.1:8090` → the OmniMix service on the cluster (`OMNIMIX_URL`)
+  - on the cluster `127.0.0.1:19000` → `S3_ENDPOINT` (RustFS over the tailnet); URLs for OmniMix are presigned for `OMNIMIX_S3_ENDPOINT=http://127.0.0.1:19000`, the host OmniMix calls
+  - on the cluster `127.0.0.1:13000` → this API (`OMNIMIX_CALLBACK_URL=http://127.0.0.1:13000/v1/webhooks/omnimix`)
+
+  The script reconnects after a drop (the jump host to dgx11 does drop). Both ends bind 127.0.0.1 only. The cluster is a shared host, so the tunnel forwards S3 (which needs signed URLs) and the webhook (which needs a signature), never Postgres or RabbitMQ. With the API in compose, set `OMNIMIX_CONTAINER_URL=http://host.docker.internal:8090`.
+- **The OmniMix service** runs on dgx11 in tmux: `scripts/omnimix_service.sh start|stop|status|logs` in `/cluster/vol1/radutv/omni_records`, with its key and webhook secret in `service/service.env` (the same values as `OMNIMIX_API_KEY` and `OMNIMIX_WEBHOOK_SECRET` here).
 
 ## 5. External S3 storage (RustFS on the Mac mini)
 
@@ -160,7 +167,11 @@ Every service validates its env with zod and refuses to start on a missing value
 | `APP_ORIGINS` | api (CORS, cookie `Origin` check) | `http://localhost:5174,http://localhost:5175` |
 | `LINK_TOKEN_KEY` | api | 32-byte base64 key for AES-GCM of link tokens |
 | `IP_HASH_SALT` | api | random string |
-| `OMNIMIX_URL`, `OMNIMIX_API_KEY`, `OMNIMIX_WEBHOOK_SECRET` | api | `http://localhost:8090` (mock) |
+| `OMNIMIX_URL`, `OMNIMIX_API_KEY`, `OMNIMIX_WEBHOOK_SECRET` | api; the key and secret also in `service/service.env` on dgx11 | `http://localhost:8090` (the tunnel, or the mock) |
+| `OMNIMIX_S3_ENDPOINT`, `OMNIMIX_CALLBACK_URL` | api: S3 and our webhook as OmniMix reaches them | `http://127.0.0.1:19000`, `http://127.0.0.1:13000/v1/webhooks/omnimix` |
+| `OMNIMIX_CANDIDATES`, `OMNIMIX_TARGET_DURATION_S`, `OMNIMIX_ASPECT` | api: what Generate asks for | `3`, `180` (capped at the song's length), `16:9` |
+| `OMNIMIX_POLL_S`, `OMNIMIX_TIMEOUT_MIN` | api: reconciliation poll and render timeout | `30`, `180` |
+| `OMNIMIX_CONTAINER_URL` | compose: OmniMix as the api container reaches it | `http://omnimix-mock:8090`; `http://host.docker.internal:8090` for the tunnel |
 | `INGESTION_URL`, `INGESTION_API_KEY`, `INGESTION_WEBHOOK_SECRET` | api | `http://localhost:8091` (mock) |
 | `MIN_READY_CLIPS` | api | `20` |
 | `LLM_BACKENDS`, `LLM_ROLE_VISION`, `LLM_ROLE_EDITOR`, `LLM_ROLE_PERSONA`, `LLM_BRIDGE_KEY`, `ANTHROPIC_API_KEY` | swarm-worker | see [contracts/llm-providers.md](contracts/llm-providers.md) |

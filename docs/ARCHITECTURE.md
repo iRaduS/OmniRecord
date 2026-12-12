@@ -244,7 +244,7 @@ Rules:
 ## 10. Failure handling
 
 - **Retries** with backoff through the retry exchange; a DLQ after 5 attempts; job rows show the last error. The admin can retry a failed render or failed swarm jobs.
-- **OmniMix reconciliation.** If a render job has no webhook within `OMNIMIX_STALE_AFTER` (default 15 min), the API polls `GET /v1/jobs/{id}`. An API without a public URL (local development) runs in polling-only mode. A render with no progress for `OMNIMIX_TIMEOUT` (default 3 h) fails with a retry button.
+- **OmniMix reconciliation.** Every `OMNIMIX_POLL_S` (30 s) the API polls `GET /v1/jobs/{id}` for each submitted or running render and applies what it finds through the same `decideRender` as the webhooks (`services/api/src/renders/rules.ts`), so a missed webhook, or no webhook URL at all, only delays progress. A render unfinished `OMNIMIX_TIMEOUT_MIN` (180) after submission fails with a retry button.
 - **Swarm quorum:** a candidate is scored once at least 80% of its evaluations succeed (configurable). Failed evaluations are shown, not hidden.
 - **Webhook replay** is safe because deliveries are deduplicated by event id.
 
