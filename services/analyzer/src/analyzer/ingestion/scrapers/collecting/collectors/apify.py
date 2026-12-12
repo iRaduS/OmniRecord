@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 
+from analyzer.ingestion.errors import IngestionError
 from analyzer.ingestion.scrapers.collecting.collectors.base import CollectorError, QuotaExceeded
 
 log = logging.getLogger(__name__)
@@ -33,7 +34,8 @@ class ApifyClient:
         self._time_limit_s = time_limit_s
 
     def run(self, tool: str, task: dict[str, Any], fields: Sequence[str]) -> list[dict[str, Any]]:
-        """Run `tool` and return its rows. Only `fields` ever leave Apify."""
+        """Run `tool` and return its rows. Only `fields` ever leave Apify; "owner.id" is the `id`
+        inside `owner`."""
         limits = {"maxTotalChargeUsd": self._max_usd, "timeout": int(self._time_limit_s)}
         run = self._call("POST", f"acts/{tool}/runs", params=limits, json=task)["data"]
         give_up_at = time.monotonic() + self._time_limit_s + WAIT_S
@@ -45,6 +47,8 @@ class ApifyClient:
                 status = run["status"].lower()
                 raise CollectorError(f"Apify {tool}: {status}", reason=status, retryable=True)
             wanted = {"clean": "true", "fields": ",".join(fields)}
+            if nested := sorted({name.split(".")[0] for name in fields if "." in name}):
+                wanted["flatten"] = ",".join(nested)
             rows: list[dict[str, Any]] = self._call(
                 "GET", f"datasets/{run['defaultDatasetId']}/items", params=wanted
             )
@@ -85,6 +89,23 @@ class ApifyClient:
                 raise error
             time.sleep(delay)
         raise AssertionError("unreachable: the last attempt returns or raises")
+
+
+def explain(error: CollectorError, platform: str, label: str) -> IngestionError:
+    """What the organizer reads when a platform read through Apify gives us nothing."""
+    if isinstance(error, QuotaExceeded):
+        return IngestionError(
+            "scraper_credit_used", f"The credit for reading {label} is used up (Apify)."
+        )
+    if error.retryable:
+        return IngestionError(
+            f"{platform}_unavailable",
+            f"{label} can't be read right now. Try again.",
+            retryable=True,
+        )
+    return IngestionError(
+        f"{platform}_refused", f"Reading {label} was refused ({error.reason}). Check APIFY_TOKEN."
+    )
 
 
 def _to_error(response: httpx.Response) -> CollectorError:

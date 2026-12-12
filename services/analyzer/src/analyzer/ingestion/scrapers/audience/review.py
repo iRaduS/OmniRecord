@@ -134,7 +134,7 @@ def describe(group: Sequence[Fan], titles: dict[str, str]) -> str:
         {
             "person": number,
             "comments": [
-                {"comment": n, "video": titles.get(comment.post_id, ""), "text": comment.text}
+                {"comment": n, "post": titles.get(comment.post_id, ""), "text": comment.text}
                 for n, comment in enumerate(fan.comments, start=1)
             ],
         }

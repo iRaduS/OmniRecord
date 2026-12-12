@@ -10,6 +10,8 @@ from typing import Literal, Protocol
 
 from analyzer.ingestion.errors import IngestionError
 
+MAX_TITLE = 120
+
 
 @dataclass(frozen=True, slots=True)
 class Account:
@@ -52,6 +54,12 @@ class RawComment:
     # Only for hashing and spotting the artist's own comments. Kept out of repr so it can't reach a
     # log line.
     author_id: str | None = field(repr=False)
+
+
+def short_title(caption: str | None) -> str:
+    """A caption as a title: one line, not too long."""
+    line = " ".join((caption or "").split())
+    return line if len(line) <= MAX_TITLE else f"{line[: MAX_TITLE - 1]}…"
 
 
 class CollectorError(Exception):

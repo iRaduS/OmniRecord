@@ -1,6 +1,6 @@
 # Persona scrapers
 
-Reads what an artist's fans write on YouTube, and on TikTok for the demo, and turns it into persona cards: who is in the audience, how big each group is, and what that group would want from a concert video.
+Reads what an artist's fans write on YouTube, and on TikTok and Instagram for the demo, and turns it into persona cards: who is in the audience, how big each group is, and what that group would want from a concert video.
 
 ```
 artist + links
@@ -40,8 +40,8 @@ In the root `.env`. The rest, with their defaults, are in `settings.py`.
 | `REVIEW_BACKEND` | `codex`: the local Codex CLI with its own sign-in, only when the analyzer runs on the host. `anthropic`: needs `ANTHROPIC_API_KEY`, also works in containers |
 | `REVIEW_MODEL` | empty for the backend's default |
 | `REVIEW_PEOPLE` | how many people the AI reads from each platform, picked at random; 0 reads everyone |
-| `TIKTOK_SOURCE` | `apify` also reads the artist's TikTok with a scraping service, for the demo only ([ADR-0010](../../../../../../docs/decisions/0010-tiktok-through-a-scraper-for-the-demo.md)); `off` by default |
-| `APIFY_TOKEN` | needed for `TIKTOK_SOURCE=apify`; one press costs about $0.41 |
+| `TIKTOK_SOURCE`, `INSTAGRAM_SOURCE` | `apify` also reads the artist's page there with a scraping service, for the demo only ([ADR-0010](../../../../../../docs/decisions/0010-tiktok-through-a-scraper-for-the-demo.md)); `off` by default |
+| `APIFY_TOKEN` | needed for both; one press costs about $0.41 for TikTok and $0.64 for Instagram |
 
 ## How it works
 
@@ -51,7 +51,7 @@ In the root `.env`. The rest, with their defaults, are in `settings.py`.
 3. Search for concert videos on other channels. One counts only with a fact that proves it is this artist: it tags them, names one of their songs, or comes from an uploader who has another proven video.
 4. Read the comments. Drop the artist's own, empty ones, repeats by the same person, and those with links or phone numbers. Mask emails, links and @mentions. Replace the author's id with a salted hash.
 
-On TikTok, one run lists the artist's latest videos and a second one reads the comments of the 10 most discussed. There is no search for concert videos. If TikTok fails, the job tries once more and then goes on without it.
+On TikTok, one run lists the artist's latest videos and a second one reads the comments of the 10 most discussed. Instagram works the same way: few comments from the 15 most discussed posts. There is no search for concert videos on either. If a platform fails, the job tries once more and then goes on without it.
 
 **Reading** (`audience/`)
 1. The AI gives each person up to 3 of the 30 fan types in `fan_types.yaml`, each with the comment that shows it, or says why none fits. Types are plain definitions, without example comments.
@@ -77,8 +77,8 @@ Raise `IngestionError(code, message, retryable=...)`: the organizer reads the me
 |---|---|
 | `youtube_link_required`, `channel_not_found`, `no_comments`, `no_audience` | no |
 | `quota_exceeded`, `youtube_refused`, `not_configured`, `ai_not_available` | no |
-| `tiktok_refused`, `scraper_credit_used` | no; only shown when no other platform could be read |
-| `youtube_unavailable`, `tiktok_unavailable`, `ai_incomplete` | yes |
+| `tiktok_refused`, `instagram_refused`, `scraper_credit_used` | no; only shown when no other platform could be read |
+| `youtube_unavailable`, `tiktok_unavailable`, `instagram_unavailable`, `ai_incomplete` | yes |
 
 RabbitMQ takes a job back after 30 minutes, so the review stops asking after 15 (`REVIEW_TIME_LIMIT_S`).
 

@@ -49,6 +49,8 @@ def _collect_all(
     links: dict[Platform, str | None] = {"youtube": request.links.youtube}
     if settings.tiktok_source != "off":
         links["tiktok"] = request.links.tiktok
+    if settings.instagram_source != "off":
+        links["instagram"] = request.links.instagram
     wanted = {platform: link for platform, link in links.items() if link}
     if not wanted:
         raise IngestionError(

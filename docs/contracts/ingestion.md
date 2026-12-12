@@ -79,7 +79,7 @@ The analyzer publishes one message on `omnirecord.events` per finished job, with
   - `privacy_check_failed`
   - `scraper_error`
   - `retries_exhausted`
-  - from the scrapers: `youtube_link_required`, `channel_not_found`, `no_comments`, `no_audience`, `quota_exceeded`, `youtube_refused`, `youtube_unavailable`, `tiktok_refused`, `tiktok_unavailable`, `scraper_credit_used`, `not_configured`, `ai_not_available`, `ai_incomplete`
+  - from the scrapers: `youtube_link_required`, `channel_not_found`, `no_comments`, `no_audience`, `quota_exceeded`, `youtube_refused`, `youtube_unavailable`, `tiktok_refused`, `tiktok_unavailable`, `instagram_refused`, `instagram_unavailable`, `scraper_credit_used`, `not_configured`, `ai_not_available`, `ai_incomplete`
 
   `retryable: true` means pressing the button again may help. Failed jobs are also copied to `jobs.ingestion.request.dlq`.
 - **A newer `ready` replaces the earlier set** for the event, as long as no render has been scored with it yet.
@@ -167,7 +167,7 @@ The swarm puts a short summary of these facts into each persona's context, and t
   - The analyzer refuses cards whose text holds an @mention (other than the artist's own handles), an email address or a link (`privacy_check_failed`). It can't detect names, so the scrapers must never copy them in.
 - **Raw data stays in S3** under `ingestion/{requestId}/raw/`. It is never logged and never put in a card. It is never sent to a third party either, with one exception: an AI reads the comments, without their authors ([ADR-0009](../decisions/0009-audience-review-in-ingestion.md)). Unexpected scraper errors are reported by exception type and line only, because their messages may quote scraped text.
 - **LLM calls from the scrapers** only go through `scrapers/audience/backends`, and `REVIEW_BACKEND` picks the model's provider (ADR-0009).
-- **Collect only what the platforms' terms allow.** Prefer official APIs and data from accounts that agreed to take part. One exception, off by default and for the demo only: TikTok through a scraping service ([ADR-0010](../decisions/0010-tiktok-through-a-scraper-for-the-demo.md)).
+- **Collect only what the platforms' terms allow.** Prefer official APIs and data from accounts that agreed to take part. One exception, off by default and for the demo only: TikTok and Instagram through a scraping service ([ADR-0010](../decisions/0010-tiktok-through-a-scraper-for-the-demo.md)).
 
 ## 6. Stub and fallback
 
@@ -182,8 +182,8 @@ The swarm puts a short summary of these facts into each persona's context, and t
 
 | Question | Answer |
 |---|---|
-| Platforms | YouTube comments, on the artist's videos and on fans' concert videos. TikTok comments on the artist's own videos, when `TIKTOK_SOURCE` is on. Instagram links are accepted but not read yet |
-| Time per request | About 2 minutes for 300 people, about 8 for 2,400. TikTok adds about a minute |
+| Platforms | YouTube comments, on the artist's videos and on fans' concert videos. TikTok and Instagram comments on the artist's own posts, when `TIKTOK_SOURCE` and `INSTAGRAM_SOURCE` are on |
+| Time per request | About 2 minutes for 300 people, about 8 for 2,400. TikTok and Instagram add about a minute each |
 | Weights | Each person is one vote, split between the kinds of fan they are. A card's weight is its share of those votes. Platforms count the same, however many comments each has |
 | LLM | Yes, see [ADR-0009](../decisions/0009-audience-review-in-ingestion.md) |
 | What is known and what is guessed | Weight, tagline and evidence come from what people wrote. Hooks, scroll-away and share triggers are the AI's estimate. Age and attention span are left out, because comments don't show them |

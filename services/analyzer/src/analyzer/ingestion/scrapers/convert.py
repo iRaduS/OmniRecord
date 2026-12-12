@@ -90,7 +90,7 @@ def _to_facts(profile: Profile, collected: Sequence[Collected], people_read: int
             ContentStat(
                 url=post.url,
                 title=post.title or None,
-                format="video",
+                format="post" if post.platform == "instagram" else "video",
                 views=post.views,
                 likes=post.likes,
                 comments=post.comment_count,

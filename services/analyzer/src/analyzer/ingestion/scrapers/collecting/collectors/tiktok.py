@@ -8,13 +8,13 @@ from datetime import datetime
 from typing import Any
 
 from analyzer.ingestion.errors import IngestionError
-from analyzer.ingestion.scrapers.collecting.collectors.apify import ApifyClient
+from analyzer.ingestion.scrapers.collecting.collectors.apify import ApifyClient, explain
 from analyzer.ingestion.scrapers.collecting.collectors.base import (
     Account,
     CollectorError,
     Post,
-    QuotaExceeded,
     RawComment,
+    short_title,
 )
 
 PROFILES = "clockworks~tiktok-profile-scraper"
@@ -24,7 +24,6 @@ POST_COUNTS = ("playCount", "diggCount", "commentCount")
 # Usernames and pictures are not asked for, so they never reach us.
 COMMENT_FIELDS = ("cid", "uid", "text", "mentions", "createTimeISO", "videoWebUrl", "repliesToId")
 COMMENT_COUNTS = ("diggCount", "replyCommentTotal")
-MAX_TITLE = 120
 
 _HANDLE = re.compile(r"(?:^|tiktok\.com/)@?([\w.]{2,24})/?(?:\?.*)?$", re.IGNORECASE)
 
@@ -94,17 +93,7 @@ class TikTokCollector:
         return self._comments[post.id]
 
     def explain(self, error: CollectorError) -> IngestionError:
-        if isinstance(error, QuotaExceeded):
-            return IngestionError(
-                "scraper_credit_used", "The credit for reading TikTok is used up (Apify)."
-            )
-        if error.retryable:
-            return IngestionError(
-                "tiktok_unavailable", "TikTok can't be read right now. Try again.", retryable=True
-            )
-        return IngestionError(
-            "tiktok_refused", f"Reading TikTok was refused ({error.reason}). Check APIFY_TOKEN."
-        )
+        return explain(error, self.platform, "TikTok")
 
 
 def _to_account(author: dict[str, Any]) -> Account:
@@ -121,14 +110,13 @@ def _to_account(author: dict[str, Any]) -> Account:
 
 
 def _to_post(row: dict[str, Any], account: Account) -> Post:
-    caption = " ".join((row.get("text") or "").split())
     return Post(
         id=f"tt_{row['id']}",
         native_id=str(row["id"]),
         platform="tiktok",
         account_id=account.id,
         url=row["webVideoUrl"],
-        title=caption if len(caption) <= MAX_TITLE else f"{caption[: MAX_TITLE - 1]}…",
+        title=short_title(row.get("text")),
         description="",
         published_at=datetime.fromisoformat(row["createTimeISO"]),
         views=row.get("playCount"),

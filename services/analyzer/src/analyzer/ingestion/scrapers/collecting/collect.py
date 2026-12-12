@@ -20,6 +20,7 @@ from analyzer.ingestion.scrapers.collecting.collectors.base import (
     QuotaExceeded,
     RawComment,
 )
+from analyzer.ingestion.scrapers.collecting.collectors.instagram import InstagramCollector
 from analyzer.ingestion.scrapers.collecting.collectors.tiktok import TikTokCollector
 from analyzer.ingestion.scrapers.collecting.collectors.youtube import YouTubeCollector
 from analyzer.ingestion.scrapers.collecting.quota import QuotaTracker
@@ -105,6 +106,13 @@ def _open(
         max_usd_per_run=settings.apify_max_usd_per_run,
         time_limit_s=settings.apify_time_limit_s,
     )
+    if platform == "instagram":
+        return InstagramCollector(apify), Limits(
+            posts_to_scan=settings.instagram_posts_scan,
+            max_posts=settings.instagram_max_posts,
+            max_comments=settings.instagram_max_comments,
+            min_post_comments=settings.instagram_min_post_comments,
+        )
     return TikTokCollector(apify, settings.tiktok_posts_scan), Limits(
         posts_to_scan=settings.tiktok_posts_scan,
         max_posts=settings.tiktok_max_posts,

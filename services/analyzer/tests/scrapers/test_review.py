@@ -107,7 +107,7 @@ def test_people_are_numbered_and_never_identified() -> None:
     text = describe(make_evidence().fans[:2], {"p1": "Song"})
     assert json.loads(text)[1] == {
         "person": 2,
-        "comments": [{"comment": 1, "video": "Song", "text": "text 1"}],
+        "comments": [{"comment": 1, "post": "Song", "text": "text 1"}],
     }
     assert "fan1" not in text
 

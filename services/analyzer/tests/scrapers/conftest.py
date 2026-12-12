@@ -110,7 +110,7 @@ def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 
 class FakeApify(httpx.MockTransport):
-    """Apify with invented TikTok data. Keeps what was asked for and what was deleted."""
+    """Apify with invented TikTok and Instagram data. Keeps what was asked for and deleted."""
 
     UID = "777"
 
@@ -138,7 +138,15 @@ class FakeApify(httpx.MockTransport):
         if kind == "actor-runs":
             return httpx.Response(200, json={"data": self._run(int(name[3:]), self.status)})
         tool, task, _ = self.tasks[int(name[4:]) - 1]
-        rows = self._videos(task) if "profile" in tool else self._comments(task)
+        rows = {
+            "clockworks~tiktok-profile-scraper": self._videos,
+            "clockworks~tiktok-comments-scraper": self._comments,
+            "apify~instagram-scraper": self._profile,
+            "apify~instagram-post-scraper": self._posts,
+            "apify~instagram-comment-scraper": self._post_comments,
+        }[tool](task)
+        for name in filter(None, request.url.params.get("flatten", "").split(",")):
+            rows = [{**r, **{f"{name}.{k}": v for k, v in r[name].items()}} for r in rows]
         wanted = request.url.params["fields"].split(",")
         return httpx.Response(200, json=[{k: r[k] for k in wanted if k in r} for r in rows])
 
@@ -193,6 +201,59 @@ class FakeApify(httpx.MockTransport):
             tagged = {"text": "@Jane Doe we have to go", "mentions": ["@Jane Doe", "the show"]}
             rows.append(comment(102, url, **tagged))
         return rows
+
+    def _profile(self, task: dict[str, Any]) -> list[dict[str, Any]]:
+        name = task["directUrls"][0].rstrip("/").rsplit("/", 1)[-1]
+        if name == "nobody":
+            return [{"error": "not_found"}]
+        return [
+            {
+                "id": self.UID,
+                "username": name,
+                "fullName": "Antonia",
+                "followersCount": 200000,
+                "postsCount": 0 if name == "empty" else 3,
+                "private": name == "private",
+            }
+        ]
+
+    def _posts(self, task: dict[str, Any]) -> list[dict[str, Any]]:
+        if task["username"] == ["empty"]:
+            return [{"error": "no_items"}]
+
+        def post(number: int, owner: str = self.UID) -> dict[str, Any]:
+            return {
+                "id": f"50{number}",
+                "shortCode": f"Abc{number}",
+                "ownerId": owner,
+                "caption": f"Photo {number}",
+                "timestamp": "2026-11-01T10:00:00.000Z",
+                "likesCount": -1,
+                "commentsCount": 50 * number,
+                "displayUrl": "https://example.com/face.jpg",
+            }
+
+        return [post(1), post(2), post(3, "888")]  # the last one was made with somebody else
+
+    def _post_comments(self, task: dict[str, Any]) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": f"{url[-2]}{n}",
+                "text": "Thank you!" if n == 0 else f"So proud of you, {n} times! @best.friend",
+                "timestamp": "2026-11-02T10:00:00.000Z",
+                "postUrl": url,
+                "likesCount": n,
+                "repliesCount": 0,
+                "ownerUsername": f"fan-name-{n}",
+                "owner": {
+                    "id": self.UID if n == 0 else f"UCfan-ig{n}",
+                    "full_name": f"Jane Doe {n}",
+                    "profile_pic_url": "https://example.com/face.jpg",
+                },
+            }
+            for url in task["directUrls"]
+            for n in range(task["resultsLimit"])
+        ]
 
 
 @pytest.fixture

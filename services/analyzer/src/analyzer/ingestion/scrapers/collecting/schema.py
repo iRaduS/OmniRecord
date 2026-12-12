@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Platform = Literal["youtube", "tiktok"]
+Platform = Literal["youtube", "tiktok", "instagram"]
 PostSource = Literal["artist_channel", "concert"]
 MatchedBy = Literal["tag", "song", "uploader"]
 

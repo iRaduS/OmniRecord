@@ -263,3 +263,25 @@ def test_when_everything_is_down_the_job_is_retried(app: App) -> None:
         with pytest.raises(IngestionError) as caught:
             app.run(make_request(tiktok="@antonia"))
         assert caught.value.retryable
+
+
+def test_three_platforms_make_one_set_of_personas(app: App) -> None:
+    app.settings = make_settings(
+        tiktok_source="apify", instagram_source="apify", apify_token="apify-token"
+    )
+    result = app.run(make_request(**BOTH, instagram="antonia"))
+    assert isinstance(result, IngestionReady)
+    assert result.fanbase.scraped_platforms == ["tiktok", "instagram"]
+    assert result.fanbase.followers == {"youtube": 500000, "tiktok": 300000, "instagram": 200000}
+    assert all(
+        set(p.platform_shares or {}) == {"youtube", "tiktok", "instagram"} for p in result.personas
+    )
+    assert sum(p.weight for p in result.personas) == pytest.approx(1, abs=0.001)
+
+
+def test_an_empty_instagram_does_not_stop_the_others(app: App) -> None:
+    app.settings = make_settings(instagram_source="apify", apify_token="apify-token")
+    result = app.run(make_request(youtube="@antoniaofficial", instagram="empty"))
+    assert isinstance(result, IngestionReady)
+    assert result.personas[0].platforms == ["youtube"]
+    assert result.fanbase.scraped_platforms is None

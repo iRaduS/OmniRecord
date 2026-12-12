@@ -175,8 +175,9 @@ function Facts({ facts }: { facts: NonNullable<PersonasResponse['facts']> }) {
         {facts.scrapedPlatforms?.length ? (
           <>
             {' '}
-            For this demo, {facts.scrapedPlatforms.map((p) => PLATFORM[p] ?? p).join(' and ')} was
-            read with a scraping service. In the product, the artist connects their own account.
+            For this demo, {facts.scrapedPlatforms.map((p) => PLATFORM[p] ?? p).join(' and ')}{' '}
+            {facts.scrapedPlatforms.length > 1 ? 'were' : 'was'} read with a scraping service. In
+            the product, the artist connects their own account.
           </>
         ) : null}
       </p>
