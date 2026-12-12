@@ -94,7 +94,7 @@ export function PolarizingChip({ c }: { c: CandidateData }) {
     >
       <p>Personas disagree by {p.spread} points (over 20 counts as polarizing).</p>
       <Formula>
-        {p.high.name} {p.high.score} · {p.low.name} {p.low.score}
+        Highest: {p.high.name} {p.high.score}. Lowest: {p.low.name} {p.low.score}.
       </Formula>
     </Why>
   );
