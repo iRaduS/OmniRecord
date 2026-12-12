@@ -1,4 +1,4 @@
-import { Controller, Get, Headers, HttpCode, Inject, Param, Post, Req } from '@nestjs/common';
+import { Controller, Get, Headers, HttpCode, Inject, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
 import {
   CompleteSubmissionBodySchema,
@@ -10,12 +10,14 @@ import {
   SubmissionStatusSchema,
   type CreateSubmissionBody,
 } from '@omnirecord/contracts';
-import type { FastifyRequest } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { API_ENV, type ApiEnv } from '../config/env';
 import { hashIp, sha256Hex } from '../common/crypto';
 import { RATE_RULES, RateLimitService } from '../common/rate-limit';
 import { ApiZodBody, ApiZodResponse, ZBody } from '../common/zod';
+import { LiveService } from '../live/live.service';
+import { openSse } from '../live/sse';
 import { SubmissionsService, type FanMeta } from './submissions.service';
 
 const TOKEN_HEADER = 'x-submission-token';
@@ -27,6 +29,7 @@ export class PublicController {
   constructor(
     private readonly submissions: SubmissionsService,
     private readonly limits: RateLimitService,
+    private readonly live: LiveService,
     @Inject(API_ENV) private readonly env: ApiEnv,
   ) {}
 
@@ -93,6 +96,25 @@ export class PublicController {
   ) {
     this.limitCalls(req);
     return this.submissions.status(id, token);
+  }
+
+  /**
+   * Server-sent events for the fan's own submission: `event: change` whenever one of its clips
+   * arrives, is checked or needs re-sending. The page then reads the status above.
+   */
+  @Get('submissions/:id/live')
+  @ApiHeader({ name: TOKEN_HEADER, required: true })
+  async liveStatus(
+    @Param('id') id: string,
+    @Headers(TOKEN_HEADER) token: string | undefined,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
+    this.limitCalls(req);
+    await this.submissions.status(id, token); // 401/410 before streaming
+    let unsubscribe = () => {};
+    const send = openSse(req, reply, () => unsubscribe());
+    unsubscribe = this.live.subscribeSubmission(id, () => send('change', {}));
   }
 
   private limitCalls(req: FastifyRequest) {

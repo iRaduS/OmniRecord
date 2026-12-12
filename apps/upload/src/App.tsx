@@ -9,6 +9,8 @@ import {
   getSubmission,
   putFile,
   retryClip,
+  USE_FIXTURES,
+  watchSubmission,
 } from './api';
 import { readDuration, readThumb } from './duration';
 import {
@@ -592,47 +594,78 @@ export function App() {
     }
   };
 
+  /** Applies the server's view of each clip; true once every clip is settled. */
+  const applyStatus = useCallback((st: SubmissionStatus): boolean => {
+    setClips((cs) =>
+      cs.map((c) => {
+        const srv = st.clips.find((x) => x.clipId === c.serverId);
+        if (!srv || c.phase === 'uploading' || c.phase === 'retrying' || c.phase === 'failed')
+          return c;
+        if (srv.status === 'ready')
+          return { ...c, phase: 'ready', durationS: srv.durationS ?? c.durationS };
+        if (srv.status === 'rejected')
+          return {
+            ...c,
+            phase: 'rejected',
+            reason: rejectText(srv.rejectReason, srv.durationS ?? c.durationS),
+          };
+        if (srv.status === 'pending_upload' && !c.file) return { ...c, phase: 'lost' };
+        return c;
+      }),
+    );
+    return st.clips.every(
+      (x) => x.status === 'ready' || x.status === 'rejected' || x.status === 'pending_upload',
+    );
+  }, []);
+
+  /** The fallback when live updates can't open: ask every 2 s for up to 3 minutes. */
   const poll = useCallback(async () => {
     const s = sub.current;
     if (!s) return;
     for (let i = 0; i < 90; i++) {
-      let st: SubmissionStatus;
       try {
-        st = await getSubmission(s.id, s.token);
+        if (applyStatus(await getSubmission(s.id, s.token))) return;
       } catch {
         await new Promise((r) => setTimeout(r, 3000));
         continue;
       }
-      setClips((cs) =>
-        cs.map((c) => {
-          const srv = st.clips.find((x) => x.clipId === c.serverId);
-          if (!srv || c.phase === 'uploading' || c.phase === 'retrying' || c.phase === 'failed')
-            return c;
-          if (srv.status === 'ready')
-            return { ...c, phase: 'ready', durationS: srv.durationS ?? c.durationS };
-          if (srv.status === 'rejected')
-            return {
-              ...c,
-              phase: 'rejected',
-              reason: rejectText(srv.rejectReason, srv.durationS ?? c.durationS),
-            };
-          if (srv.status === 'pending_upload' && !c.file) return { ...c, phase: 'lost' };
-          return c;
-        }),
-      );
-      if (
-        st.clips.every(
-          (x) => x.status === 'ready' || x.status === 'rejected' || x.status === 'pending_upload',
-        )
-      )
-        return;
       await new Promise((r) => setTimeout(r, 2000));
     }
-  }, []);
+  }, [applyStatus]);
+
+  /**
+   * Follows the clips until they are all checked: the server pushes a change the moment the
+   * analyzer accepts or rejects one, and the page reads the status then. Falls back to polling.
+   */
+  const follow = useCallback(async () => {
+    const s = sub.current;
+    if (!s) return;
+    const done = new AbortController();
+    const giveUp = setTimeout(() => done.abort(), 5 * 60_000);
+    const refresh = async () => {
+      try {
+        if (applyStatus(await getSubmission(s.id, s.token))) done.abort();
+      } catch {
+        /* the next change, or the fallback, reads it */
+      }
+    };
+    await refresh();
+    let streamed = false;
+    if (!done.signal.aborted && !USE_FIXTURES) {
+      try {
+        await watchSubmission(s.id, s.token, () => void refresh(), done.signal);
+        streamed = true;
+      } catch {
+        streamed = done.signal.aborted;
+      }
+    }
+    clearTimeout(giveUp);
+    if (!done.signal.aborted && !streamed) await poll();
+  }, [applyStatus, poll]);
 
   useEffect(() => {
     if (step === 'sending' && sub.current && clips.every((c) => c.phase === 'checking'))
-      void poll();
+      void follow();
     // Only on entering the screen after a reload.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
@@ -706,9 +739,9 @@ export function App() {
     try {
       await completeSubmission(s.id, s.token, uploaded);
     } catch {
-      /* the poll below reads the truth either way */
+      /* following the clips below reads the truth either way */
     }
-    void poll();
+    void follow();
   };
 
   const resend = async (c: Clip, file?: File) => {
@@ -743,7 +776,7 @@ export function App() {
       );
       if (await uploadOne(clip, t, s)) {
         await completeSubmission(s.id, s.token, [c.serverId]);
-        void poll();
+        void follow();
       }
     } catch (e) {
       patchClip(c.id, {

@@ -123,3 +123,34 @@ export function putFile(
     xhr.send(file);
   });
 }
+
+/**
+ * Server-sent events for the fan's own submission (`GET /public/submissions/:id/live`): calls
+ * `onChange` whenever one of its clips arrives or is checked, until `signal` aborts or the stream
+ * ends. Throws when the stream can't open, so the page falls back to polling.
+ */
+export async function watchSubmission(
+  id: string,
+  token: string,
+  onChange: () => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`${API_URL}/v1/public/submissions/${id}/live`, {
+    headers: { Accept: 'text/event-stream', 'X-Submission-Token': token },
+    signal,
+  });
+  if (!res.ok || !res.body) throw new ApiFailure('Live updates are unavailable.', 'live', true);
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buffer += value.replace(/\r\n/g, '\n');
+    let cut: number;
+    while ((cut = buffer.indexOf('\n\n')) >= 0) {
+      const chunk = buffer.slice(0, cut);
+      buffer = buffer.slice(cut + 2);
+      if (chunk.split('\n').some((line) => line.trim() === 'event: change')) onChange();
+    }
+  }
+}
