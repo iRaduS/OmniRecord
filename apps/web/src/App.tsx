@@ -151,10 +151,9 @@ function Hero() {
                 </a>
               </div>
               <p className="text-sm text-muted-foreground">
-                Our answer to the hackstage.ai jackpot challenge:{' '}
-                <span className="font-semibold text-foreground">
-                  automated content for artists.
-                </span>
+                Built for the hackstage.ai{' '}
+                <span className="font-semibold text-foreground">Content &amp; Production</span>{' '}
+                challenge: fan footage in, a ready-to-post video out.
               </p>
             </div>
             <ol
@@ -625,8 +624,8 @@ function Close() {
             Your fans already filmed it. Let them pick the edit.
           </h2>
           <p className="max-w-[52ch] text-lg text-burgundy-100">
-            OmniRecord is our answer to the hackstage.ai jackpot challenge, automated content for
-            artists: the crowd's footage in, a scored, credited post out.
+            OmniRecord is our entry in the hackstage.ai Content &amp; Production challenge: the
+            crowd's footage in, a scored, credited post out.
           </p>
           <a
             href={ADMIN_URL}

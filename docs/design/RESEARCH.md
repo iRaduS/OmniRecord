@@ -10,6 +10,8 @@ The synthesis is in section 11. Decisions taken with the team are in section 12.
 
 **What it is.** The hackathon site. 24 hours, Bucharest, 12–13 December, "(RE)THINK HOW WE WORK. ENTERTAINMENT 2.0". Five challenges, plus a **jackpot challenge: "Automated content for artists", meaning UGC-style videos for artists and their songs, made automatically for TikTok and Instagram.** OmniRecord answers the jackpot head-on: fan UGC in, a feed-ready video out, with a prediction of how it will land. The presentation site should say so plainly.
 
+> **Update, 12 December:** the team locked in the **Content & Production** challenge, so the presentation site names that one instead of the jackpot.
+
 **Identity as observed.**
 - Pure black canvas, white type. One loud accent: a yellow announcement bar. Late in the page the canvas flips to warm off-white for the prizes.
 - Display type is a heavy geometric grotesque in all caps, very tight, at huge sizes ("HACKSTAGE", "€15,000"). Body text is a neutral sans.
@@ -18,7 +20,7 @@ The synthesis is in section 11. Decisions taken with the team are in section 12.
 - Headings reveal on scroll: grey text fills to white as it enters.
 - A marquee ticker of industries (MUSIC / FESTIVALS / FILM / TOURING / CREATORS / BRANDS / FANS / LIVE).
 
-**Borrow.** Only the content insight: we answer the jackpot challenge, and the presentation site should say so.
+**Borrow.** Only the content insight: the presentation site should name the challenge we entered (Content & Production, see the update above).
 
 **Avoid (decided: "fully our own").** Any echo of the event's look:
 - the black/white/yellow scheme

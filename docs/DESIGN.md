@@ -513,7 +513,7 @@ Ingestion's personas arrive asynchronously. The Personas tab shows:
 4. **FEO, explained:** the score disc, with the formula drawn as three parts.
 5. **Who it's for:** record labels; festival and concert organizers; artist teams.
 6. **Close:** "Open dashboard".
-- Say plainly that OmniRecord answers hackstage's jackpot challenge ("automated content for artists").
+- Say plainly that OmniRecord is the team's entry in hackstage's Content & Production challenge.
 - One section per screen at 1440 × 900.
 
 ### `apps/admin`, [results board](https://claude.ai/artifact/Fw9VxiBKVTx8UKRCUByUsr#play-C-results)

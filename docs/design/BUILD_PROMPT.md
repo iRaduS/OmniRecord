@@ -81,7 +81,7 @@ Load these skills and follow them:
 ### M2. `apps/web`, the presentation site (DESIGN §11)
 - The hero follows the C-hero board.
 - Then the problem, how it works (a true sequence: Scan, Upload, Mix, Swarm, Pick), FEO explained, who it's for, and the close with "Open dashboard".
-- Say plainly that OmniRecord answers hackstage's jackpot challenge ("automated content for artists").
+- Say plainly that OmniRecord is the team's entry in hackstage's Content & Production challenge.
 - One orchestrated hero entrance; one section per screen at 1440 × 900. No WebGL.
 
 ### M3. `apps/admin`, the dashboard (DESIGN §11, §10)
