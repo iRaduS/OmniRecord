@@ -103,7 +103,7 @@ Watched frame by frame: downloaded locally, 33 s, 1080×1920. Frames were extrac
   - **Dither Prism Hero**: purple-pink prismatic dithering.
   - **Silk Aurora** and **WebGL Liquid**.
   - Spectral Ribbon is the closest existing thing to a "GTA VI sunset on black" atmosphere.
-- **Dithered logo** and **Particle typography**: logos and type made of particles that disperse and reassemble around the cursor. This links to Hackstage's particle cloud and our swarm.
+- **Dithered logo** and **Particle typography**: logos and type made of particles that disperse and reassemble around the cursor.
 - **Kinetic text reveal** (blur + stagger by word, character or line), **Text morph**, **Letter cascade**.
 - **Music player** (a vinyl with a tonearm): a fun nod for the track upload step, if we ever want one.
 
