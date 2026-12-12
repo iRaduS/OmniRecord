@@ -113,6 +113,10 @@ export function toCandidate(c: CandidateResult, personas: PersonaInfo[]): Candid
   };
 }
 
+/** Every candidate is scored. OmniMix finishing (`status: completed`) comes earlier, before the Swarm. */
+export const isScored = (p: RenderProgress) =>
+  p.steps.find((s) => s.key === 'score')?.status === 'done';
+
 export function swarmCells(p: RenderProgress): SwarmCell[] {
   return p.swarm.cells.map((c) => ({
     personaKey: c.personaKey,

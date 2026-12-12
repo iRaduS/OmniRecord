@@ -29,7 +29,7 @@ import { Link } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
 import { fetchCredits, useCandidates, useRender, useRetryRender, useSelect } from '../api/queries';
 import { ClipMediaSchema, type CandidateResult } from '@omnirecord/contracts';
-import { toCandidate, toPersonaInfo, toVerdictCard } from '../adapters';
+import { isScored, toCandidate, toPersonaInfo, toVerdictCard } from '../adapters';
 import { SectionTitle } from '../components/states';
 import { useEventCtx } from './EventLayout';
 
@@ -67,7 +67,7 @@ export default function ResultsPage() {
   const { orgId, eventId, event } = useEventCtx();
   const renderId = event.latestRender?.id;
   const progress = useRender(orgId, renderId, 'results');
-  const scored = progress.data?.status === 'completed';
+  const scored = progress.data ? isScored(progress.data) : false;
   const q = useCandidates(orgId, renderId, scored);
   const retry = useRetryRender(orgId, renderId ?? '');
   const select = useSelect(orgId, eventId);
