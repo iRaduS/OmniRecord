@@ -7,6 +7,8 @@ import {
   PersonaCard,
   PersonaCardSkeleton,
   Why,
+  personaToggleChanges,
+  personaWeightChanges,
   type PersonaSlot,
 } from '@omnirecord/ui';
 import { LoaderCircle } from 'lucide-react';
@@ -309,8 +311,13 @@ export default function PersonasPage() {
             <PersonaCard
               className="w-full"
               persona={{ ...p, slot: (i < 6 ? i + 1 : null) as PersonaSlot }}
-              onEnabledChange={(enabled) => update.mutate({ personaId: p.id, enabled })}
-              onWeightCommit={(weight) => update.mutate({ personaId: p.id, weight })}
+              onEnabledChange={(enabled) =>
+                update.mutate(personaToggleChanges(personas, p.id, enabled))
+              }
+              onWeightCommit={(weight) => {
+                const changes = personaWeightChanges(personas, p.id, weight * 100);
+                if (changes.length) update.mutate(changes);
+              }}
             />
           </li>
         ))}
@@ -333,8 +340,9 @@ export default function PersonasPage() {
                   title="Persona weights"
                 >
                   <p>
-                    Each weight is that segment's share of the fan base, from ingestion. The Swarm
-                    normalises the enabled personas to 100% before scoring.
+                    Each weight starts as that segment's share of the fan base, from ingestion.
+                    Change one, or include or leave out a persona, and the others rebalance so the
+                    personas in the Swarm add up to 100%.
                   </p>
                   {data.facts?.audience ? (
                     <p>
