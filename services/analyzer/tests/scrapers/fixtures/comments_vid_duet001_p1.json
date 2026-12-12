@@ -1,0 +1,73 @@
+{
+ "kind": "youtube#commentThreadListResponse",
+ "pageInfo": {
+  "totalResults": 4,
+  "resultsPerPage": 100
+ },
+ "items": [
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxduet001AaABAg",
+   "snippet": {
+    "channelId": "UCradio_______________01",
+    "videoId": "vid_duet001",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxduet001AaABAg",
+     "snippet": {
+      "channelId": "UCradio_______________01",
+      "videoId": "vid_duet001",
+      "textDisplay": "This duet is even better than her last song",
+      "textOriginal": "This duet is even better than her last song",
+      "authorDisplayName": "@fan-name-aRoI003",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-aRoI003=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-aRoI003",
+      "authorChannelId": {
+       "value": "UCfan____________aRoI003"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 9,
+      "publishedAt": "2026-08-01T00:02:00Z",
+      "updatedAt": "2026-08-01T00:02:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxduet002AaABAg",
+   "snippet": {
+    "channelId": "UCradio_______________01",
+    "videoId": "vid_duet001",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxduet002AaABAg",
+     "snippet": {
+      "channelId": "UCradio_______________01",
+      "videoId": "vid_duet001",
+      "textDisplay": "❤❤❤",
+      "textOriginal": "❤❤❤",
+      "authorDisplayName": "@fan-name-duet002",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-duet002=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-duet002",
+      "authorChannelId": {
+       "value": "UCfan____________duet002"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 0,
+      "publishedAt": "2026-08-01T00:02:00Z",
+      "updatedAt": "2026-08-01T00:02:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  }
+ ]
+}

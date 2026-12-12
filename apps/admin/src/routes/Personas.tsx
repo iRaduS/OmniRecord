@@ -1,4 +1,4 @@
-import { hasArtistLinks, type PersonasResponse } from '@omnirecord/contracts';
+import { hasArtistLinks, type AudienceFacts, type PersonasResponse } from '@omnirecord/contracts';
 import {
   Button,
   Chip,
@@ -25,9 +25,19 @@ const PLATFORM: Record<string, string> = {
   x: 'X',
 };
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+const whole = new Intl.NumberFormat('en');
 const COUNTRY = new Intl.DisplayNames(['en'], { type: 'region' });
 
-function Bars({ title, rows }: { title: string; rows: { label: string; share: number }[] }) {
+function Bars({
+  title,
+  rows,
+  wide = false,
+}: {
+  title: string;
+  rows: { label: string; share: number }[];
+  /** Room for labels that are phrases rather than a country or an age. */
+  wide?: boolean;
+}) {
   const max = Math.max(...rows.map((r) => r.share), 0.01);
   return (
     <div className="flex flex-col gap-3 rounded-lg bg-card p-[22px] shadow-e1">
@@ -39,7 +49,7 @@ function Bars({ title, rows }: { title: string; rows: { label: string; share: nu
             <tr key={r.label}>
               <th
                 scope="row"
-                className="w-24 py-1.5 pr-3 text-left font-normal text-muted-foreground"
+                className={`${wide ? 'w-44' : 'w-24'} py-1.5 pr-3 text-left font-normal text-muted-foreground`}
               >
                 {r.label}
               </th>
@@ -60,6 +70,27 @@ function Bars({ title, rows }: { title: string; rows: { label: string; share: nu
   );
 }
 
+/** Who the personas come from: everyone is in exactly one row, so the shares add up to 100%. */
+function Audience({ audience }: { audience: AudienceFacts }) {
+  const read = Math.max(audience.peopleRead, 1);
+  return (
+    <Bars
+      title={
+        audience.peopleRead < audience.peopleFound
+          ? `${whole.format(audience.peopleRead)} people read, out of ${whole.format(audience.peopleFound)} found`
+          : `${whole.format(audience.peopleRead)} people read`
+      }
+      rows={[
+        { label: 'Said why they are here', share: audience.fans / read },
+        { label: 'Just like the song', share: audience.justLikeTheSong / read },
+        { label: 'Critics', share: audience.critics / read },
+        { label: 'Too little to tell', share: audience.unclear / read },
+      ]}
+      wide
+    />
+  );
+}
+
 function Facts({ facts }: { facts: NonNullable<PersonasResponse['facts']> }) {
   return (
     <section aria-labelledby="facts-h" className="flex flex-col gap-4">
@@ -69,6 +100,7 @@ function Facts({ facts }: { facts: NonNullable<PersonasResponse['facts']> }) {
       >
         The fan base
       </h2>
+      {facts.notes ? <p className="max-w-[70ch] text-base">{facts.notes}</p> : null}
       {facts.followers ? (
         <dl className="m-0 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))]">
           {Object.entries(facts.followers).map(([k, v]) => (
@@ -82,6 +114,7 @@ function Facts({ facts }: { facts: NonNullable<PersonasResponse['facts']> }) {
         </dl>
       ) : null}
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))]">
+        {facts.audience ? <Audience audience={facts.audience} /> : null}
         {facts.topCountries ? (
           <Bars
             title="Top countries"
@@ -99,11 +132,24 @@ function Facts({ facts }: { facts: NonNullable<PersonasResponse['facts']> }) {
         ) : null}
         {facts.topContent ? (
           <div className="flex flex-col gap-3 rounded-lg bg-card p-[22px] shadow-e1">
-            <h3 className="text-sm font-semibold">Their top posts</h3>
+            <h3 className="text-sm font-semibold">
+              {facts.audience ? 'Most viewed of the posts we read' : 'Their top posts'}
+            </h3>
             <ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-sm">
               {facts.topContent.map((t) => (
                 <li key={t.url}>
-                  {t.format}
+                  {t.title ? (
+                    <a
+                      href={t.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-link underline-offset-4 hover:underline"
+                    >
+                      {t.title}
+                    </a>
+                  ) : (
+                    t.format
+                  )}
                   {t.views ? (
                     <span className="text-muted-foreground tabular">
                       {' '}
@@ -158,6 +204,16 @@ export default function PersonasPage() {
   const failedRequest = data?.request?.status === 'failed' ? data.request : null;
   const personas = data?.personas ?? [];
   const total = personas.filter((p) => p.enabled).reduce((s, p) => s + p.weight, 0);
+  // Not every linked profile is read yet: name only the platforms the personas come from.
+  const sources = new Set(personas.flatMap((p) => p.platforms ?? []));
+  const { youtube, instagram, tiktok } = event.artist.links;
+  const readLinks = sources.size
+    ? {
+        youtube: sources.has('youtube') ? youtube : null,
+        instagram: sources.has('instagram') ? instagram : null,
+        tiktok: sources.has('tiktok') ? tiktok : null,
+      }
+    : event.artist.links;
   const start = () => build.mutate();
 
   const editLinks = canEdit ? (
@@ -202,8 +258,8 @@ export default function PersonasPage() {
           </div>
         }
       >
-        The Swarm reads {event.artist.name}'s public {linkNames(event.artist.links)} and sketches
-        the fan base as personas. It takes a few minutes.
+        The Swarm reads what fans write under {event.artist.name}'s public videos and sketches the
+        fan base as personas. It takes a few minutes.
       </EmptyState>
     ) : (
       <EmptyState
@@ -280,6 +336,13 @@ export default function PersonasPage() {
                     Each weight is that segment's share of the fan base, from ingestion. The Swarm
                     normalises the enabled personas to 100% before scoring.
                   </p>
+                  {data.facts?.audience ? (
+                    <p>
+                      The shares are counted from real comments: each person is one vote, split
+                      between the kinds of fan they are. What hooks them and what makes them leave
+                      is the AI's estimate.
+                    </p>
+                  ) : null}
                   <p className="tabular">Enabled now: {Math.round(total * 100)}%.</p>
                 </Why>
               </span>
@@ -306,7 +369,7 @@ export default function PersonasPage() {
                   : failedRequest
                     ? `The last run failed: ${failedRequest.error?.message ?? 'no reason given'} These personas are from an earlier run.`
                     : data?.request?.completedAt
-                      ? `Built ${fmtDay(data.request.completedAt)} from ${linkNames(event.artist.links)}.`
+                      ? `Built ${fmtDay(data.request.completedAt)} from ${linkNames(readLinks)}.`
                       : null}
             </p>
             <div className="flex flex-wrap gap-3">

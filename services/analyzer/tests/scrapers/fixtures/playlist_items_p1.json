@@ -1,0 +1,41 @@
+{
+ "kind": "youtube#playlistItemListResponse",
+ "nextPageToken": "PL2",
+ "items": [
+  {
+   "kind": "youtube#playlistItem",
+   "contentDetails": {
+    "videoId": "vid_teaser1",
+    "videoPublishedAt": "2026-01-01T00:00:00Z"
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "contentDetails": {
+    "videoId": "LBFcZoNaRoI",
+    "videoPublishedAt": "2026-01-01T00:00:00Z"
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "contentDetails": {
+    "videoId": "vid_short01",
+    "videoPublishedAt": "2026-01-01T00:00:00Z"
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "contentDetails": {
+    "videoId": "vid_saga001",
+    "videoPublishedAt": "2026-01-01T00:00:00Z"
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "contentDetails": {
+    "videoId": "vid_quiet01",
+    "videoPublishedAt": "2026-01-01T00:00:00Z"
+   }
+  }
+ ]
+}

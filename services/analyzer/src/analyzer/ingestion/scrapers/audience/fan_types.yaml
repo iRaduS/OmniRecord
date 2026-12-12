@@ -1,0 +1,173 @@
+# The 30 fan types: plain definitions that the AI reads. Nothing is matched by words.
+# Each one says why a person is here, whatever the artist or the language.
+
+version: 2
+
+# role says how to read a group:
+#   audience  people to please. Each of these groups becomes one part of the result.
+#   neutral   counted, but says nothing about what they want.
+#   warning   what to avoid.
+groups:
+  bond:
+    name: Loyal Fan
+    role: audience
+    definition: They are here for the artist more than for any song.
+  craft:
+    name: Connoisseur
+    role: audience
+    definition: They judge how well the music and the show are done.
+  community:
+    name: Community Fan
+    role: audience
+    definition: They want to belong, to share the artist with others and to have fun together.
+  feelings:
+    name: Emotional Listener
+    role: audience
+    definition: The music touches something in their own life.
+  energy:
+    name: Energy Seeker
+    role: audience
+    definition: They come for excitement and movement.
+  casual:
+    name: Casual Listener
+    role: neutral
+    definition: They like the song, and that is all they say.
+  friction:
+    name: Critic
+    role: warning
+    definition: They object to something.
+
+types:
+  # Feelings: the music does something to them
+  - id: romantic
+    name: The Romantic
+    group: feelings
+    definition: Connects the music to love, longing or heartbreak in their own life.
+  - id: comfort_seeker
+    name: The Comfort Seeker
+    group: feelings
+    definition: Says the music helps them, calms them or came at the right moment.
+  - id: relater
+    name: The Relater
+    group: feelings
+    definition: Finds the lyrics true for their own life, outside of love and heartbreak.
+  - id: deeply_moved
+    name: The Deeply Moved
+    group: feelings
+    definition: Had a strong physical or emotional reaction to a performance, such as chills or tears.
+  - id: nostalgic
+    name: The Nostalgic
+    group: feelings
+    definition: Is taken back to an earlier time in their life, or misses how the artist used to be.
+
+  # Energy: the music is part of what they do
+  - id: hype_seeker
+    name: The Hype Seeker
+    group: energy
+    definition: Is here for intensity and excitement, and reacts with a rush rather than a reason.
+  - id: dancer
+    name: The Dancer
+    group: energy
+    definition: Is moved by the rhythm, and talks about dancing, parties or going out.
+  - id: everyday_listener
+    name: The Everyday Listener
+    group: energy
+    definition: Has made the music part of their routine, on repeat or for years.
+
+  # Bond: the artist matters more than the song
+  - id: devotee
+    name: The Devotee
+    group: bond
+    definition: Is loyal to the artist as a person, beyond any single song, without flirting.
+  - id: crush
+    name: The Crush
+    group: bond
+    definition: Is attracted to the artist and wants them, flirts, or envies their partner.
+  - id: admirer
+    name: The Admirer
+    group: bond
+    definition: Is struck by the artist's looks or style, without wanting anything from them.
+  - id: aspirer
+    name: The Aspirer
+    group: bond
+    definition: Sees the artist as a role model and is inspired by how they live or work.
+  - id: protector
+    name: The Protector
+    group: bond
+    definition: Defends the artist against criticism from others.
+  - id: personality_fan
+    name: The Personality Fan
+    group: bond
+    definition: Loves how the artist is as a character, such as their humour, modesty or attitude.
+  - id: family_follower
+    name: The Family Follower
+    group: bond
+    definition: Follows the artist's private life, such as their relationship or children.
+
+  # Craft: they judge how well it is done
+  - id: voice_lover
+    name: The Voice Lover
+    group: craft
+    definition: Values the voice and the singing.
+  - id: live_judge
+    name: The Live Judge
+    group: craft
+    definition: Cares whether a performance is truly live and how it compares with the recording.
+  - id: music_analyst
+    name: The Music Analyst
+    group: craft
+    definition: Discusses the composition, production, genre or lyrics as work, or compares versions.
+  - id: visual_fan
+    name: The Visual Fan
+    group: craft
+    definition: Notices what is on screen, such as the directing, choreography, stage or camera work.
+  - id: evolution_follower
+    name: The Evolution Follower
+    group: craft
+    definition: Follows how the artist's sound or style changes over time, and has a view on it.
+
+  # Community: it is about belonging
+  - id: proud_compatriot
+    name: The Proud Compatriot
+    group: community
+    definition: Feels that the artist makes their country, city or language proud.
+  - id: campaigner
+    name: The Campaigner
+    group: community
+    definition: Wants the artist to succeed and pushes for more views, prizes or recognition.
+  - id: concert_goer
+    name: The Concert Goer
+    group: community
+    definition: Was at a show, wants to go to one, or asks about the next one.
+  - id: community_seeker
+    name: The Community Seeker
+    group: community
+    definition: Speaks to the other fans and looks for people who feel the same.
+  - id: explorer
+    name: The Explorer
+    group: community
+    definition: Comes from another culture or has just discovered the artist, and is curious.
+  - id: joker
+    name: The Joker
+    group: community
+    definition: Is here for fun, and answers with jokes and memes that aren't meant to hurt.
+
+  # Casual: likes it, and that is all
+  - id: casual_listener
+    name: The Casual Listener
+    group: casual
+    definition: Says they like the song and gives no reason. Only when no other type fits.
+
+  # Friction: what to avoid
+  - id: critic
+    name: The Critic
+    group: friction
+    definition: Is not convinced by the music or the show, and says why.
+  - id: moral_critic
+    name: The Moral Critic
+    group: friction
+    definition: Objects to the artist's behaviour, clothes or influence on others.
+  - id: mocker
+    name: The Mocker
+    group: friction
+    definition: Insults or ridicules without giving a reason.

@@ -13,8 +13,12 @@ from pathlib import Path
 from uuid import UUID
 
 from analyzer.envelope import ResultMessage
-from analyzer.ingestion.models import IngestionFailed, IngestionRequest
+from analyzer.ingestion.models import IngestionFailed, IngestionReady, IngestionRequest
 from analyzer.ingestion.raw import RawStore
+from analyzer.ingestion.scrapers.audience.fan_types import load_fan_types
+from analyzer.ingestion.scrapers.audience.schema import Profile
+from analyzer.ingestion.scrapers.convert import to_persona_set
+from analyzer.ingestion.scrapers.youtube.schema import Collected
 from analyzer.ingestion.stub import build_personas
 from analyzer.media.models import (
     MediaOutputs,
@@ -81,6 +85,106 @@ def stub_ready(tmp: Path) -> WireModel:
     return ingest(request, RawStore(LocalStorage(tmp), REQUEST), "stub", builder=at_fixed_time)
 
 
+def scrapers_ready() -> WireModel:
+    """What the scrapers send for an invented artist: two groups, every optional fact filled in."""
+    collected = Collected.model_validate(
+        {
+            "request_id": str(REQUEST),
+            "artist_name": "Paper Lanterns",
+            "platform": "youtube",
+            "status": "done",
+            "generated_at": AT,
+            "channels": [
+                {
+                    "channel_id": "UCinvented",
+                    "handle": "@paperlanterns",
+                    "title": "Paper Lanterns",
+                    "subscribers": 120_000,
+                    "video_count": 80,
+                }
+            ],
+            "posts": [
+                {
+                    "id": "yt_invented1",
+                    "platform": "youtube",
+                    "source": "artist_channel",
+                    "matched_by": None,
+                    "url": "https://www.youtube.com/watch?v=invented1",
+                    "title": "Paper Lanterns - Night Bus (Live)",
+                    "published_at": "2026-06-01T18:00:00Z",
+                    "views": 2_100_000,
+                    "likes": 64_000,
+                    "comment_count": 3_200,
+                    "comments_collected": 120,
+                }
+            ],
+            "fans": [{"author_hash": f"{n:012x}", "comments": []} for n in range(8)],
+            "stats": {
+                "fans": 8,
+                "comments": 0,
+                "dropped": {},
+                "videos_scanned": 1,
+                "concert_videos_found": 0,
+                "videos_used": 1,
+                "quota_units_used": 0,
+                "searches_used": 0,
+                "duration_s": 0,
+            },
+            "warnings": [],
+        }
+    )
+
+    def group(key: str, share: float, people: int, mostly: list[str]) -> dict:
+        return {
+            "group": key,
+            "share": share,
+            "known": {
+                "who": "They come for the live shows.",
+                "people": people,
+                "mostly": mostly,
+                "sounds_like": ["that last chorus, wow"],
+                "proof": [],
+            },
+            "assumed": {
+                "wants": ["the crowd singing"],
+                "leaves_when": ["muffled sound"],
+                "shares_when": ["a chorus everybody knows"],
+            },
+        }
+
+    profile = Profile.model_validate(
+        {
+            "request_id": str(REQUEST),
+            "artist": "Paper Lanterns",
+            "generated_at": AT,
+            "status": "done",
+            "summary": "Mostly loyal fans who love the live shows.",
+            "people": {
+                "read": 8,
+                "audience": 5,
+                "just_like_the_song": 1,
+                "critics": 1,
+                "unclear": 1,
+                "not_reviewed": 0,
+            },
+            "audience": [
+                group("bond", 0.6, 3, ["devotee", "admirer"]),
+                group("craft", 0.4, 2, ["voice_lover"]),
+            ],
+            "avoid": {"critics": 1, "about": []},
+            "made_by": {"backend": "fake", "model": "fake", "fan_types_version": 1, "usage": {}},
+        }
+    )
+    persona_set = to_persona_set(profile, collected, load_fan_types())
+    return IngestionReady(
+        request_id=REQUEST,
+        source="scrapers",
+        raw_keys=[f"ingestion/{REQUEST}/raw/youtube/collected.json"],
+        fanbase=persona_set.fanbase,
+        personas=persona_set.personas,
+    )
+
+
 def fixtures(tmp: Path) -> dict[str, dict]:
     track = MediaProbeFacts(
         size_bytes=41_943_040,
@@ -144,6 +248,7 @@ def fixtures(tmp: Path) -> dict[str, dict]:
             attempt=5,
         ),
         "ingestion-ready-stub": message("ingestion.request", stub_ready(tmp)),
+        "ingestion-ready-scrapers": message("ingestion.request", scrapers_ready()),
         "ingestion-failed": message(
             "ingestion.request",
             IngestionFailed(

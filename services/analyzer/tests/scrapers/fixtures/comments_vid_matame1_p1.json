@@ -1,0 +1,105 @@
+{
+ "kind": "youtube#commentThreadListResponse",
+ "pageInfo": {
+  "totalResults": 3,
+  "resultsPerPage": 100
+ },
+ "items": [
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxame1001AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "vid_matame1",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxame1001AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "vid_matame1",
+      "textDisplay": "Ce voce superbă are live, mi s-a făcut pielea de găină",
+      "textOriginal": "Ce voce superbă are live, mi s-a făcut pielea de găină",
+      "authorDisplayName": "@fan-name-ame1001",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-ame1001=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-ame1001",
+      "authorChannelId": {
+       "value": "UCfan____________ame1001"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 120,
+      "publishedAt": "2025-10-01T00:01:00Z",
+      "updatedAt": "2025-10-01T00:01:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 3,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxame1002AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "vid_matame1",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxame1002AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "vid_matame1",
+      "textDisplay": "She sounds even better live than on the record",
+      "textOriginal": "She sounds even better live than on the record",
+      "authorDisplayName": "@fan-name-ame1002",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-ame1002=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-ame1002",
+      "authorChannelId": {
+       "value": "UCfan____________ame1002"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 44,
+      "publishedAt": "2025-10-01T00:02:00Z",
+      "updatedAt": "2025-10-01T00:02:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxame1003AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "vid_matame1",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxame1003AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "vid_matame1",
+      "textDisplay": "Scrie-mi pe WhatsApp 0744 123 456",
+      "textOriginal": "Scrie-mi pe WhatsApp 0744 123 456",
+      "authorDisplayName": "@fan-name-ame1003",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-ame1003=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-ame1003",
+      "authorChannelId": {
+       "value": "UCfan____________ame1003"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 0,
+      "publishedAt": "2025-10-01T00:03:00Z",
+      "updatedAt": "2025-10-01T00:03:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  }
+ ]
+}

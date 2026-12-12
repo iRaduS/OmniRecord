@@ -162,8 +162,11 @@ Every service validates its env with zod and refuses to start on a missing value
 | `IP_HASH_SALT` | api | random string |
 | `OMNIMIX_URL`, `OMNIMIX_API_KEY`, `OMNIMIX_WEBHOOK_SECRET` | api | `http://localhost:8090` (mock) |
 | `INGESTION_URL`, `INGESTION_API_KEY`, `INGESTION_WEBHOOK_SECRET` | api | `http://localhost:8091` (mock) |
+| `INGESTION_IMPL` | analyzer (`ingestion`) | `stub` or `scrapers` |
+| `YOUTUBE_API_KEY`, `ANON_SALT` | analyzer, for `scrapers` | the YouTube Data API key; a random string |
+| `REVIEW_BACKEND`, `REVIEW_MODEL`, `REVIEW_PEOPLE` | analyzer, for `scrapers` | `codex` (host only) or `anthropic`; empty for the default model; `300` |
 | `MIN_READY_CLIPS` | api | `20` |
-| `LLM_BACKENDS`, `LLM_ROLE_VISION`, `LLM_ROLE_EDITOR`, `LLM_ROLE_PERSONA`, `LLM_BRIDGE_KEY`, `ANTHROPIC_API_KEY` | swarm-worker | see [contracts/llm-providers.md](contracts/llm-providers.md) |
+| `LLM_BACKENDS`, `LLM_ROLE_VISION`, `LLM_ROLE_EDITOR`, `LLM_ROLE_PERSONA`, `LLM_BRIDGE_KEY`, `ANTHROPIC_API_KEY` | swarm-worker; the key also for `REVIEW_BACKEND=anthropic` | see [contracts/llm-providers.md](contracts/llm-providers.md) |
 | `VITE_API_URL`, `VITE_ADMIN_URL` | apps | build-time |
 
 ## 7. Later: a server

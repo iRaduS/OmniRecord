@@ -1,0 +1,234 @@
+{
+ "kind": "youtube#commentThreadListResponse",
+ "pageInfo": {
+  "totalResults": 7,
+  "resultsPerPage": 100
+ },
+ "items": [
+  {
+   "kind": "youtube#commentThread",
+   "id": "UgxaRoI001AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "LBFcZoNaRoI",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "UgxaRoI001AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "LBFcZoNaRoI",
+      "textDisplay": "Cea mai frumoasă piesă din vara asta!",
+      "textOriginal": "Cea mai frumoasă piesă din vara asta!",
+      "authorDisplayName": "@fan-name-aRoI001",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-aRoI001=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-aRoI001",
+      "authorChannelId": {
+       "value": "UCfan____________aRoI001"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 434,
+      "publishedAt": "2025-10-01T00:01:00Z",
+      "updatedAt": "2025-10-01T00:01:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 12,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "UgxaRoI002AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "LBFcZoNaRoI",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "UgxaRoI002AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "LBFcZoNaRoI",
+      "textDisplay": "Vă mulțumesc din suflet pentru tot! ❤️",
+      "textOriginal": "Vă mulțumesc din suflet pentru tot! ❤️",
+      "authorDisplayName": "@fan-name-aRoI002",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-aRoI002=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-aRoI002",
+      "authorChannelId": {
+       "value": "UCmDmSSTt_4vMuPM1jk4zUtg"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 900,
+      "publishedAt": "2025-10-01T00:02:00Z",
+      "updatedAt": "2025-10-01T00:02:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 40,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "UgxaRoI003AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "LBFcZoNaRoI",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "UgxaRoI003AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "LBFcZoNaRoI",
+      "textDisplay": "This song is stuck in my head all day",
+      "textOriginal": "This song is stuck in my head all day",
+      "authorDisplayName": "@fan-name-aRoI003",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-aRoI003=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-aRoI003",
+      "authorChannelId": {
+       "value": "UCfan____________aRoI003"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 57,
+      "publishedAt": "2025-10-01T00:03:00Z",
+      "updatedAt": "2025-10-01T00:03:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 1,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "UgxaRoI004AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "LBFcZoNaRoI",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "UgxaRoI004AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "LBFcZoNaRoI",
+      "textDisplay": "Очень красивая песня, слушаю каждый день",
+      "textOriginal": "Очень красивая песня, слушаю каждый день",
+      "authorDisplayName": "@fan-name-aRoI004",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-aRoI004=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-aRoI004",
+      "authorChannelId": {
+       "value": "UCfan____________aRoI004"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 21,
+      "publishedAt": "2025-10-01T00:04:00Z",
+      "updatedAt": "2025-10-01T00:04:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "UgxaRoI005AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "LBFcZoNaRoI",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "UgxaRoI005AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "LBFcZoNaRoI",
+      "textDisplay": "🔥🔥🔥",
+      "textOriginal": "🔥🔥🔥",
+      "authorDisplayName": "@fan-name-aRoI005",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-aRoI005=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-aRoI005",
+      "authorChannelId": {
+       "value": "UCfan____________aRoI005"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 7,
+      "publishedAt": "2025-10-01T00:05:00Z",
+      "updatedAt": "2025-10-01T00:05:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "UgxaRoI006AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "LBFcZoNaRoI",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "UgxaRoI006AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "LBFcZoNaRoI",
+      "textDisplay": "   ",
+      "textOriginal": "   ",
+      "authorDisplayName": "@fan-name-aRoI006",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-aRoI006=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-aRoI006",
+      "authorChannelId": {
+       "value": "UCfan____________aRoI006"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 0,
+      "publishedAt": "2025-10-01T00:06:00Z",
+      "updatedAt": "2025-10-01T00:06:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "UgxaRoI007AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "LBFcZoNaRoI",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "UgxaRoI007AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "LBFcZoNaRoI",
+      "textDisplay": "Check my channel for free beats",
+      "textOriginal": "Check my channel for free beats",
+      "authorDisplayName": "@fan-name-aRoI007",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-aRoI007=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-aRoI007",
+      "authorChannelId": {
+       "value": "UCfan____________aRoI007"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 0,
+      "publishedAt": "2025-10-01T00:07:00Z",
+      "updatedAt": "2025-10-01T00:07:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  }
+ ],
+ "nextPageToken": "CP2"
+}

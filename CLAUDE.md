@@ -16,8 +16,8 @@ Read `README.md`, then `docs/ARCHITECTURE.md`, before changing code. The contrac
   - Never log tokens or passwords.
 - **Validate at every boundary** with the zod schemas from `packages/contracts`, using the same schema on both sides.
 - **Files never pass through the API.** Use presigned URLs only. Anything a browser or OmniMix will use is presigned against `S3_PUBLIC_ENDPOINT`; server-side operations use `S3_ENDPOINT`.
-- **Fan PII stays inside.** Names, emails and IPs never go to an LLM, a log line or a third party. IPs are stored only as salted hashes.
-- **LLM calls go through the provider interface** in `services/swarm-worker/src/llm`. No vendor SDK calls anywhere else. Model and backend choice is configuration, not code.
+- **Fan PII stays inside.** Names, emails and IPs never go to an LLM, a log line or a third party. IPs are stored only as salted hashes. One exception ([ADR-0009](docs/decisions/0009-audience-review-in-ingestion.md)): the ingestion scrapers send public comments to an AI without their authors, and a name typed inside a comment can remain.
+- **LLM calls go through the provider interface** in `services/swarm-worker/src/llm`. No vendor SDK calls anywhere else, except the comment review in `services/analyzer/src/analyzer/ingestion/scrapers/audience/backends` (ADR-0009). Model and backend choice is configuration, not code.
 - **Decision logic lives in pure functions** (orchestrator `decide()`, scoring and aggregation, upload validation rules), and each one has unit tests.
 - **S3 storage is external.** RustFS runs standalone on the Mac mini and is reached only through `S3_*` env. Never add it, or any storage service, to our compose.
 - **Postgres and RabbitMQ are never published publicly:** localhost on laptops, the Tailscale IP on the Mac mini. Only `main` runs on the shared environment.

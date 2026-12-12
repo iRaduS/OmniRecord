@@ -1,13 +1,16 @@
 [project]
 name = "omnirecord-analyzer"
 version = "0.1.0"
-description = "OmniRecord media analyzer: probes uploads and measures candidate videos (no LLM, no database)."
+description = "OmniRecord media analyzer: probes uploads and measures candidate videos (no database)."
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "anthropic>=2.20.0",
     "boto3>=1.35",
+    "httpx>=0.29.0",
     "pika>=1.3.2,<2",  # 2.0 drops BlockingConnection (worker.py)
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
+    "pyyaml>=6.0.4",
 ]
 
 [dependency-groups]

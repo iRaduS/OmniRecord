@@ -41,3 +41,5 @@ def setup_logging(level: str) -> None:
     # "rabbitmq unavailable" warning covers real outages.
     logging.getLogger("pika").setLevel(logging.CRITICAL)
     logging.getLogger("botocore").setLevel(logging.WARNING)
+    # httpx logs every URL it calls at INFO, with the search words and video ids in them.
+    logging.getLogger("httpx").setLevel(logging.WARNING)

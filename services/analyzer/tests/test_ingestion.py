@@ -216,8 +216,11 @@ def test_builder_errors(storage):
         ingest(request(), raw_store(storage), "scrapers", builder=rate_limited)
 
 
-def test_scrapers_report_not_implemented_until_they_land(storage):
-    result = ingest(request(), raw_store(storage), "scrapers")
+def test_a_missing_builder_is_reported(storage):
+    def builder(_request, _raw):
+        raise NotImplementedError
+
+    result = ingest(request(), raw_store(storage), "scrapers", builder=builder)
     assert isinstance(result, IngestionFailed) and result.code == "not_implemented"
 
 

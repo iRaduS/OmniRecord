@@ -100,7 +100,7 @@ yarn db:migrate && yarn db:seed  # apply migrations; seed the consent text, a de
 yarn dev                         # api :3000 (Swagger /docs), swarm-worker, web :5173, admin :5174, upload :5175
 ```
 
-In another terminal, run the analyzer. It checks uploads and runs the persona scrapers (`INGESTION_IMPL=stub` until they land):
+In another terminal, run the analyzer. It checks uploads and builds the personas (`INGESTION_IMPL=stub` for stand-ins, `scrapers` for real ones from YouTube comments, see [their README](services/analyzer/src/analyzer/ingestion/scrapers/README.md)):
 
 ```bash
 cd services/analyzer && uv sync && uv run python -m analyzer
@@ -125,7 +125,7 @@ Checks: `yarn typecheck && yarn lint && yarn format:check && yarn test`, and `uv
 2. **Storage key:** ask Alexandru for your personal RustFS key, sent outside the repo and chat, and put it in your `.env`. Never commit it.
 3. **Set up** with the steps above. Each of us runs our own Postgres and RabbitMQ; only the files are shared.
 4. **Where to start:**
-   - Scrapers and personas: `services/analyzer/src/analyzer/ingestion/scrapers/` and its README. You fill in `build_personas`, and the stand-in shows the shape to return.
+   - Scrapers and personas: `services/analyzer/src/analyzer/ingestion/scrapers/` and its README. `build_personas` reads YouTube comments and returns the persona cards.
    - OmniMix-1: [docs/contracts/omnimix.md](docs/contracts/omnimix.md). The API side of M3 is next on our list.
    - Everything else: [docs/ROADMAP.md](docs/ROADMAP.md#next-up) lists what is open. Read `CLAUDE.md` for the ground rules.
 5. **Work on a branch** and open a pull request into `main`. CI runs on every push.
