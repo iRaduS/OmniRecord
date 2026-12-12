@@ -1,4 +1,10 @@
-import { UPLOAD_LIMITS, Uuid, checkProbedClip, type ClipRejectReason } from '@omnirecord/contracts';
+import {
+  MediaProbeResultSchema,
+  UPLOAD_LIMITS,
+  Uuid,
+  checkProbedClip,
+  type ClipRejectReason,
+} from '@omnirecord/contracts';
 import { z } from 'zod';
 
 /**
@@ -6,9 +12,8 @@ import { z } from 'zod';
  * `{ jobId, type, attempt, correlationId, occurredAt, result }`. A `result.status` of `failed` means
  * the job failed; any other status means it is done.
  *
- * MIRROR: these schemas copy `AnalyzerResultMessageSchema` / `MediaProbeResultSchema` from the
- * analyzer branch (contracts/jobs.ts), which this branch doesn't have yet. After the merge, import
- * those instead and delete the copies; `readProbeResult` stays the handler's boundary.
+ * The result shapes come from `packages/contracts` (`MediaProbeResultSchema`, shared with the
+ * analyzer); `readProbeResult` stays the handler's boundary.
  */
 export const analyzerEnvelope = <T extends string, R extends z.ZodType>(type: T, result: R) =>
   z.object({
@@ -20,50 +25,7 @@ export const analyzerEnvelope = <T extends string, R extends z.ZodType>(type: T,
     result,
   });
 
-const MediaProbeFactsSchema = z.looseObject({
-  sizeBytes: z.int().nonnegative(),
-  durationS: z.number().nonnegative().optional(),
-  hasVideo: z.boolean(),
-  hasAudio: z.boolean(),
-  videoCodec: z.string().optional(),
-  audioCodec: z.string().optional(),
-  width: z.int().positive().optional(),
-  height: z.int().positive().optional(),
-  rotation: z.int(),
-  fps: z.number().positive().optional(),
-});
-
-const probeRef = { kind: z.enum(['clip', 'track']), refId: Uuid };
-
-const MediaProbeResultMirror = z.discriminatedUnion('status', [
-  z.object({
-    status: z.literal('accepted'),
-    ...probeRef,
-    probe: MediaProbeFactsSchema,
-    outputs: z.object({
-      thumbKey: z.string().min(1),
-      proxyKey: z.string().min(1).optional(),
-      audioKey: z.string().min(1).optional(),
-    }),
-  }),
-  z.object({
-    status: z.literal('rejected'),
-    ...probeRef,
-    reason: z.string().min(1),
-    message: z.string(),
-    probe: MediaProbeFactsSchema.optional(),
-  }),
-  z.object({
-    status: z.literal('failed'),
-    kind: probeRef.kind.optional(),
-    refId: Uuid.optional(),
-    code: z.string().min(1),
-    message: z.string(),
-    retryable: z.boolean(),
-  }),
-]);
-
-export const ProbeResultMessageSchema = analyzerEnvelope('media.probe', MediaProbeResultMirror);
+export const ProbeResultMessageSchema = analyzerEnvelope('media.probe', MediaProbeResultSchema);
 
 export interface ProbeFacts {
   jobId: string;

@@ -1,35 +1,20 @@
-import { FanbaseFactsSchema, PersonaCardSchema, Uuid } from '@omnirecord/contracts';
+import {
+  FanbaseFactsSchema,
+  IngestionResultSchema,
+  PersonaCardSchema,
+} from '@omnirecord/contracts';
 import { z } from 'zod';
 import { analyzerEnvelope } from './probe';
 
 /**
  * `results.analyzer.ingestion.request`: the scraping job's outcome, in the `{ fanbase, personas }`
  * shape of the `personas.ready` webhook (docs/contracts/ingestion.md).
- *
- * MIRROR: copies `IngestionResultSchema` from the analyzer branch (contracts/ingestion.ts). After
- * the merge, import it instead; `readIngestionResult` stays the handler's boundary.
+ * The result shape is `IngestionResultSchema` from `packages/contracts`, shared with the analyzer;
+ * `readIngestionResult` stays the handler's boundary.
  */
-const IngestionResultMirror = z.discriminatedUnion('status', [
-  z.object({
-    status: z.literal('ready'),
-    requestId: Uuid,
-    source: z.string().min(1),
-    rawKeys: z.array(z.string().min(1)),
-    fanbase: FanbaseFactsSchema,
-    personas: z.array(PersonaCardSchema).min(1).max(12),
-  }),
-  z.object({
-    status: z.literal('failed'),
-    requestId: Uuid.optional(),
-    code: z.string().min(1),
-    message: z.string(),
-    retryable: z.boolean(),
-  }),
-]);
-
 export const IngestionResultMessageSchema = analyzerEnvelope(
   'ingestion.request',
-  IngestionResultMirror,
+  IngestionResultSchema,
 );
 
 export type IngestionOutcome =
