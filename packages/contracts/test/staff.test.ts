@@ -28,7 +28,7 @@ describe('artist links', () => {
   it('rejects links on another platform', () => {
     const r = checkArtistLink('instagram', 'https://www.tiktok.com/@selene');
     assert.equal(r.ok, false);
-    assert.match(!r.ok ? r.message : '', /isn't a Instagram link|Instagram/);
+    assert.match(!r.ok ? r.message : '', /isn’t on Instagram/);
   });
 
   it('rejects look-alike domains', () => {

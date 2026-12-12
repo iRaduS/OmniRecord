@@ -50,7 +50,7 @@ export function checkArtistLink(platform: ArtistPlatform, raw: string): ArtistLi
   if (url.username || url.password) return { ok: false, message: hint };
   const host = url.hostname.toLowerCase();
   const onPlatform = PLATFORM_DOMAINS[platform].some((d) => host === d || host.endsWith(`.${d}`));
-  if (!onPlatform) return { ok: false, message: `That isn't a ${label} link. ${hint}` };
+  if (!onPlatform) return { ok: false, message: `That link isn’t on ${label}. ${hint}` };
   if (url.pathname.replace(/\/+$/, '') === '')
     return { ok: false, message: `Link to the artist's ${label} page, not the home page. ${hint}` };
   url.protocol = 'https:';
