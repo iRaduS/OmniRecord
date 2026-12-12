@@ -4,13 +4,17 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import {
+  AnalyzerResultMessageSchema,
   CandidateAnalyzePayloadSchema,
   EdlSchema,
   FanbaseFactsSchema,
+  IngestionRequestPayloadSchema,
   IngestionRequestSchema,
+  IngestionResultSchema,
   IngestionWebhookSchema,
   JobEnvelopeSchema,
   MediaProbePayloadSchema,
+  MediaProbeResultSchema,
   OmniMixJobRequestSchema,
   OmniMixJobStatusSchema,
   OmniMixWebhookSchema,
@@ -33,6 +37,10 @@ const schemas: Record<string, z.ZodType> = {
   edl: EdlSchema,
   'ingestion-request': IngestionRequestSchema,
   'ingestion-webhook': IngestionWebhookSchema,
+  'ingestion-request-payload': IngestionRequestPayloadSchema,
+  'ingestion-result': IngestionResultSchema,
+  'media-probe-result': MediaProbeResultSchema,
+  'analyzer-result-message': AnalyzerResultMessageSchema,
 };
 
 const out = resolve(__dirname, '..', 'dist', 'json-schema');

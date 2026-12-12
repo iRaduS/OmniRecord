@@ -17,12 +17,12 @@ flowchart LR
     PG[("Postgres")]
     MQ[["RabbitMQ"]]
     SW["services/swarm-worker<br/>NestJS"]
-    AN["services/analyzer<br/>Python"]
+    AN["services/analyzer<br/>Python: media + ingestion"]
   end
 
   S3[("External S3<br/>RustFS on the Mac mini")]
   OMX["OmniMix-1<br/>GPU cluster"]
-  ING["Ingestion<br/>(colleague)"]
+  SOC["YouTube, Instagram, TikTok"]
   LLM["LLM backends<br/>llm-bridge, Ollama, APIs"]
 
   WEB -- "Open dashboard" --> ADMIN
@@ -43,8 +43,7 @@ flowchart LR
   API -- "POST /v1/jobs" --> OMX
   OMX -- "webhooks" --> API
   OMX <-- "presigned GET/PUT" --> S3
-  API -- "POST /v1/requests" --> ING
-  ING -- "webhook: personas" --> API
+  AN -- "ingestion scrapers" --> SOC
 ```
 
 ## 2. Components
@@ -56,9 +55,9 @@ flowchart LR
 | `apps/upload` | Vite + React | Mobile-first public page behind the QR. Small bundle, direct-to-S3 uploads, per-file retry. |
 | `services/api` | NestJS (Fastify) + Prisma | The only door to the data. Auth (email + password, JWT + rotating refresh cookie), org endpoints, public upload endpoints, webhooks (HMAC), presigning, the **orchestrator**, and the consumers for analyzer results and outbound HTTP jobs. |
 | `services/swarm-worker` | NestJS standalone + Prisma | Consumes `swarm.*` jobs: perception, editor pass, persona agents, aggregation. Owns the LLM provider layer. |
-| `services/analyzer` | Python 3.12 (ffmpeg, OpenCV, librosa) | Consumes `media.probe` and `candidate.analyze`. Stateless: reads S3, writes S3, publishes results. Never touches the database. |
+| `services/analyzer` | Python 3.12 (ffmpeg, OpenCV, librosa) | Consumes `media.probe`, `candidate.analyze` and `ingestion.request`. Persona ingestion is the colleague's scrapers ([contracts/ingestion.md](contracts/ingestion.md)). One image runs as two compose services, split by `ANALYZER_JOB_TYPES`: `analyzer` for media and `ingestion` for scrapes, so a long scrape never holds up probing. Stateless: reads S3, writes S3, publishes results. Never touches the database. |
 | `services/llm-bridge` | Node, small | On the Mac mini. OpenAI-compatible `/v1/chat/completions` over CLI agents (`codex exec`, `claude -p`). |
-| `services/mocks/*` | Node | `omnimix-mock` and `ingestion-mock` implement the real contracts, so the whole flow runs without the GPU or the scraper. |
+| `services/mocks/*` | Node | `omnimix-mock` implements the real OmniMix contract, so the whole flow runs without the GPU. `ingestion-mock` belonged to the old HTTP ingestion path; the analyzer's ingestion stub replaces it ([ADR-0008](decisions/0008-ingestion-in-repo.md)). |
 | `packages/contracts` | zod | DTOs, queue messages, webhook payloads, persona card, verdict. Exported as JSON Schema for Python and colleagues. |
 | `packages/db` | Prisma | Schema, migrations and client shared by `api` and `swarm-worker`. |
 | Postgres 16 | docker | All domain data, auth, job rows. |
@@ -91,7 +90,10 @@ stateDiagram-v2
   review --> rendering: re-render with new clips
 ```
 
-- **Personas are a parallel track.** `events.persona_status` moves `pending → ready | fallback | failed`. Ingestion is requested when the event is created. A render may start before personas arrive, but scoring waits for them. If ingestion fails and the event allows it, the bundled default persona set is used and the event is marked `fallback`.
+- **Personas are a parallel track.** `events.persona_status` moves `pending → ready | fallback | failed`.
+  - **Start.** The organizer starts ingestion with the **Build personas** button in the admin, once the artist's handles are in. That calls `POST /v1/events/:id/ingestion`, which enqueues `ingestion.request`. Pressing it again builds a new set.
+  - **Order.** A render may start before personas arrive, but scoring waits for them.
+  - **Fallback.** If ingestion fails and the event allows it, the bundled default persona set is used and the event is marked `fallback`.
 - **A render takes a snapshot.** The ready, non-excluded clips at Generate time are recorded in `render_job_clips`. The link may stay open; later clips go into the next render.
 
 ## 5. Main sequence
@@ -106,11 +108,13 @@ sequenceDiagram
   participant MQ as RabbitMQ
   participant AN as analyzer
   participant OMX as OmniMix-1
-  participant ING as Ingestion
   participant SW as swarm-worker
 
   O->>API: sign in, create event, upload track (presigned), publish link
-  API->>ING: POST /v1/requests (artist handles)
+  O->>API: Build personas (artist name + handles)
+  API->>MQ: ingestion.request
+  MQ->>AN: ingestion.request (ingestion service)
+  AN->>S3: raw scraped data under ingestion/{requestId}/
   F->>API: POST submission (contributors, consent, file list)
   API-->>F: presigned PUT URLs
   F->>S3: PUT clips
@@ -120,7 +124,8 @@ sequenceDiagram
   AN->>S3: thumb + proxy
   AN->>MQ: result (duration, streams, ok or rejected)
   MQ->>API: persist clip status
-  ING-->>API: webhook personas.ready
+  AN->>MQ: result (personas ready)
+  MQ->>API: persist persona set
   O->>API: Generate
   API->>OMX: POST /v1/jobs (presigned GET clips + track, PUT URLs for outputs)
   OMX->>S3: GET inputs, PUT candidates + EDLs
@@ -156,8 +161,8 @@ All ordering rules, quorums and idempotency rules live in `decide()` and are uni
 
 | Job type | Consumer | Input | Output |
 |---|---|---|---|
-| `media.probe` | analyzer | clip or track S3 key | ffprobe facts, `thumb.jpg`, `proxy.mp4` (clips), accept or reject reason; published as a result message |
-| `ingestion.request` | api | event id | outbound `POST /v1/requests` to ingestion, retried |
+| `media.probe` | analyzer | clip or track S3 key | ffprobe facts, a thumbnail (a waveform for tracks), `proxy.mp4` (clips) or `.normalized.m4a` (tracks), accept or reject reason; published as a result message |
+| `ingestion.request` | analyzer (`ingestion` service) | artist name, handles, persona count | `ingestion/{requestId}/raw/*` + persona set; published as a result message ([contracts/ingestion.md](contracts/ingestion.md)) |
 | `omnimix.submit` | api | render job id | outbound `POST /v1/jobs` to OmniMix, retried |
 | `candidate.analyze` | analyzer | candidate key + EDL key | `analysis/dossier.json` + `analysis/frames/*.jpg`; published as a result message |
 | `swarm.perceive` | swarm-worker | candidate id | shot-by-shot perception (vision LLM), stored on the candidate |
@@ -169,8 +174,9 @@ All ordering rules, quorums and idempotency rules live in `decide()` and are uni
 
 - Exchange `omnirecord.jobs` (direct). The routing key is the job type, with one durable queue per type (`jobs.media.probe`, ...).
 - Exchange `omnirecord.retry`. Per-queue retry queues with a message TTL (10 s, 60 s, 5 min) dead-letter back into `omnirecord.jobs`. After 5 attempts the message goes to `omnirecord.dlx` → `<queue>.dlq` and the job row becomes `failed`.
-- Exchange `omnirecord.events` (topic). `job.done.*` and `job.failed.*` signals, plus `results.analyzer` from Python. Consumed by the orchestrator in `api`.
+- Exchange `omnirecord.events` (topic). `job.done.*` and `job.failed.*` signals, plus `results.analyzer.<type>` from Python (`AnalyzerResultMessageSchema`: the job's ids and a typed `result`; `status: failed` means the job failed). Consumed by the orchestrator in `api` through `events.orchestrator`.
 - Prefetch per consumer sets concurrency. For `swarm.evaluate` it equals the LLM backend's allowed concurrency.
+- Python handlers run on worker threads, one per prefetched job. The pika I/O thread keeps heartbeats flowing and does all publishing and acking (`add_callback_threadsafe`). A job still has to finish within RabbitMQ's `consumer_timeout` (30 min).
 
 ### Message envelope
 
@@ -192,6 +198,8 @@ One private bucket, `omnirecord-media`, on the external S3 service ([ADR-0003](d
 
 ```
 orgs/{orgId}/events/{eventId}/track/{trackId}.{ext}
+orgs/{orgId}/events/{eventId}/track/{trackId}.thumb.jpg
+orgs/{orgId}/events/{eventId}/track/{trackId}.normalized.m4a
 orgs/{orgId}/events/{eventId}/clips/{clipId}/original.{ext}
 orgs/{orgId}/events/{eventId}/clips/{clipId}/thumb.jpg
 orgs/{orgId}/events/{eventId}/clips/{clipId}/proxy.mp4
@@ -199,6 +207,9 @@ orgs/{orgId}/events/{eventId}/renders/{renderJobId}/candidates/{candidateId}.mp4
 orgs/{orgId}/events/{eventId}/renders/{renderJobId}/candidates/{candidateId}.edl.json
 orgs/{orgId}/events/{eventId}/renders/{renderJobId}/candidates/{candidateId}/analysis/dossier.json
 orgs/{orgId}/events/{eventId}/renders/{renderJobId}/candidates/{candidateId}/analysis/frames/{n}.jpg
+ingestion/{requestId}/request.json
+ingestion/{requestId}/raw/...            scraped data; may hold fan PII, stays in the bucket
+ingestion/{requestId}/result.json
 ```
 
 | Presigned URL | Used by | TTL |
@@ -227,7 +238,7 @@ Rules:
 | Outbound calls | Bearer API key per external service, from env. |
 | Database and broker | Never published publicly. Local: localhost only. Shared: bound to the Mac mini's Tailscale IP. Only the API and workers hold credentials. |
 | Storage | Private bucket, short TTLs, CORS restricted, server-side size and duration checks. |
-| PII | Contributor emails are returned only to members of the owning org. Never logged or sent to LLMs. IPs are salted hashes. |
+| PII | Contributor emails are returned only to members of the owning org. Never logged or sent to LLMs. IPs are salted hashes. Raw scraped data stays in S3 under `ingestion/`. Persona cards describe segments, and the analyzer refuses cards with @mentions, emails or links. |
 | LLM | Prompts carry persona cards, perception text and frames only. Candidates are anonymized ("Video A"). |
 
 ## 10. Failure handling

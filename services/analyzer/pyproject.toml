@@ -5,7 +5,7 @@ description = "OmniRecord media analyzer: probes uploads and measures candidate 
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "boto3>=1.35",
-    "pika>=1.3.2",
+    "pika>=1.3.2,<2",  # 2.0 drops BlockingConnection (worker.py)
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
 ]

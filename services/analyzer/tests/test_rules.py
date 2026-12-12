@@ -1,5 +1,11 @@
 from analyzer.topology import EXCHANGE_DLX, decide_retry
-from analyzer.validation import ProbeFacts, check_probed_clip
+from analyzer.validation import (
+    MAX_TRACK_BYTES,
+    ProbeFacts,
+    TrackFacts,
+    check_probed_clip,
+    check_probed_track,
+)
 
 
 def test_retry_backs_off_then_dead_letters():
@@ -31,3 +37,11 @@ def test_clip_without_video_or_duration():
     assert check_probed_clip(ProbeFacts(3.0, 10, has_video=False)) == "no_video_stream"
     assert check_probed_clip(ProbeFacts(None, 10, has_video=True)) == "unreadable"
     assert check_probed_clip(ProbeFacts(float("nan"), 10, has_video=True)) == "unreadable"
+
+
+def test_track_rules():
+    assert check_probed_track(TrackFacts(180.0, 10, has_audio=True)) is None
+    assert check_probed_track(TrackFacts(180.0, 10, has_audio=False)) == "no_audio_stream"
+    assert check_probed_track(TrackFacts(None, 10, has_audio=True)) == "unreadable"
+    assert check_probed_track(TrackFacts(15 * 60 + 1.0, 10, has_audio=True)) == "too_long"
+    assert check_probed_track(TrackFacts(60.0, MAX_TRACK_BYTES + 1, has_audio=True)) == "too_large"

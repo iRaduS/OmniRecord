@@ -1,7 +1,7 @@
 # OmniRecord stack. Run from the repo root:
 #   yarn stack:up                                   postgres + rabbitmq (always on)
 #   COMPOSE_PROFILES=mocks yarn stack:up            + omnimix-mock, ingestion-mock
-#   COMPOSE_PROFILES=app,mocks yarn stack:up        + api, swarm-worker, analyzer in containers
+#   COMPOSE_PROFILES=app,mocks yarn stack:up        + api, swarm-worker, analyzer, ingestion
 # S3 storage is external (RustFS on the Mac mini, docs/INFRA.md §5): never add it here.
 # Ports bind to BIND_IP only: 127.0.0.1 on laptops, the Tailscale IP on the Mac mini.
 name: omnirecord
@@ -97,19 +97,33 @@ services:
       S3_ACCESS_KEY_ID: ${WORKER_S3_ACCESS_KEY_ID:-${S3_ACCESS_KEY_ID:-}}
       S3_SECRET_ACCESS_KEY: ${WORKER_S3_SECRET_ACCESS_KEY:-${S3_SECRET_ACCESS_KEY:-}}
 
-  analyzer:
+  # One image, two processes: a long scrape on `ingestion` never holds up clip probing.
+  analyzer: &analyzer
     profiles: [app]
     build:
       context: ../services/analyzer
     env_file: ../.env
     restart: unless-stopped
-    environment:
+    environment: &analyzer-env
       RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      # Workers use the no-delete key when set (shared environment), else the default key.
       S3_ACCESS_KEY_ID: ${WORKER_S3_ACCESS_KEY_ID:-${S3_ACCESS_KEY_ID:-}}
       S3_SECRET_ACCESS_KEY: ${WORKER_S3_SECRET_ACCESS_KEY:-${S3_SECRET_ACCESS_KEY:-}}
+      ANALYZER_JOB_TYPES: media.probe,candidate.analyze
+      ANALYZER_PREFETCH: '2'
     depends_on:
       rabbitmq:
         condition: service_healthy
+
+  # Persona ingestion (docs/contracts/ingestion.md): the stub, or the scrapers with
+  # INGESTION_IMPL=scrapers. One scrape at a time.
+  ingestion:
+    <<: *analyzer
+    environment:
+      <<: *analyzer-env
+      ANALYZER_JOB_TYPES: ingestion.request
+      ANALYZER_PREFETCH: '1'
+      INGESTION_IMPL: ${INGESTION_IMPL:-stub}
 
   omnimix-mock:
     build:

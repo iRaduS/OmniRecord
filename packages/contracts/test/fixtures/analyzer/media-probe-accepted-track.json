@@ -1,0 +1,27 @@
+{
+  "jobId": "0f8a7c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b",
+  "type": "media.probe",
+  "attempt": 1,
+  "correlationId": "event:3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10",
+  "occurredAt": "2026-12-12T15:04:05Z",
+  "result": {
+    "status": "accepted",
+    "kind": "track",
+    "refId": "3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10",
+    "probe": {
+      "sizeBytes": 41943040,
+      "durationS": 214.6,
+      "container": "wav",
+      "hasVideo": false,
+      "hasAudio": true,
+      "audioCodec": "pcm_s16le",
+      "rotation": 0,
+      "audioSampleRate": 48000,
+      "audioChannels": 2
+    },
+    "outputs": {
+      "thumbKey": "orgs/3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10/events/3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10/track/3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10.thumb.jpg",
+      "audioKey": "orgs/3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10/events/3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10/track/3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10.normalized.m4a"
+    }
+  }
+}

@@ -11,3 +11,4 @@ One file per decision: context, decision, consequences. Once the docs are commit
 | [0005](0005-swarm-split.md) | Swarm split: Python analyzer (signals) + NestJS swarm worker (LLM agents, scoring) | accepted |
 | [0006](0006-provider-agnostic-llm.md) | Provider-agnostic LLM layer with a CLI bridge on the Mac mini | accepted |
 | [0007](0007-rabbitmq-with-job-table.md) | RabbitMQ for dispatch; the Postgres job table is the source of truth | accepted |
+| [0008](0008-ingestion-in-repo.md) | Persona ingestion runs in the analyzer as `ingestion.request`, started from the admin; replaces the HTTP + webhook transport | accepted |

@@ -1,0 +1,169 @@
+{
+  "jobId": "0f8a7c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b",
+  "type": "ingestion.request",
+  "attempt": 1,
+  "correlationId": "event:3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10",
+  "occurredAt": "2026-12-12T15:04:05Z",
+  "result": {
+    "fanbase": {
+      "artist": "Paper Lanterns",
+      "collectedAt": "2026-12-12T15:04:05Z",
+      "notes": "Stand-in data from the ingestion stub (INGESTION_IMPL=stub): nothing was scraped. Platforms on file: youtube."
+    },
+    "personas": [
+      {
+        "key": "superfan",
+        "name": "Superfan",
+        "tagline": "Knows every lyric and has been to every Paper Lanterns show in reach",
+        "weight": 0.4874,
+        "ageRange": "18-34",
+        "locales": [
+          "en"
+        ],
+        "platforms": [
+          "youtube"
+        ],
+        "traits": {
+          "openness": 7,
+          "extraversion": 8,
+          "agreeableness": 8,
+          "neuroticism": 5
+        },
+        "values": [
+          "loyalty",
+          "being there",
+          "community"
+        ],
+        "humor": "inside jokes from the fandom",
+        "attentionSpanSeconds": 20.0,
+        "hooksThatWork": [
+          "the artist close up",
+          "crowd singing every word",
+          "fan favorites"
+        ],
+        "scrollAwayTriggers": [
+          "long shots with no artist",
+          "bad audio"
+        ],
+        "shareTriggers": [
+          "moments they were part of",
+          "rare songs live"
+        ],
+        "voiceSamples": [
+          "I was RIGHT there",
+          "this is the version I needed"
+        ],
+        "followsArtistFor": [
+          "live shows",
+          "behind the scenes"
+        ],
+        "evidence": [
+          "Stand-in archetype from the ingestion stub; no fan data was collected."
+        ]
+      },
+      {
+        "key": "casual-scroller",
+        "name": "Casual Scroller",
+        "tagline": "Knows the hits, decides in two seconds whether to keep watching",
+        "weight": 0.2862,
+        "ageRange": "18-44",
+        "locales": [
+          "en"
+        ],
+        "platforms": [
+          "youtube"
+        ],
+        "traits": {
+          "openness": 5,
+          "conscientiousness": 4,
+          "extraversion": 6
+        },
+        "values": [
+          "fun",
+          "low effort"
+        ],
+        "humor": "memes, quick reactions",
+        "attentionSpanSeconds": 3.0,
+        "hooksThatWork": [
+          "the chorus everyone knows",
+          "a big visual in the first second"
+        ],
+        "scrollAwayTriggers": [
+          "slow intros",
+          "anything that feels like an ad"
+        ],
+        "shareTriggers": [
+          "a moment that works without context"
+        ],
+        "voiceSamples": [
+          "ok this goes hard",
+          "wait who is this"
+        ],
+        "followsArtistFor": [
+          "live shows",
+          "new music"
+        ],
+        "evidence": [
+          "Stand-in archetype from the ingestion stub; no fan data was collected."
+        ]
+      },
+      {
+        "key": "rave-kid",
+        "name": "Rave Kid",
+        "tagline": "Lives for the drop and the lights",
+        "weight": 0.2263,
+        "ageRange": "18-26",
+        "locales": [
+          "en"
+        ],
+        "platforms": [
+          "youtube"
+        ],
+        "traits": {
+          "openness": 8,
+          "conscientiousness": 3,
+          "extraversion": 9,
+          "neuroticism": 5
+        },
+        "values": [
+          "energy",
+          "freedom"
+        ],
+        "humor": "chaotic, emoji-heavy",
+        "aesthetic": "strobes, lasers, sweaty crowds",
+        "attentionSpanSeconds": 6.0,
+        "hooksThatWork": [
+          "the drop",
+          "crowd jumping",
+          "lights synced to the music"
+        ],
+        "scrollAwayTriggers": [
+          "parts that drag",
+          "static wide shots",
+          "low energy"
+        ],
+        "shareTriggers": [
+          "drops that hit",
+          "tagging friends for the next show"
+        ],
+        "voiceSamples": [
+          "THE DROP",
+          "need to be in this crowd asap"
+        ],
+        "followsArtistFor": [
+          "live shows",
+          "new music"
+        ],
+        "evidence": [
+          "Stand-in archetype from the ingestion stub; no fan data was collected."
+        ]
+      }
+    ],
+    "status": "ready",
+    "requestId": "a6c2b1de-1f0e-4c3b-9a2d-5e6f7a8b9c0d",
+    "source": "stub",
+    "rawKeys": [
+      "ingestion/a6c2b1de-1f0e-4c3b-9a2d-5e6f7a8b9c0d/raw/stub/links.json"
+    ]
+  }
+}
