@@ -217,6 +217,57 @@
       }
     }
 
+    /*
+      ---------- How it works below the pinned size (tablets, phones, short windows) ----------
+      No pinning: each card has its own turn as it travels through the middle of the screen. It grows
+      and lifts while it is centred, its visual zooms, and it settles as it leaves. In a two-column grid
+      the two cards of a row take their turn together.
+    */
+    @media (max-width: 1023.98px), (max-height: 639.98px) {
+      .how-card {
+        position: relative;
+        view-timeline: --card block;
+        transform-origin: 50% 60%;
+        animation: card-focus linear both;
+        animation-timeline: --card;
+        animation-range: cover 0% cover 100%;
+      }
+      .how-card-zoom {
+        animation: card-focus-zoom linear both;
+        animation-timeline: --card;
+        animation-range: cover 0% cover 100%;
+      }
+      @keyframes card-focus {
+        0% {
+          scale: 0.96;
+          translate: 0 28px;
+          box-shadow: var(--shadow-e1);
+        }
+        32%,
+        62% {
+          scale: 1.04;
+          translate: 0 -6px;
+          box-shadow: var(--shadow-e3, var(--shadow-e2));
+          z-index: 1;
+        }
+        100% {
+          scale: 1;
+          translate: 0 0;
+          box-shadow: var(--shadow-e1);
+        }
+      }
+      @keyframes card-focus-zoom {
+        0%,
+        100% {
+          scale: 1;
+        }
+        32%,
+        62% {
+          scale: 1.12;
+        }
+      }
+    }
+
     /* ---------- How it works: the cards take turns ---------- */
     @media (min-width: 1024px) and (min-height: 640px) {
       .how-track {
