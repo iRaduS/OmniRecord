@@ -1,6 +1,6 @@
 import { ErrorState, Skeleton, pillTabClass } from '@omnirecord/ui';
 import { NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom';
-import type { EventDetail } from '../api/schemas';
+import type { EventDetail } from '@omnirecord/contracts';
 import { useEvent } from '../api/queries';
 import { errorMessage } from '../api/client';
 import { AppShell } from '../components/AppShell';

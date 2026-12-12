@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errorMessage } from '../api/client';
 import { useRender, useRetryRender } from '../api/queries';
-import type { RenderProgress } from '../api/schemas';
+import type { RenderProgress } from '@omnirecord/contracts';
 import { swarmCells, toPersonaInfo, watchLine } from '../adapters';
 import { SectionTitle } from '../components/states';
 import { useEventCtx } from './EventLayout';

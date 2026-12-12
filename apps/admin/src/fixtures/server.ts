@@ -5,15 +5,19 @@
  * of this fake backend, exactly as they will on the API's.
  */
 import { ApiFailure } from '../api/client';
-import type {
-  CandidatesResponse,
-  Clip,
-  EventDetail,
-  Job,
-  Persona,
-  RenderProgress,
-  UploadLink,
-} from '../api/schemas';
+import {
+  CreateEventBodySchema,
+  PatchArtistBodySchema,
+  hasArtistLinks,
+  type CandidatesResponse,
+  type Clip,
+  type EventDetail,
+  type IngestionRequestSummary,
+  type Job,
+  type Persona,
+  type RenderProgress,
+  type UploadLink,
+} from '@omnirecord/contracts';
 import {
   CANDIDATES,
   DUR,
@@ -26,7 +30,7 @@ import {
   fanName,
 } from './data';
 
-const KEY = 'omni-fixtures-v1';
+const KEY = 'omni-fixtures-v2';
 /** Generated stand-in stills (design/brand/PROMPTS.md); the draft event has no photo yet. */
 const COVERS: Record<string, string> = {
   'ev-selene': '/demo/clip-10.webp',
@@ -50,6 +54,11 @@ interface EventRow {
   id: string;
   orgId: string;
   artist: string;
+  links?: EventDetail['artist']['links'];
+  personaRequest?: IngestionRequestSummary;
+  /** Clock times (ms) at which a simulated probe or ingestion finishes. */
+  personaReadyAt?: number;
+  trackReadyAt?: number;
   title: string;
   venue: string;
   city: string;
@@ -93,6 +102,11 @@ function link(
   };
 }
 
+/** A finished ingestion request, as the API reports it. */
+function done(id: string, at: string): IngestionRequestSummary {
+  return { id, status: 'completed', requestedAt: at, completedAt: at, error: null };
+}
+
 function seed(): State {
   return {
     events: [
@@ -100,6 +114,12 @@ function seed(): State {
         id: 'ev-selene',
         orgId: ORG.id,
         artist: 'Selene Arcade',
+        links: {
+          youtube: 'https://www.youtube.com/@selenearcade',
+          instagram: 'https://www.instagram.com/selenearcade',
+          tiktok: 'https://www.tiktok.com/@selenearcade',
+        },
+        personaRequest: done('rq-selene', '2026-12-10T09:12:00Z'),
         title: 'Live at Arena',
         venue: 'Arena',
         city: 'Bucharest',
@@ -118,6 +138,12 @@ function seed(): State {
         id: 'ev-lanterns',
         orgId: ORG.id,
         artist: 'Paper Lanterns',
+        links: {
+          youtube: null,
+          instagram: 'https://www.instagram.com/paperlanterns',
+          tiktok: null,
+        },
+        personaRequest: done('rq-lanterns', '2026-12-04T10:00:00Z'),
         title: 'Winter Tour',
         venue: 'Sala Palatului',
         city: 'Bucharest',
@@ -136,6 +162,15 @@ function seed(): State {
         id: 'ev-ferry',
         orgId: ORG.id,
         artist: 'Midnight Ferry',
+        links: { youtube: null, instagram: null, tiktok: 'https://www.tiktok.com/@midnightferry' },
+        personaRequest: {
+          ...done('rq-ferry', '2026-12-11T08:00:00Z'),
+          status: 'failed',
+          error: {
+            code: 'profile_private',
+            message: 'The TikTok profile is private, so there was nothing to read.',
+          },
+        },
         title: 'Club Night',
         venue: 'Form Space',
         city: 'Cluj-Napoca',
@@ -159,7 +194,8 @@ function seed(): State {
         city: 'Bucharest',
         startsAt: '2027-06-20T18:00:00Z',
         status: 'draft',
-        personaStatus: 'pending',
+        personaStatus: 'none',
+        links: { youtube: null, instagram: null, tiktok: null },
         track: null,
         readyClips: 0,
         rejected: 0,
@@ -208,16 +244,65 @@ function fail(status: number, code: string, message: string, retryable = false):
 }
 
 function ev(id: string) {
-  return (
-    state.events.find((e) => e.id === id) ??
-    fail(404, 'not_found', 'This event does not exist or you are not a member of its organisation.')
-  );
+  const e =
+    state.events.find((x) => x.id === id) ??
+    fail(
+      404,
+      'not_found',
+      'This event does not exist or you are not a member of its organisation.',
+    );
+  return advance(e);
+}
+
+/**
+ * Moves the simulated song check and ingestion along the clock, like the analyzer would.
+ * A profile link containing "notfound" makes ingestion fail, so the retry state can be seen.
+ */
+function advance(e: EventRow): EventRow {
+  if (e.track?.status === 'probing' && e.trackReadyAt && now() >= e.trackReadyAt) {
+    e.track = { ...e.track, status: 'ready', durationS: 180 };
+    e.trackReadyAt = undefined;
+    save();
+  }
+  if (e.personaStatus === 'pending' && e.personaReadyAt && now() >= e.personaReadyAt) {
+    const links = Object.values(e.links ?? {})
+      .filter(Boolean)
+      .join(' ');
+    const failed = /notfound/i.test(links);
+    const at = new Date().toISOString();
+    if (failed) {
+      e.personaStatus = state.personas[e.id] ? 'ready' : 'failed';
+      e.personaRequest = {
+        ...e.personaRequest!,
+        status: 'failed',
+        completedAt: at,
+        error: {
+          code: 'profile_not_found',
+          message: "One of the profiles couldn't be found. Check the links and try again.",
+        },
+      };
+    } else {
+      e.personaStatus = 'ready';
+      e.personaRequest = {
+        ...e.personaRequest!,
+        status: 'completed',
+        completedAt: at,
+        error: null,
+      };
+      state.personas[e.id] = PERSONAS.map((p) => ({ ...p, id: `-` }));
+    }
+    e.personaReadyAt = undefined;
+    save();
+  }
+  return e;
 }
 
 function personasFor(eventId: string): Persona[] {
   const e = ev(eventId);
-  if (e.personaStatus === 'pending') return [];
-  state.personas[eventId] ??= PERSONAS.map((p) => ({ ...p }));
+  // A rebuild keeps the current set until the new one arrives.
+  if (state.personas[eventId]) return state.personas[eventId]!;
+  if (e.personaStatus !== 'ready' && e.personaStatus !== 'fallback') return [];
+  state.personas[eventId] = PERSONAS.map((p) => ({ ...p }));
   return state.personas[eventId]!;
 }
 
@@ -534,6 +619,7 @@ function jobsFor(eventId: string): Job[] {
 
 /* ---------- Summaries ---------- */
 function summary(e: EventRow): EventDetail {
+  advance(e);
   const clips = clipsFor(e.id);
   const excluded = clips.filter((c) => c.excluded).length;
   const latest = e.renderIds.length ? state.renders[e.renderIds[e.renderIds.length - 1]!]! : null;
@@ -550,7 +636,11 @@ function summary(e: EventRow): EventDetail {
   }
   return {
     id: e.id,
-    artist: { id: `ar-${e.id}`, name: e.artist },
+    artist: {
+      id: `ar-${e.id}`,
+      name: e.artist,
+      links: e.links ?? { youtube: null, instagram: null, tiktok: null },
+    },
     title: e.title,
     venue: e.venue,
     city: e.city,
@@ -588,7 +678,15 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
   const url = new URL(path, 'http://x');
   const parts = url.pathname.split('/').filter(Boolean);
   type Params = Record<
-    'orgId' | 'eventId' | 'linkId' | 'clipId' | 'personaId' | 'renderId' | 'candidateId' | 'jobId',
+    | 'orgId'
+    | 'eventId'
+    | 'linkId'
+    | 'clipId'
+    | 'personaId'
+    | 'renderId'
+    | 'candidateId'
+    | 'jobId'
+    | 'artistId',
     string
   >;
   const m = (pattern: string): Params | null => {
@@ -614,6 +712,116 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
       ],
     };
 
+  if (method === 'POST' && (r = m('/orgs/:orgId/events'))) {
+    const parsed = CreateEventBodySchema.safeParse(body);
+    if (!parsed.success)
+      fail(400, 'invalid_request', parsed.error.issues.map((i) => i.message).join('; '));
+    const d = parsed.data;
+    const e: EventRow = {
+      id: `ev-${Date.now().toString(36)}`,
+      orgId: r.orgId,
+      artist: d.artist?.name ?? 'Artist',
+      links: {
+        youtube: d.artist?.links.youtube ?? null,
+        instagram: d.artist?.links.instagram ?? null,
+        tiktok: d.artist?.links.tiktok ?? null,
+      },
+      title: d.title,
+      venue: d.venue,
+      city: d.city,
+      startsAt: d.startsAt,
+      status: 'draft',
+      personaStatus: 'none',
+      track: null,
+      readyClips: 0,
+      rejected: 0,
+      probing: 0,
+      link: null,
+      renderIds: [],
+      selectedCandidateId: null,
+    };
+    state.events.unshift(e);
+    save();
+    return summary(e);
+  }
+  if (method === 'PATCH' && (r = m('/orgs/:orgId/artists/:artistId'))) {
+    const e =
+      state.events.find((x) => `ar-${x.id}` === r!.artistId) ??
+      fail(
+        404,
+        'not_found',
+        'This artist does not exist or you are not a member of its organisation.',
+      );
+    const parsed = PatchArtistBodySchema.safeParse(body);
+    if (!parsed.success)
+      fail(400, 'invalid_request', parsed.error.issues.map((i) => i.message).join('; '));
+    if (parsed.data.name) e.artist = parsed.data.name;
+    if (parsed.data.links)
+      e.links = {
+        youtube: parsed.data.links.youtube ?? null,
+        instagram: parsed.data.links.instagram ?? null,
+        tiktok: parsed.data.links.tiktok ?? null,
+      };
+    save();
+    return { id: r.artistId, name: e.artist, links: e.links };
+  }
+  if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/track'))) {
+    const e = ev(r.eventId);
+    e.track = {
+      filename: String(b.filename ?? 'song.wav'),
+      status: 'pending_upload',
+      durationS: null,
+    };
+    save();
+    return { trackId: `tr-${e.id}`, putUrl: 'fixture://track', headers: {} };
+  }
+  if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/track/complete'))) {
+    const e = ev(r.eventId);
+    if (!e.track) fail(404, 'not_found', 'Upload the song first.');
+    e.track = { ...e.track, status: 'probing' };
+    e.trackReadyAt = now() + 4000;
+    save();
+    return {
+      id: `tr-${e.id}`,
+      filename: e.track.filename,
+      status: 'probing',
+      durationS: null,
+      rejectReason: null,
+    };
+  }
+  if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/ingestion'))) {
+    const e = ev(r.eventId);
+    if (!e.links || !hasArtistLinks(e.links))
+      fail(
+        422,
+        'artist_links_required',
+        "Add the artist's YouTube, Instagram or TikTok link first. The personas are built from those profiles.",
+      );
+    if (e.personaStatus === 'pending')
+      fail(
+        409,
+        'ingestion_in_progress',
+        'The personas are already being built. They appear here when ingestion finishes.',
+      );
+    e.personaStatus = 'pending';
+    e.personaRequest = {
+      id: `rq-${Date.now().toString(36)}`,
+      status: 'requested',
+      requestedAt: new Date().toISOString(),
+      completedAt: null,
+      error: null,
+    };
+    e.personaReadyAt = now() + 7000;
+    save();
+    const personas = personasFor(e.id);
+    return {
+      status: 'pending',
+      personas,
+      facts: null,
+      source: personas.length ? 'ingestion' : null,
+      request: e.personaRequest,
+    };
+  }
   if (method === 'GET' && (r = m('/orgs/:orgId/events')))
     return { items: state.events.filter((e) => e.orgId === r!.orgId).map(summary) };
   if (method === 'GET' && (r = m('/orgs/:orgId/events/:eventId'))) return summary(ev(r.eventId));
@@ -624,8 +832,8 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
   }
   if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/links'))) {
     const e = ev(r.eventId);
-    if (!e.track || e.track.status !== 'ready')
-      fail(422, 'track_required', 'Upload the song first. The link opens once the track is ready.');
+    if (!e.track || e.track.status === 'pending_upload' || e.track.status === 'rejected')
+      fail(422, 'track_required', 'Upload the song first. The link opens once the song is in.');
     e.link = link(`ln-${Date.now()}`, Math.random().toString(36).slice(2, 14), 'active', 0);
     if (e.status === 'draft') e.status = 'collecting';
     save();
@@ -671,10 +879,14 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
 
   if (method === 'GET' && (r = m('/orgs/:orgId/events/:eventId/personas'))) {
     const e = ev(r.eventId);
+    const personas = personasFor(r.eventId);
     return {
       status: e.personaStatus,
-      personas: personasFor(r.eventId),
-      facts: e.personaStatus === 'pending' ? null : { ...FACTS, artist: e.artist },
+      personas,
+      facts:
+        personas.length && e.personaStatus !== 'fallback' ? { ...FACTS, artist: e.artist } : null,
+      source: personas.length ? (e.personaStatus === 'fallback' ? 'fallback' : 'ingestion') : null,
+      request: e.personaRequest ?? null,
     };
   }
   if (method === 'PATCH' && (r = m('/orgs/:orgId/personas/:personaId'))) {

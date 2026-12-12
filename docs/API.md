@@ -1,6 +1,8 @@
 # REST API (`services/api`)
 
-Base path `/v1`. Swagger UI at `/docs` (generated from the NestJS DTOs, which wrap the zod schemas in `packages/contracts`). JSON is camelCase. Errors use `{ "error": { "code", "message", "retryable" } }`. The API is the only way into the data: the admin and upload apps never touch the database.
+Base path `/v1`. Swagger UI at `/docs`, generated from the same zod schemas the clients use: request bodies and responses live in `packages/contracts` (`staff.ts` for the dashboard, `public.ts` and `upload.ts` for the fan page). The API validates every body with them and the apps validate every response with them. JSON is camelCase. Errors use `{ "error": { "code", "message", "retryable" } }`; messages are written for the person reading them and never echo request values. The API is the only way into the data: the admin and upload apps never touch the database.
+
+M1 and M2 are served. Rows marked **M3+** are specified here and in the admin fixtures (`apps/admin/src/fixtures/server.ts`) but not served yet.
 
 ## Auth types
 
@@ -17,11 +19,16 @@ Base path `/v1`. Swagger UI at `/docs` (generated from the NestJS DTOs, which wr
 |---|---|---|
 | POST | `/auth/signup` | `{ email, password, displayName }` → access token + refresh cookie (only while `ALLOW_SIGNUP=true`) |
 | POST | `/auth/login` | `{ email, password }` → access token + refresh cookie; rate-limited |
-| POST | `/auth/refresh` | rotates the refresh cookie → new access token (checks `Origin`) |
+| POST | `/auth/refresh` | rotates the refresh cookie → new access token. `Origin` must be one of `APP_ORIGINS` (403 otherwise). A reused token revokes its whole family (401). |
 | POST | `/auth/logout` | revokes the refresh token family, clears the cookie |
 | GET | `/me` | profile + memberships |
 
 The admin app keeps the access token in memory only. On load and on any `401` it calls `/auth/refresh` once.
+
+- Passwords are argon2id. Access tokens are HS256 JWTs (`JWT_SECRET`) that live 15 minutes.
+- The refresh cookie `omni_rt` is `HttpOnly`, `SameSite=Strict`, `Path=/v1/auth`, 14 days, and `Secure` in production. Its token is stored as a SHA-256 hash in `refresh_tokens`.
+- A disabled user can neither log in nor refresh (the family is revoked).
+- Login is rate-limited per IP (30 / 10 min) and per account (10 / 10 min); signup per IP (10 / h).
 
 ## Staff endpoints
 
@@ -33,42 +40,44 @@ The admin app keeps the access token in memory only. On load and on any `401` it
 | POST | `/orgs/:orgId/members` | admin | add a member by email (the user must have signed up) |
 | PATCH / DELETE | `/orgs/:orgId/members/:userId` | owner | change role / remove |
 | GET / POST | `/orgs/:orgId/artists` | member / admin | list / create artists |
-| PATCH | `/orgs/:orgId/artists/:artistId` | admin | edit handles |
-| GET / POST | `/orgs/:orgId/events` | member / admin | list (with counts) / create events (creating triggers ingestion) |
+| PATCH | `/orgs/:orgId/artists/:artistId` | admin | `{ name?, links? }`. `links` is `{ youtube, instagram, tiktok }`, each a full profile URL on that platform (`checkArtistLink` in contracts; blank clears it). It replaces all three; other stored handles are kept. Stored in `artists.handles`. |
+| GET / POST | `/orgs/:orgId/events` | member / admin | list (with counts) / create `{ title, venue, city, startsAt, artist: { name, links } }` or `{ …, artistId }`. Creating does **not** start ingestion: the Personas button does. |
 | GET / PATCH | `/orgs/:orgId/events/:eventId` | member / admin | detail (counts, statuses) / edit details and `swarmConfig` |
-| POST | `/orgs/:orgId/events/:eventId/track` | admin | start the track upload → `{ trackId, putUrl, headers }` |
-| POST | `/orgs/:orgId/events/:eventId/track/complete` | admin | verify the object, enqueue `media.probe` |
-| GET / POST | `/orgs/:orgId/events/:eventId/links` | member / admin | list / create a link → `{ id, url }` |
+| POST | `/orgs/:orgId/events/:eventId/track` | admin | `{ filename, mime, sizeBytes }` (WAV, FLAC, MP3, M4A; ≤ 200 MB) → `{ trackId, putUrl, headers }`, a PUT presigned against `S3_PUBLIC_ENDPOINT` (30 min). Replaces an earlier song. Send the returned `Content-Type` header. |
+| POST | `/orgs/:orgId/events/:eventId/track/complete` | admin | HEAD on `S3_ENDPOINT` (the size must match), then `media.probe` → the track (`probing`, or `rejected` with a reason). 409 `upload_missing` if the object isn't there. |
+| GET / POST | `/orgs/:orgId/events/:eventId/links` | member / admin | list (newest first) / create `{ opensAt?, closesAt?, maxSubmissions? }` → the link with its `url`. Needs the song in storage (HEAD-verified; probing may still run), else 422 `track_required`. A new link revokes the previous one; a draft event becomes `collecting`. |
 | GET | `/orgs/:orgId/events/:eventId/links/:linkId` | member | includes the full `url` (decrypted) for the QR |
-| PATCH | `/orgs/:orgId/events/:eventId/links/:linkId` | admin | pause, resume, revoke, change the window |
-| GET | `/orgs/:orgId/events/:eventId/submissions` | member | paginated, with contributors and clip summaries |
-| GET | `/orgs/:orgId/events/:eventId/clips` | member | paginated grid (filter by status, excluded) |
+| PATCH | `/orgs/:orgId/events/:eventId/links/:linkId` | admin | `{ action }`: `pause`, `resume` or `revoke`. A revoked link stays revoked (409 `link_revoked`). |
+| GET | `/orgs/:orgId/events/:eventId/submissions` | member | **M3+** paginated, with contributors and clip summaries |
+| GET | `/orgs/:orgId/events/:eventId/clips` | member | `?status=&excluded=&cursor=&limit=` → `{ items, total, nextCursor }`. Clips still `pending_upload` are left out unless asked for. `index` is the clip's number in the event. |
 | GET | `/orgs/:orgId/clips/:clipId/media` | member | presigned GET for the proxy (falls back to the original) + thumb |
 | PATCH | `/orgs/:orgId/clips/:clipId` | member | `{ excluded: boolean }` |
-| GET | `/orgs/:orgId/events/:eventId/personas` | member | active set, fan-base facts, status |
+| GET | `/orgs/:orgId/events/:eventId/personas` | member | `{ status, personas, facts, source, request }`. `status` is `none` (never requested), `pending`, `ready`, `fallback` or `failed`; `request` is the latest ingestion request, with its `error` (`{ code, message }`) when it failed. |
 | PATCH | `/orgs/:orgId/personas/:personaId` | admin | `{ enabled, weight }` |
-| POST | `/orgs/:orgId/events/:eventId/ingestion` | admin | resend the ingestion request |
-| POST | `/orgs/:orgId/events/:eventId/renders` | admin | Generate: validates rules, snapshots clips, enqueues `omnimix.submit` |
-| GET | `/orgs/:orgId/events/:eventId/renders` | member | history |
-| GET | `/orgs/:orgId/renders/:renderId` | member | progress: OmniMix stage, candidates, swarm progress (evaluations done/total) |
-| POST | `/orgs/:orgId/renders/:renderId/retry` | admin | retry a failed render or failed swarm jobs |
-| GET | `/orgs/:orgId/renders/:renderId/candidates` | member | candidates with `candidate_scores`, ordered by rank |
-| GET | `/orgs/:orgId/candidates/:candidateId` | member | detail: scores, retention, verdicts per persona, editor review, EDL summary |
-| GET | `/orgs/:orgId/candidates/:candidateId/media` | member | presigned GET for the video |
-| GET | `/orgs/:orgId/candidates/:candidateId/credits` | member | contributors whose clips appear in this candidate (from the EDL) |
-| POST | `/orgs/:orgId/events/:eventId/selection` | admin | `{ candidateId }` → event `completed` |
-| GET | `/orgs/:orgId/events/:eventId/jobs` | member | operations view of the event's jobs |
+| POST | `/orgs/:orgId/events/:eventId/ingestion` | admin | build (or rebuild) the personas: an `ingestion_requests` row, `persona_status = pending`, and an `ingestion.request` job whose payload is `IngestionRequestSchema` without `callbackUrl` (artist name and links, event, `personaCount` and `language` from `swarmConfig`) → the personas response. 422 `artist_links_required` without links; 409 `ingestion_in_progress` while one runs (unless it is older than 15 min). |
+| POST | `/orgs/:orgId/events/:eventId/renders` | admin | **M3+** Generate: validates rules, snapshots clips, enqueues `omnimix.submit` |
+| GET | `/orgs/:orgId/events/:eventId/renders` | member | **M3+** history |
+| GET | `/orgs/:orgId/renders/:renderId` | member | **M3+** progress: OmniMix stage, candidates, swarm progress (evaluations done/total) |
+| POST | `/orgs/:orgId/renders/:renderId/retry` | admin | **M3+** retry a failed render or failed swarm jobs |
+| GET | `/orgs/:orgId/renders/:renderId/candidates` | member | **M3+** candidates with `candidate_scores`, ordered by rank |
+| GET | `/orgs/:orgId/candidates/:candidateId` | member | **M3+** detail: scores, retention, verdicts per persona, editor review, EDL summary |
+| GET | `/orgs/:orgId/candidates/:candidateId/media` | member | **M3+** presigned GET for the video |
+| GET | `/orgs/:orgId/candidates/:candidateId/credits` | member | **M3+** contributors whose clips appear in this candidate (from the EDL) |
+| POST | `/orgs/:orgId/events/:eventId/selection` | admin | **M3+** `{ candidateId }` → event `completed`. The admin sends it only after its 6 s undo; there is no unselect endpoint. |
+| GET | `/orgs/:orgId/events/:eventId/jobs` | member | operations view of the event's jobs (rows with `correlation_id = event:<eventId>`, newest first) |
+
+Tenancy: `OrgGuard` resolves the org from the caller's membership. A member of another org gets `404` on every org-scoped route (never `403`), a signed-out caller `401`, and a member below the route's role `403`. `services/api/test/tenancy.int.test.ts` checks every route above.
 
 ## Public endpoints (fan upload)
 
-Rate-limited per IP and per link.
+Rate-limited per IP (link card 60 / min, new submissions 12 / 10 min, submission calls 300 / 10 min) and per link (600 submissions / 10 min). IPs are only used and stored as salted hashes (`IP_HASH_SALT`).
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | `/public/links/:token` | link | event card (artist, title, venue, date, cover), current consent text and version, limits (max clip seconds, size, count) |
 | POST | `/public/links/:token/submissions` | link | create a submission (body below) → `{ submissionId, submissionToken, uploads: [{ clipId, putUrl, headers }] }` |
 | POST | `/public/submissions/:id/complete` | submission | `{ uploadedClipIds }` → verify objects, enqueue `media.probe` |
-| POST | `/public/submissions/:id/clips/:clipId/retry` | submission | a new presigned PUT for a failed upload |
+| POST | `/public/submissions/:id/clips/:clipId/retry` | submission | a new presigned PUT for a clip that didn't arrive. When the fan picked a different file, send `{ filename, mime, sizeBytes }` so the size check matches. 409 `clip_received` once the clip is in. |
 | GET | `/public/submissions/:id` | submission | per-clip status for the ✓/✗ screen |
 
 Create-submission body:
@@ -89,7 +98,16 @@ Create-submission body:
 Server rules:
 - 1–10 contributors, exactly one primary
 - 1–10 files, each with `sizeBytes` ≤ 200 MB, `clientDurationS` ≤ 15.0 (a pre-check only; `media.probe` decides) and an allowed mime type
-- an active link inside its time window and under `max_submissions`
+- an active link inside its time window and under `max_submissions`, else `link_not_found` 404, `link_revoked`, `link_closed` or `link_full` 410, `link_paused` or `link_not_open` 423 (retryable)
+- the consent version must be the current one (409 `consent_outdated`)
+- `complete` HEADs each object: a missing one stays `pending_upload` (the fan can retry), an oversized one or a size mismatch is rejected and deleted, the rest goes to `probing` with a `media.probe` job. Calling it again is safe.
+- The submission token is stored hashed and works for 1 h. Submissions still uploading after `expires_at` lose the clips that never arrived (`upload_missing`, objects deleted); a submission with nothing received becomes `expired`.
+
+## Jobs and results (RabbitMQ, not REST)
+
+- Every job has a `jobs` row before its message is published; `published_at` is set once RabbitMQ confirmed it. A sweeper republishes `queued` rows without `published_at` after 2 minutes.
+- The API consumes `events.orchestrator`: `job.<running|done|failed>.<type>` signals (`{ jobId, attempt?, error?, final? }`) and the analyzer's `results.analyzer.media.probe` and `results.analyzer.ingestion.request` (`AnalyzerResultMessageSchema`: `{ jobId, type, attempt, correlationId, occurredAt, result }`; `result.status: failed` fails the job). Handlers are idempotent; a message that keeps failing goes to `events.orchestrator.dlq`.
+- A ready ingestion result becomes the event's active `persona_sets` row. A failed one marks the request failed with its reason; the event keeps an earlier set, gets the bundled default set (`fallback`) when `swarmConfig.allowFallbackPersonas` is on, or else becomes `failed`.
 
 ## Webhooks
 

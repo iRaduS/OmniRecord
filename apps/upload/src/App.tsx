@@ -17,7 +17,7 @@ import {
   type LinkInfo,
   type PresignedPut,
   type SubmissionStatus,
-} from './schemas';
+} from '@omnirecord/contracts';
 
 /* ---------------- Model ---------------- */
 
@@ -704,7 +704,12 @@ export function App() {
       thumb: file ? await readThumb(file) : c.thumb,
     });
     try {
-      const t = await retryClip(s.id, s.token, c.serverId);
+      const t = await retryClip(
+        s.id,
+        s.token,
+        c.serverId,
+        file ? { filename: file.name, mime: file.type, sizeBytes: file.size } : undefined,
+      );
       if (await uploadOne(clip, t, s)) {
         await completeSubmission(s.id, s.token, [c.serverId]);
         void poll();

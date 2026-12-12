@@ -4,7 +4,7 @@
  * retry path is visible. A file whose name contains "unreadable" is rejected by the "server" check.
  */
 import { ApiFailure } from './api';
-import type { PresignedPut } from './schemas';
+import type { PresignedPut } from '@omnirecord/contracts';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const subs = new Map<

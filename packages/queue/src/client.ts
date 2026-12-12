@@ -2,7 +2,7 @@ import { JobEnvelopeSchema, type JobEnvelope, type JobType } from '@omnirecord/c
 import amqp, { type AmqpConnectionManager, type ChannelWrapper } from 'amqp-connection-manager';
 import type { ConfirmChannel, ConsumeMessage } from 'amqplib';
 import { NonRetryableJobError, decideRetry } from './retry';
-import { EXCHANGES, assertTopology, deadQueue, jobQueue } from './topology';
+import { DEFAULT_MAX_ATTEMPTS, EXCHANGES, assertTopology, deadQueue, jobQueue } from './topology';
 
 export interface QueueLogger {
   info(obj: object, msg?: string): void;
@@ -13,6 +13,15 @@ export interface QueueLogger {
 const silentLogger: QueueLogger = { info() {}, warn() {}, error() {} };
 
 export type JobHandler = (envelope: JobEnvelope) => Promise<void>;
+
+/** Handler for a plain queue: the parsed JSON body and its original routing key. */
+export type SignalHandler = (
+  body: unknown,
+  meta: { routingKey: string; attempt: number },
+) => Promise<void>;
+
+const ROUTING_KEY_HEADER = 'x-omni-routing-key';
+const ATTEMPT_HEADER = 'x-omni-attempt';
 
 export interface ConsumeOptions {
   /** Max messages in flight for this consumer (= concurrency). */
@@ -136,6 +145,76 @@ export class QueueClient {
       } else {
         this.logger.error({ ...log, dlq: deadQueue(type) }, 'job dead-lettered');
         channel.publish(decision.exchange, decision.routingKey, msg.content, { persistent: true });
+      }
+      channel.ack(msg);
+    }
+  }
+
+  /**
+   * Consume a plain queue (the orchestrator's `events.orchestrator`): JSON bodies with any routing
+   * key. A failing handler is retried in place with a short backoff; after `maxAttempts` the message
+   * goes to `<queue>.dlq` through the dead-letter exchange, so nothing is dropped silently.
+   */
+  consumeQueue(
+    queue: string,
+    handler: SignalHandler,
+    options: { prefetch: number; maxAttempts?: number; backoffMs?: number },
+  ): ChannelWrapper {
+    const maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
+    const backoffMs = options.backoffMs ?? 2000;
+    const wrapper = this.connection.createChannel({
+      json: false,
+      setup: async (channel: ConfirmChannel) => {
+        await assertTopology(channel);
+        await channel.prefetch(options.prefetch);
+        await channel.consume(queue, (msg) => {
+          if (msg) void this.handleSignal(channel, queue, msg, handler, maxAttempts, backoffMs);
+        });
+      },
+    });
+    this.consumers.push(wrapper);
+    return wrapper;
+  }
+
+  private async handleSignal(
+    channel: ConfirmChannel,
+    queue: string,
+    msg: ConsumeMessage,
+    handler: SignalHandler,
+    maxAttempts: number,
+    backoffMs: number,
+  ): Promise<void> {
+    const headers = msg.properties.headers ?? {};
+    const routingKey = String(headers[ROUTING_KEY_HEADER] ?? msg.fields.routingKey);
+    const attempt = Number(headers[ATTEMPT_HEADER] ?? 1);
+    let body: unknown;
+    try {
+      body = JSON.parse(msg.content.toString('utf8'));
+    } catch (err) {
+      this.logger.error({ queue, routingKey, err: String(err) }, 'invalid signal body');
+      channel.publish(EXCHANGES.dlx, queue, msg.content, { persistent: true, headers });
+      channel.ack(msg);
+      return;
+    }
+    try {
+      await handler(body, { routingKey, attempt });
+      channel.ack(msg);
+    } catch (err) {
+      const log = { queue, routingKey, attempt, err: String(err) };
+      if (attempt < maxAttempts && !(err instanceof NonRetryableJobError)) {
+        this.logger.warn(log, 'signal failed, retrying');
+        await new Promise((r) => setTimeout(r, backoffMs * attempt));
+        channel.sendToQueue(queue, msg.content, {
+          persistent: true,
+          contentType: 'application/json',
+          headers: { ...headers, [ROUTING_KEY_HEADER]: routingKey, [ATTEMPT_HEADER]: attempt + 1 },
+        });
+      } else {
+        this.logger.error({ ...log, dlq: `${queue}.dlq` }, 'signal dead-lettered');
+        channel.publish(EXCHANGES.dlx, queue, msg.content, {
+          persistent: true,
+          headers: { ...headers, [ROUTING_KEY_HEADER]: routingKey },
+        });
       }
       channel.ack(msg);
     }

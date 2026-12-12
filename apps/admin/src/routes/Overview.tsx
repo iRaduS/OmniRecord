@@ -1,8 +1,9 @@
 import { Button, Chip, Progress, Why, cn, fmtTime } from '@omnirecord/ui';
 import { Check, Circle, LoaderCircle } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useGenerate } from '../api/queries';
+import { useGenerate, useMe } from '../api/queries';
+import { useSongUpload } from '../components/useSongUpload';
 import { useEventCtx } from './EventLayout';
 
 type ItemState = 'done' | 'waiting' | 'todo';
@@ -74,6 +75,11 @@ export default function Overview() {
   const { orgId, eventId, event } = useEventCtx();
   const nav = useNavigate();
   const generate = useGenerate(orgId, eventId);
+  const song = useSongUpload(orgId, eventId);
+  const songInput = useRef<HTMLInputElement>(null);
+  const me = useMe();
+  const role = me.data?.memberships.find((m) => m.orgId === orgId)?.role;
+  const canEdit = role === 'owner' || role === 'admin';
   const min = event.rules.minReadyClips;
   const ready = event.counts.readyClips;
   const items: {
@@ -87,13 +93,72 @@ export default function Overview() {
     {
       title: 'Artist and song',
       ok: event.track?.status === 'ready',
-      state: event.track?.status === 'ready' ? 'done' : event.track ? 'waiting' : 'todo',
-      detail: event.track
-        ? event.track.status === 'ready'
-          ? `${event.artist.name}, ${event.track.filename}${event.track.durationS ? `, ${fmtTime(event.track.durationS)}` : ''}`
-          : `Checking ${event.track.filename}…`
-        : 'Upload the song the mashup is built on.',
-      reason: 'upload the song',
+      state:
+        song.state.phase === 'uploading'
+          ? 'waiting'
+          : event.track?.status === 'ready'
+            ? 'done'
+            : event.track &&
+                event.track.status !== 'rejected' &&
+                event.track.status !== 'pending_upload'
+              ? 'waiting'
+              : 'todo',
+      detail:
+        song.state.phase === 'uploading' ? (
+          <span className="flex flex-col gap-2">
+            <span className="tabular">
+              Uploading {song.state.filename}, {Math.round(song.state.progress * 100)}%
+            </span>
+            <Progress
+              value={Math.round(song.state.progress * 100)}
+              label="Song upload"
+              className="max-w-[320px]"
+            />
+          </span>
+        ) : song.state.phase === 'error' ? (
+          song.state.message
+        ) : !event.track || event.track.status === 'pending_upload' ? (
+          'Upload the song the mashup is built on: WAV, FLAC, MP3 or M4A, up to 200 MB.'
+        ) : event.track.status === 'rejected' ? (
+          `${event.track.filename} couldn't be read as audio. Upload another file.`
+        ) : event.track.status === 'ready' ? (
+          `${event.artist.name}, ${event.track.filename}${event.track.durationS ? `, ${fmtTime(event.track.durationS)}` : ''}`
+        ) : (
+          `Checking ${event.track.filename}…`
+        ),
+      action: canEdit ? (
+        <>
+          <input
+            ref={songInput}
+            type="file"
+            accept="audio/wav,audio/x-wav,audio/flac,audio/mpeg,audio/mp4,audio/x-m4a,.wav,.flac,.mp3,.m4a"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void song.start(file);
+              e.target.value = '';
+            }}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            className="h-11"
+            loading={song.busy}
+            loadingLabel="Uploading the song"
+            onClick={() => songInput.current?.click()}
+          >
+            {event.track && event.track.status !== 'pending_upload'
+              ? 'Replace song'
+              : 'Upload song'}
+          </Button>
+        </>
+      ) : undefined,
+      reason:
+        song.state.phase === 'uploading' || event.track?.status === 'probing'
+          ? 'wait for the song check'
+          : 'upload the song',
     },
     {
       title: 'Upload link live',
@@ -117,22 +182,35 @@ export default function Overview() {
       state:
         event.personaStatus === 'pending'
           ? 'waiting'
-          : event.personaStatus === 'failed'
+          : event.personaStatus === 'failed' || event.personaStatus === 'none'
             ? 'todo'
             : 'done',
+      action:
+        event.personaStatus === 'none' || event.personaStatus === 'failed' ? (
+          <Button asChild variant="secondary" size="sm" className="h-11">
+            <Link to="personas">
+              {event.personaStatus === 'none' ? 'Build personas' : 'Try again'}
+            </Link>
+          </Button>
+        ) : undefined,
       detail:
-        event.personaStatus === 'pending' ? (
+        event.personaStatus === 'none' ? (
+          `Built from ${event.artist.name}'s public profiles, on the Personas tab.`
+        ) : event.personaStatus === 'pending' ? (
           'Reading the fan base…'
         ) : event.personaStatus === 'fallback' ? (
           <span className="inline-flex flex-wrap items-center gap-2">
             <Chip tone="warning">Default personas</Chip> Built without fan-base data.
           </span>
         ) : event.personaStatus === 'failed' ? (
-          'Ingestion failed. Resend it from the Personas tab.'
+          'Ingestion failed. Start it again from the Personas tab.'
         ) : (
           'Built from the fan base.'
         ),
-      reason: 'wait for the personas',
+      reason:
+        event.personaStatus === 'none' || event.personaStatus === 'failed'
+          ? 'build the personas'
+          : 'wait for the personas',
     },
     {
       title: `${min} ready clips`,

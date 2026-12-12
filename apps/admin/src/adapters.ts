@@ -8,11 +8,11 @@ import {
   type VerdictCardData,
 } from '@omnirecord/ui';
 import type {
-  CandidateScore,
+  CandidateResult,
   CandidatesResponse,
   PersonaVerdict,
   RenderProgress,
-} from './api/schemas';
+} from '@omnirecord/contracts';
 
 /** Colour slots follow persona order as delivered (heaviest first), never the current filter or rank. */
 export function toPersonaInfo(
@@ -67,7 +67,7 @@ export function toVerdictCard(
   };
 }
 
-export function toCandidate(c: CandidateScore, personas: PersonaInfo[]): CandidateData {
+export function toCandidate(c: CandidateResult, personas: PersonaInfo[]): CandidateData {
   const done = c.byPersona.filter((v) => v.status === 'done' && v.personaScore != null);
   const sorted = [...done].sort((a, b) => (b.personaScore ?? 0) - (a.personaScore ?? 0));
   const name = (k: string) => personas.find((p) => p.key === k)?.name ?? k;

@@ -9,8 +9,8 @@ import {
 } from '@omnirecord/ui';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useClips, useToggleExclude } from '../api/queries';
-import type { Clip } from '../api/schemas';
+import { useClipMedia, useClips, useToggleExclude } from '../api/queries';
+import type { Clip } from '@omnirecord/contracts';
 import { QueryError, SectionTitle } from '../components/states';
 import { useEventCtx } from './EventLayout';
 
@@ -135,20 +135,47 @@ export default function ClipsPage() {
             title={`Clip ${playing.index}`}
             description={`${playing.filename}${playing.durationS ? `, ${Math.round(playing.durationS)} seconds` : ''}`}
           >
-            {playing.thumbUrl ? (
-              <img
-                src={playing.thumbUrl}
-                alt={`Still from clip ${playing.index}`}
-                className="aspect-[9/16] max-h-[60dvh] w-full rounded-md bg-wine-950 object-cover"
-              />
-            ) : null}
-            <p className="rounded-md bg-muted p-4 text-sm text-muted-foreground">
-              The video plays here from a presigned link once the API serves clip media. The demo
-              data has stills, not video files.
-            </p>
+            <ClipPlayer orgId={orgId} clip={playing} />
           </DialogContent>
         ) : null}
       </Dialog>
     </div>
+  );
+}
+
+/** Plays the proxy (or the original) from a presigned link; demo data has stills only. */
+function ClipPlayer({ orgId, clip }: { orgId: string; clip: Clip }) {
+  const media = useClipMedia(orgId, clip.status === 'ready' ? clip.id : null);
+  const poster = media.data?.thumbUrl ?? clip.thumbUrl ?? undefined;
+  if (media.data?.url)
+    return (
+      <video
+        src={media.data.url}
+        poster={poster}
+        controls
+        autoPlay
+        playsInline
+        className="aspect-[9/16] max-h-[60dvh] w-full rounded-md bg-wine-950 object-contain"
+      >
+        <track kind="captions" />
+      </video>
+    );
+  return (
+    <>
+      {clip.thumbUrl ? (
+        <img
+          src={clip.thumbUrl}
+          alt={`Still from clip ${clip.index}`}
+          className="aspect-[9/16] max-h-[60dvh] w-full rounded-md bg-wine-950 object-cover"
+        />
+      ) : null}
+      <p className="rounded-md bg-muted p-4 text-sm text-muted-foreground">
+        {media.isPending && clip.status === 'ready'
+          ? 'Loading the clip…'
+          : clip.status !== 'ready'
+            ? 'The clip plays here once it has been checked.'
+            : 'The demo data has stills, not video files.'}
+      </p>
+    </>
   );
 }
