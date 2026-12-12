@@ -1,1 +1,5 @@
 @import 'tailwindcss';
+@import '@omnirecord/ui/theme.css';
+@import '@omnirecord/ui/encore.css';
+@import '@omnirecord/ui/fonts.css';
+@source '../../../packages/ui/src';

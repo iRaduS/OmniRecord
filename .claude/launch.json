@@ -36,6 +36,33 @@
         "[ -s \"$HOME/.nvm/nvm.sh\" ] && . \"$HOME/.nvm/nvm.sh\" && nvm use --silent; exec yarn workspace @omnirecord/upload dev"
       ],
       "port": 5175
+    },
+    {
+      "name": "admin-fixtures",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "[ -s \"$HOME/.nvm/nvm.sh\" ] && . \"$HOME/.nvm/nvm.sh\" && nvm use --silent; VITE_USE_FIXTURES=true VITE_UPLOAD_URL=http://localhost:5185 exec yarn workspace @omnirecord/admin vite --port 5184 --strictPort"
+      ],
+      "port": 5184
+    },
+    {
+      "name": "web-alt",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "[ -s \"$HOME/.nvm/nvm.sh\" ] && . \"$HOME/.nvm/nvm.sh\" && nvm use --silent; VITE_UPLOAD_URL=http://localhost:5185 exec yarn workspace @omnirecord/web vite --port 5183 --strictPort"
+      ],
+      "port": 5183
+    },
+    {
+      "name": "upload-fixtures",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "[ -s \"$HOME/.nvm/nvm.sh\" ] && . \"$HOME/.nvm/nvm.sh\" && nvm use --silent; VITE_USE_FIXTURES=true VITE_UPLOAD_URL=http://localhost:5185 exec yarn workspace @omnirecord/upload vite --port 5185 --strictPort"
+      ],
+      "port": 5185
     }
   ]
 }

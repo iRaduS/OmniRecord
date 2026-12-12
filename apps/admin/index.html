@@ -3,7 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Dashboard for labels and organizers" />
+    <meta name="description" content="OmniRecord dashboard for labels and organizers: collect fan clips, let the Swarm score the edits, pick one." />
+    <meta name="robots" content="noindex" />
+    <script>
+      (function () {
+        var s = localStorage.getItem('omni-theme') || 'system';
+        var dark = s === 'dark' || (s === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+    <meta name="theme-color" content="#FBF7FF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1C0B16" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="../../node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2" />
     <title>OmniRecord Dashboard</title>
   </head>
   <body>

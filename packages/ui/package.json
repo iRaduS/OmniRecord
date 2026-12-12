@@ -1,0 +1,41 @@
+{
+  "name": "@omnirecord/ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Encore design system: tokens, shadcn/ui components, brand marks, SVG charts and motion. Exports source; apps compile it through Vite.",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./theme.css": "./src/styles/theme.css",
+    "./encore.css": "./src/styles/encore.css",
+    "./fonts.css": "./src/styles/fonts.css",
+    "./fonts-upload.css": "./src/styles/fonts-upload.css",
+    "./upload": "./src/upload/index.ts",
+    "./brand": "./src/brand/index.ts",
+    "./lib/format": "./src/lib/format.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --experimental-strip-types --test src/**/*.test.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/anybody": "^5.3.1",
+    "@fontsource-variable/onest": "^5.3.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.91.0",
+    "motion": "^15.0.2",
+    "qrcode": "^1.5.4",
+    "radix-ui": "^1.8.4",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6"
+  }
+}

@@ -1,1 +1,6 @@
 @import 'tailwindcss';
+@import '@omnirecord/ui/theme.css';
+@import '@omnirecord/ui/encore.css';
+@import '@omnirecord/ui/fonts-upload.css';
+@source '../../../packages/ui/src/upload';
+@source '../../../packages/ui/src/brand/Mark.tsx';

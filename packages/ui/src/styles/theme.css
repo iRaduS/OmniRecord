@@ -1,0 +1,209 @@
+/* packages/ui/src/styles/theme.css: the Encore theme for Tailwind v4.
+   Generated from design/tokens/encore.tokens.json (design/tokens/build_tokens.py). Edit the tokens, not this file.
+   Each app's src/index.css:  @import 'tailwindcss';  @import '@omnirecord/ui/theme.css';  @source '../../../packages/ui/src'; */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Brand ramps (OKLCH-interpolated). The default Tailwind palette is removed so only brand colours exist. */
+@theme {
+  --color-*: initial;
+  --color-white: #FFFFFF;
+  --color-black: #000000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-lilac-50: #FBF7FF; --color-lilac-100: #F3EBFC; --color-lilac-200: #E5DAF1; --color-lilac-300: #CDBDDE; --color-lilac-400: #AB99BB; --color-lilac-500: #8A7799; --color-lilac-600: #5D4F6E; --color-lilac-700: #453653; --color-lilac-800: #2E1F3A; --color-lilac-900: #1D1026; --color-lilac-950: #120A18;
+  --color-wine-50: #FFF1F6; --color-wine-100: #F7E1EB; --color-wine-200: #E8CDDA; --color-wine-300: #D9B9C9; --color-wine-400: #B994A8; --color-wine-500: #9A7088; --color-wine-600: #6B4560; --color-wine-700: #4E2843; --color-wine-800: #3A1B31; --color-wine-900: #2B1424; --color-wine-950: #1C0B16;
+  --color-burgundy-50: #FDF2F6; --color-burgundy-100: #F9E3EC; --color-burgundy-200: #F1BFD0; --color-burgundy-300: #E48AA6; --color-burgundy-400: #CB6A88; --color-burgundy-500: #B24A6B; --color-burgundy-600: #963755; --color-burgundy-700: #7A2440; --color-burgundy-800: #5E1A31; --color-burgundy-900: #3B101F; --color-burgundy-950: #2A0B16;
+  --color-violet-50: #F6F1FF; --color-violet-100: #EDE3FF; --color-violet-200: #D1B8FF; --color-violet-300: #B58CFF; --color-violet-400: #A069FF; --color-violet-500: #8B3DFF; --color-violet-600: #7C3CF4; --color-violet-700: #6D3AE8; --color-violet-800: #4C27AA; --color-violet-900: #2E1470; --color-violet-950: #1B0B45;
+  --color-green-50: #EEFBF3; --color-green-100: #D3F3DF; --color-green-200: #9BE2B6; --color-green-300: #5BD08A; --color-green-400: #4CBB78; --color-green-500: #3DA667; --color-green-600: #2E9156; --color-green-700: #1E7D46; --color-green-800: #165A33; --color-green-900: #0F3921; --color-green-950: #0B2A18;
+  --color-amber-50: #FFF7E6; --color-amber-100: #FCEBC9; --color-amber-200: #F6D18D; --color-amber-300: #F2B544; --color-amber-400: #DA9B34; --color-amber-500: #C18224; --color-amber-600: #A86A13; --color-amber-700: #8F5300; --color-amber-800: #663B00; --color-amber-900: #402500; --color-amber-950: #2E1A00;
+  --color-red-50: #FFF0EE; --color-red-100: #FFD9D4; --color-red-200: #FFABA1; --color-red-300: #FF7A6E; --color-red-400: #EC665E; --color-red-500: #D9514E; --color-red-600: #C73C3E; --color-red-700: #B4232F; --color-red-800: #801922; --color-red-900: #500F15; --color-red-950: #3A0A0E;
+
+  --font-display: 'Anybody Variable', 'Anybody', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Onest Variable', 'Onest', ui-sans-serif, system-ui, sans-serif;
+
+  /* type scale: Onest for UI, Anybody for display (pair with font-wide / font-tall) */
+  --text-xs: 0.8125rem;   --text-xs--line-height: 1.4;     /* 13 */
+  --text-sm: 0.9375rem;   --text-sm--line-height: 1.45;    /* 15 */
+  --text-base: 1rem;      --text-base--line-height: 1.5;   /* 16 */
+  --text-lg: 1.1875rem;   --text-lg--line-height: 1.55;    /* 19 */
+  --text-display-xs: 1.25rem;  --text-display-xs--line-height: 1.15;  /* 20 */
+  --text-display-sm: 1.625rem; --text-display-sm--line-height: 1.05;  /* 26 */
+  --text-display-md: 2.125rem; --text-display-md--line-height: 1;     /* 34 */
+  --text-display-lg: 3.25rem;  --text-display-lg--line-height: 0.95;  /* 52 */
+  --text-display-xl: 4.75rem;  --text-display-xl--line-height: 0.94;  /* 76 */
+  --text-display-2xl: 5.75rem; --text-display-2xl--line-height: 0.92; /* 92 */
+  --text-score-sm: 2.5rem;  --text-score-sm--line-height: 0.9;  /* 40 */
+  --text-score-md: 4rem;    --text-score-md--line-height: 0.9;  /* 64 */
+  --text-score-lg: 5.75rem; --text-score-lg--line-height: 0.85; /* 92 */
+  --text-score-xl: 12.5rem; --text-score-xl--line-height: 0.8; /* 200 */
+
+  --radius-xs: 0.5rem;   /* 8: tiny chips inside cards */
+  --radius-sm: 0.875rem; /* 14: inputs, small tiles */
+  --radius-md: 1.25rem;  /* 20: thumbnails, inner panels */
+  --radius-lg: 1.75rem;  /* 28: cards, players */
+  --radius-xl: 2.25rem;  /* 36: hero cards, bands */
+  --radius-2xl: 2.5rem;  /* 40: the winner card */
+
+  --breakpoint-xs: 22.5rem; /* 360 */
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --animate-pop: pop 420ms var(--ease-spring) both;
+  --animate-swell: swell 1200ms var(--ease-out) both;
+  --animate-rise: rise 700ms var(--ease-out) both;
+  --animate-pulse-ring: pulse-ring 900ms var(--ease-out) 1;
+  @keyframes pop { from { opacity: 0; transform: scale(0.82); } to { opacity: 1; transform: scale(1); } }
+  @keyframes swell { from { opacity: 0; font-variation-settings: 'wdth' 60; } to { opacity: 1; font-variation-settings: 'wdth' 125; } }
+  @keyframes rise { from { transform: translateY(105%); } to { transform: translateY(0); } }
+  @keyframes pulse-ring { from { opacity: 0.7; transform: scale(1); } to { opacity: 0; transform: scale(1.9); } }
+}
+
+/* Semantic tokens: utilities read these, so one class works in both themes (bg-card, text-muted-foreground, ring-ring ...). */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-link: var(--link);
+  --color-link-foreground: var(--link-foreground);
+  --color-link-soft: var(--link-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-persona-1: var(--persona-1);
+  --color-persona-2: var(--persona-2);
+  --color-persona-3: var(--persona-3);
+  --color-persona-4: var(--persona-4);
+  --color-persona-5: var(--persona-5);
+  --color-persona-6: var(--persona-6);
+  --shadow-e1: var(--elev-1);
+  --shadow-e2: var(--elev-2);
+  --shadow-e3: var(--elev-3);
+}
+
+:root {
+  color-scheme: light;
+  --background: #FBF7FF; /* page ground */
+  --foreground: #1D1026; /* body text */
+  --card: #FFFFFF; /* cards, panels */
+  --card-foreground: #1D1026;
+  --popover: #FFFFFF; /* menus, dialogs, toasts */
+  --popover-foreground: #1D1026;
+  --primary: #7A2440; /* main actions: burgundy (light) / rose (dark) */
+  --primary-foreground: #FFFFFF;
+  --primary-hover: #5E1A31;
+  --primary-soft: #F9E3EC; /* soft chips, e.g. Polarizing */
+  --primary-soft-foreground: #5E1A31;
+  --secondary: #F3EBFC; /* shadcn secondary */
+  --secondary-foreground: #1D1026;
+  --muted: #F3EBFC; /* sunken areas, skeletons */
+  --muted-foreground: #5D4F6E; /* secondary text, 4.5:1+ */
+  --accent: #F3EBFC; /* shadcn hover background (not the brand violet) */
+  --accent-foreground: #1D1026;
+  --link: #6D3AE8; /* links, focus, info, live states: violet */
+  --link-foreground: #FFFFFF; /* text on a filled violet */
+  --link-soft: #EDE3FF;
+  --destructive: #B4232F; /* errors, rejected clips */
+  --destructive-foreground: #FFFFFF;
+  --success: #1E7D46;
+  --warning: #8F5300;
+  --border: #E5DAF1; /* hairlines, card edges (decorative) */
+  --border-strong: #8A7799; /* 3:1 boundaries */
+  --input: #8A7799; /* field borders, 3:1 */
+  --ring: #6D3AE8; /* focus ring, 3:1 */
+  --persona-1: #0E8C79;
+  --persona-2: #3563D9;
+  --persona-3: #C8611F;
+  --persona-4: #7650E0;
+  --persona-5: #9C7406;
+  --persona-6: #C2307F;
+  --shadow-color: 29 16 38;
+  --elev-1: 0 1px 0 var(--border);
+  --elev-2: 0 12px 40px -24px rgb(var(--shadow-color) / 0.35);
+  --elev-3: 0 30px 80px -40px rgb(122 36 64 / 0.45);
+  --duration-instant: 0ms;
+  --duration-fast: 120ms;
+  --duration-base: 220ms;
+  --duration-slow: 420ms;
+  --duration-deliberate: 700ms;
+  --duration-cinematic: 1200ms;
+  --gradient-sunset: linear-gradient(135deg, #3C5FCB 0%, #943498 40%, #DA677A 72%, #FA9452 100%);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #1C0B16; /* page ground */
+  --foreground: #FFF1F6; /* body text */
+  --card: #2B1424; /* cards, panels */
+  --card-foreground: #FFF1F6;
+  --popover: #3A1B31; /* menus, dialogs, toasts */
+  --popover-foreground: #FFF1F6;
+  --primary: #E48AA6; /* main actions: burgundy (light) / rose (dark) */
+  --primary-foreground: #1C0B16;
+  --primary-hover: #F1BFD0;
+  --primary-soft: #4A1A30; /* soft chips, e.g. Polarizing */
+  --primary-soft-foreground: #F1BFD0;
+  --secondary: #14070F; /* shadcn secondary */
+  --secondary-foreground: #FFF1F6;
+  --muted: #14070F; /* sunken areas, skeletons */
+  --muted-foreground: #D9B9C9; /* secondary text, 4.5:1+ */
+  --accent: #14070F; /* shadcn hover background (not the brand violet) */
+  --accent-foreground: #FFF1F6;
+  --link: #B58CFF; /* links, focus, info, live states: violet */
+  --link-foreground: #1C0B16; /* text on a filled violet */
+  --link-soft: #2E1A4A;
+  --destructive: #FF7A6E; /* errors, rejected clips */
+  --destructive-foreground: #1C0B16;
+  --success: #5BD08A;
+  --warning: #F2B544;
+  --border: #4E2843; /* hairlines, card edges (decorative) */
+  --border-strong: #9A7088; /* 3:1 boundaries */
+  --input: #9A7088; /* field borders, 3:1 */
+  --ring: #B58CFF; /* focus ring, 3:1 */
+  --persona-1: #16A58F;
+  --persona-2: #4F7BF0;
+  --persona-3: #E2742E;
+  --persona-4: #9275F0;
+  --persona-5: #C29317;
+  --persona-6: #D9469A;
+  --shadow-color: 0 0 0;
+  --elev-1: 0 0 0 1px var(--border);
+  --elev-2: 0 16px 40px -20px rgb(var(--shadow-color) / 0.6);
+  --elev-3: 0 30px 80px -40px rgb(228 138 166 / 0.28);
+}
+
+@utility font-wide { font-stretch: 125%; font-variation-settings: 'wdth' 125; }
+@utility font-wider { font-stretch: 112%; font-variation-settings: 'wdth' 112; }
+@utility font-tall { font-stretch: 58%; font-variation-settings: 'wdth' 58; }
+@utility bg-sunset { background-image: var(--gradient-sunset); }
+@utility text-sunset { background-image: var(--gradient-sunset); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+@layer base {
+  html { background: var(--background); color: var(--foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--link-soft); color: var(--foreground); }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  }
+}

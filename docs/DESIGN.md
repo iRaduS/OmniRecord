@@ -375,6 +375,11 @@ Built in `packages/ui` on shadcn/ui (Radix primitives) and restyled with the tok
 | **QRCard** | QR, short URL, copy, "Download SVG", "Download PNG", link window, pause / revoke | paused: dimmed with a "Paused" chip; revoked: struck through and a new link offered |
 | **CreditsBand** | burgundy band: "33 fans filmed Video A", "Download credit list" | appears after pick |
 | **TopBar, OrgSwitcher, ThemeToggle** | mark + wordmark, org pill, theme toggle (Light, Dark, System), avatar | |
+| **Segmented** | a radio group of pills (theme toggle, filters) | arrow keys move and select; the selected pill is `bg-card` with e1 |
+| **Why, Formula** | the "Why?" popover (section 10): a trigger (the number itself, dotted violet underline on hover, or a small "Why?" link) and a sunken formula line | keyboard reachable; the trigger's name says the number and asks why |
+| **QuorumMeter** | the verdict bar with a marker at the quorum | `role="progressbar"` with `aria-valuetext="31 of 40 verdicts"` |
+| **ConcertFrame** | the drawn concert stand-in from `scene_svg()` (stage glow, beams, silhouette, crowd, phones), seeded so a frame never changes | decorative, `aria-hidden`; replaced by real thumbnails when they exist |
+| **PickedBanner** | the ink band after a pick: "Video A it is. Time to thank 33 fans." with Download video, Credit list and Undo | `role="status"`; Undo lasts as long as the 6 s undo toast, then the pick is sent |
 
 ---
 
@@ -578,8 +583,23 @@ Check every surface at 375, 768, 1280 and 1920, plus 320 for overflow.
 ```css
 @import 'tailwindcss';
 @import '@omnirecord/ui/theme.css';
-@source '../../../packages/ui/src';
+@import '@omnirecord/ui/encore.css';   /* extra keyframes and base rules; no colours */
+@import '@omnirecord/ui/fonts.css';    /* upload: fonts-upload.css */
+@source '../../../packages/ui/src';    /* upload: only src/upload and src/brand/Mark.tsx */
 ```
+
+- **What `packages/ui` ships** (exports source; entry points in `packages/ui/package.json`):
+
+| Entry | Contents |
+|---|---|
+| `@omnirecord/ui` | everything below, for admin and web |
+| `@omnirecord/ui/theme.css` | the generated theme (a copy of `design/tokens/encore-theme.css`; never edit by hand) |
+| `@omnirecord/ui/encore.css` | keyframes `shimmer`, `breathe`, `shake`, `pop-in` (.7 → 1.06 → 1), `draw`, `fade-in`, `grow`, `spin`; utilities `stage-item`, `stage-dimmed`, `stage-subject`, `skeleton-shimmer`, `tabular`; base rules for `text-wrap` and `scroll-margin` |
+| `@omnirecord/ui/fonts.css`, `fonts-upload.css` | self-hosted `@font-face` for Onest and Anybody, latin + latin-ext; the upload file sets Anybody to `optional` and adds a size-adjusted fallback |
+| `@omnirecord/ui/upload` | the fan page's slice: Mark, geometry, format helpers. No Motion, Radix or charts |
+| `@omnirecord/ui/brand` | geometry (mark, sigils, radar, retention), Mark, Wordmark, Lockup, PersonaSigil, ConcertFrame |
+
+- **The kit:** `apps/admin` serves `/kit` in development only: every component in every state, light and dark side by side. Review new components there first.
 
 - **shadcn/ui:** initialise with the CSS-variables mode. Our variables keep shadcn's names (`--background`, `--foreground`, `--card`, `--primary`, `--muted`, `--accent`, `--destructive`, `--border`, `--input`, `--ring`) and add `--link`, `--success`, `--warning`, `--primary-soft`, `--primary-hover` and `--persona-1…6`.
   - Remove shadcn's default palette and radius values; ours are in `theme.css`.

@@ -1,0 +1,62 @@
+/* Encore additions on top of theme.css (which is generated; never edit it by hand).
+   Motion keyframes the components need beyond the four in theme.css, plus a few base rules from DESIGN §4, §6 and §13.
+   No colours here: every colour comes from theme.css. */
+
+@theme {
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-breathe: breathe 1.8s var(--ease-in-out) infinite;
+  --animate-shake: shake 120ms var(--ease-in-out) 2;
+  --animate-pop-in: pop-in 420ms var(--ease-spring) both;
+  --animate-draw: draw 420ms var(--ease-out) both;
+  --animate-fade-in: fade-in 220ms var(--ease-out) both;
+  --animate-spin: spin 0.9s linear infinite;
+  --animate-grow: grow 420ms var(--ease-out) both;
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+  /* Swarm cell and ✓ badge pop: .7 → 1.06 → 1 (DESIGN §6.2). */
+  @keyframes pop-in { 0% { opacity: 0; transform: scale(0.7); } 60% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes draw { from { stroke-dashoffset: var(--draw-length, 24); } to { stroke-dashoffset: 0; } }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+}
+
+@layer base {
+  body { font-size: var(--text-base); line-height: var(--text-base--line-height); }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  /* Sticky bars never cover a focused element (WCAG 2.4.11). */
+  :where(a, button, input, select, textarea, [tabindex]) { scroll-margin-top: 96px; scroll-margin-bottom: 24px; }
+  button:not(:disabled), [role='button']:not([aria-disabled='true']) { cursor: pointer; }
+}
+
+/* Skeleton shimmer: soft, and off under reduced motion (the global rule in theme.css freezes it). */
+@utility skeleton-shimmer {
+  background-image: linear-gradient(90deg, transparent 0%, color-mix(in oklab, var(--card) 55%, transparent) 50%, transparent 100%);
+  background-size: 200% 100%;
+}
+
+/* Stage the focus (DESIGN §6): the rest dims, blurs and desaturates; the subject lifts. */
+@utility stage-item {
+  transition:
+    opacity var(--duration-slow) var(--ease-out),
+    filter var(--duration-slow) var(--ease-out),
+    transform var(--duration-slow) var(--ease-spring);
+}
+@utility stage-dimmed {
+  opacity: 0.35;
+  filter: blur(3px) saturate(0.5);
+  transform: scale(0.97);
+}
+@utility stage-subject {
+  transform: scale(1.02);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Dimming stays, but appears instantly and without blur or scale. */
+  .stage-dimmed { filter: saturate(0.5); transform: none; }
+  .stage-subject { transform: none; }
+}
+
+/* Numbers in tables and charts. */
+@utility tabular { font-variant-numeric: tabular-nums; }

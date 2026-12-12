@@ -1,0 +1,226 @@
+import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { toast } from '@omnirecord/ui';
+import { z } from 'zod';
+import { api, errorMessage } from './client';
+import {
+  CandidatesResponseSchema,
+  ClipPageSchema,
+  CreatedRenderSchema,
+  CreditsSchema,
+  EventDetailSchema,
+  EventListSchema,
+  JobListSchema,
+  MeSchema,
+  PersonaSchema,
+  PersonasResponseSchema,
+  RenderListSchema,
+  RenderProgressSchema,
+  SelectionSchema,
+  UploadLinkListSchema,
+  UploadLinkSchema,
+  ClipSchema,
+  type Clip,
+  type PersonasResponse,
+} from './schemas';
+
+export const qk = {
+  me: ['me'] as const,
+  events: (org: string) => ['orgs', org, 'events'] as const,
+  event: (org: string, ev: string) => ['orgs', org, 'events', ev] as const,
+  links: (org: string, ev: string) => ['orgs', org, 'events', ev, 'links'] as const,
+  clips: (org: string, ev: string, f: string) => ['orgs', org, 'events', ev, 'clips', f] as const,
+  personas: (org: string, ev: string) => ['orgs', org, 'events', ev, 'personas'] as const,
+  renders: (org: string, ev: string) => ['orgs', org, 'events', ev, 'renders'] as const,
+  render: (org: string, id: string) => ['orgs', org, 'renders', id] as const,
+  candidates: (org: string, id: string) => ['orgs', org, 'renders', id, 'candidates'] as const,
+  jobs: (org: string, ev: string) => ['orgs', org, 'events', ev, 'jobs'] as const,
+};
+
+export const useMe = () => useQuery({ queryKey: qk.me, queryFn: () => api(MeSchema, 'GET', '/me'), staleTime: 60_000 });
+
+export const useEvents = (org: string) =>
+  useQuery({ queryKey: qk.events(org), queryFn: () => api(EventListSchema, 'GET', `/orgs/${org}/events`), enabled: !!org });
+
+export const useEvent = (org: string, ev: string, live = false) =>
+  useQuery({
+    queryKey: qk.event(org, ev),
+    queryFn: () => api(EventDetailSchema, 'GET', `/orgs/${org}/events/${ev}`),
+    refetchInterval: (q) => (live || ['rendering', 'scoring'].includes(q.state.data?.status ?? '') ? 4000 : false),
+  });
+
+export const useLinks = (org: string, ev: string) =>
+  useQuery({ queryKey: qk.links(org, ev), queryFn: () => api(UploadLinkListSchema, 'GET', `/orgs/${org}/events/${ev}/links`) });
+
+export function useLinkAction(org: string, ev: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { linkId: string; action: 'pause' | 'resume' | 'revoke' }) =>
+      api(UploadLinkSchema, 'PATCH', `/orgs/${org}/events/${ev}/links/${v.linkId}`, { action: v.action }),
+    onSuccess: (link, v) => {
+      void qc.invalidateQueries({ queryKey: qk.links(org, ev) });
+      void qc.invalidateQueries({ queryKey: qk.event(org, ev) });
+      toast.success(v.action === 'pause' ? 'Link paused' : v.action === 'resume' ? 'Link live again' : 'Link revoked');
+      return link;
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useCreateLink(org: string, ev: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api(UploadLinkSchema, 'POST', `/orgs/${org}/events/${ev}/links`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.links(org, ev) });
+      void qc.invalidateQueries({ queryKey: qk.event(org, ev) });
+      toast.success('New link created');
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export const useClips = (org: string, ev: string, filter: { status: string; excluded: string }) =>
+  useQuery({
+    queryKey: qk.clips(org, ev, `${filter.status}:${filter.excluded}`),
+    queryFn: () => {
+      const p = new URLSearchParams();
+      if (filter.status !== 'all') p.set('status', filter.status);
+      if (filter.excluded !== 'all') p.set('excluded', filter.excluded);
+      return api(ClipPageSchema, 'GET', `/orgs/${org}/events/${ev}/clips?${p}`);
+    },
+    refetchInterval: (q) => (q.state.data?.items.some((c) => c.status === 'probing' || c.status === 'uploaded') ? 5000 : false),
+  });
+
+/** Exclude is optimistic (Doherty threshold): the tile dims at once and rolls back with a toast on error. */
+export function useToggleExclude(org: string, ev: string) {
+  const qc = useQueryClient();
+  const prefix: QueryKey = ['orgs', org, 'events', ev, 'clips'];
+  return useMutation({
+    mutationFn: (v: { clipId: string; excluded: boolean }) => api(ClipSchema, 'PATCH', `/orgs/${org}/clips/${v.clipId}`, { excluded: v.excluded }),
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: prefix });
+      const snapshots = qc.getQueriesData<z.infer<typeof ClipPageSchema>>({ queryKey: prefix });
+      snapshots.forEach(([key, data]) => {
+        if (data)
+          qc.setQueryData(key, { ...data, items: data.items.map((c: Clip) => (c.id === v.clipId ? { ...c, excluded: v.excluded } : c)) });
+      });
+      return { snapshots };
+    },
+    onError: (e, _v, ctx) => {
+      ctx?.snapshots.forEach(([key, data]) => qc.setQueryData(key, data));
+      toast.error(`Couldn't change the clip. ${errorMessage(e)}`);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: prefix });
+      void qc.invalidateQueries({ queryKey: qk.event(org, ev) });
+    },
+  });
+}
+
+export const usePersonas = (org: string, ev: string) =>
+  useQuery({
+    queryKey: qk.personas(org, ev),
+    queryFn: () => api(PersonasResponseSchema, 'GET', `/orgs/${org}/events/${ev}/personas`),
+    refetchInterval: (q) => (q.state.data?.status === 'pending' ? 5000 : false),
+  });
+
+/** Enable and weight changes are optimistic, with rollback. */
+export function useUpdatePersona(org: string, ev: string) {
+  const qc = useQueryClient();
+  const key = qk.personas(org, ev);
+  return useMutation({
+    mutationFn: (v: { personaId: string; enabled?: boolean; weight?: number }) =>
+      api(PersonaSchema, 'PATCH', `/orgs/${org}/personas/${v.personaId}`, { enabled: v.enabled, weight: v.weight }),
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: key });
+      const prev = qc.getQueryData<PersonasResponse>(key);
+      if (prev)
+        qc.setQueryData<PersonasResponse>(key, {
+          ...prev,
+          personas: prev.personas.map((p) =>
+            p.id === v.personaId ? { ...p, ...(v.enabled !== undefined ? { enabled: v.enabled } : {}), ...(v.weight !== undefined ? { weight: v.weight } : {}) } : p,
+          ),
+        });
+      return { prev };
+    },
+    onError: (e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(key, ctx.prev);
+      toast.error(`Couldn't save the persona. ${errorMessage(e)}`);
+    },
+    onSuccess: (_d, v) => toast.success(v.weight !== undefined ? 'Weight saved' : v.enabled ? 'Persona included' : 'Persona left out'),
+    onSettled: () => void qc.invalidateQueries({ queryKey: key }),
+  });
+}
+
+export const useRenders = (org: string, ev: string) =>
+  useQuery({ queryKey: qk.renders(org, ev), queryFn: () => api(RenderListSchema, 'GET', `/orgs/${org}/events/${ev}/renders`) });
+
+/** DESIGN §10: every 2 s while rendering or scoring, every 10 s on results, never once completed. */
+export const useRender = (org: string, id: string | null | undefined, mode: 'progress' | 'results' = 'progress') =>
+  useQuery({
+    queryKey: qk.render(org, id ?? 'none'),
+    queryFn: () => api(RenderProgressSchema, 'GET', `/orgs/${org}/renders/${id}`),
+    enabled: !!id,
+    refetchInterval: (q) => {
+      const s = q.state.data?.status;
+      if (s === 'completed' && !q.state.data?.swarm.running && !q.state.data?.swarm.cells.some((c) => c.repeats.some((r) => r.status === 'queued')))
+        return mode === 'results' ? 10_000 : false;
+      if (s === 'failed' || s === 'cancelled') return false;
+      return mode === 'results' ? 10_000 : 2000;
+    },
+  });
+
+export const useCandidates = (org: string, id: string | null | undefined, enabled = true) =>
+  useQuery({
+    queryKey: qk.candidates(org, id ?? 'none'),
+    queryFn: () => api(CandidatesResponseSchema, 'GET', `/orgs/${org}/renders/${id}/candidates`),
+    enabled: !!id && enabled,
+    refetchInterval: 10_000,
+  });
+
+export function useGenerate(org: string, ev: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api(CreatedRenderSchema, 'POST', `/orgs/${org}/events/${ev}/renders`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.event(org, ev) });
+      void qc.invalidateQueries({ queryKey: qk.renders(org, ev) });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useRetryRender(org: string, renderId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { evaluation?: string } = {}) =>
+      api(RenderProgressSchema, 'POST', `/orgs/${org}/renders/${renderId}/retry`, v.evaluation ? { cell: v.evaluation } : {}),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.render(org, renderId), data);
+      void qc.invalidateQueries({ queryKey: qk.candidates(org, renderId) });
+      toast.success('Retry queued');
+    },
+    onError: (e) => toast.error(`Retry didn't start. ${errorMessage(e)}`),
+  });
+}
+
+export function useSelect(org: string, ev: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (candidateId: string) => api(SelectionSchema, 'POST', `/orgs/${org}/events/${ev}/selection`, { candidateId }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.event(org, ev) });
+      void qc.invalidateQueries({ queryKey: qk.events(org) });
+    },
+  });
+}
+
+export const fetchCredits = (org: string, candidateId: string) =>
+  api(CreditsSchema, 'GET', `/orgs/${org}/candidates/${candidateId}/credits`);
+
+export const useJobs = (org: string, ev: string) =>
+  useQuery({
+    queryKey: qk.jobs(org, ev),
+    queryFn: () => api(JobListSchema, 'GET', `/orgs/${org}/events/${ev}/jobs`),
+    refetchInterval: (q) => (q.state.data?.items.some((j) => j.status === 'running' || j.status === 'queued') ? 3000 : false),
+  });
