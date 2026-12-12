@@ -28,10 +28,22 @@ class ScraperSettings(BaseSettings):
     youtube_max_concert_comments: int = Field(default=1000, ge=1)
     youtube_timeout_s: float = Field(default=20, gt=0)
 
+    # "apify" reads the artist's public TikTok comments with a scraping service. For the demo only:
+    # in the product, the artist connects their own account (ADR-0010).
+    tiktok_source: Literal["off", "apify"] = "off"
+    tiktok_posts_scan: int = Field(default=20, ge=1)
+    tiktok_max_posts: int = Field(default=10, ge=1)
+    tiktok_max_comments: int = Field(default=300, ge=1)
+    tiktok_min_post_comments: int = Field(default=20, ge=0)
+    apify_token: SecretStr | None = None
+    # Two runs per press: one for the videos, one for their comments.
+    apify_max_usd_per_run: float = Field(default=0.75, gt=0)
+    apify_time_limit_s: float = Field(default=300, gt=0)
+
     review_backend: Literal["codex", "anthropic"] = "codex"
     review_model: str | None = None
     anthropic_api_key: SecretStr | None = None
-    # How many people the AI reads, picked at random. 0 reads everyone.
+    # How many people the AI reads from each platform, picked at random. 0 reads everyone.
     review_people: int = Field(default=300, ge=0)
     review_people_per_call: int = Field(default=25, ge=1)
     review_calls_at_once: int = Field(default=4, ge=1)

@@ -3,9 +3,12 @@
 Discovery and cleaning only use these types, so a new platform only needs a new `Collector`.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Protocol
+from typing import Literal, Protocol
+
+from analyzer.ingestion.errors import IngestionError
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +80,10 @@ class CommentsDisabled(CollectorError):
 
 class Collector(Protocol):
     platform: str
+    # How the data is read: the platform's own API, or a scraping service.
+    via: Literal["api", "scraper"]
+    # What the organizer reads when the account doesn't exist.
+    not_found: str
 
     def resolve_accounts(self, handles: list[str]) -> list[Account]:
         """Look up accounts; the ones that don't exist are left out."""
@@ -92,6 +99,17 @@ class Collector(Protocol):
         """Posts by anyone that match the query, best match first. [] when there is no search."""
         ...
 
+    def prepare(self, wanted: Sequence[tuple[Post, int]]) -> None:
+        """Told which posts are read next and how many comments from each, never an empty list.
+
+        A platform that can fetch them all at once does it here.
+        """
+        ...
+
     def fetch_comments(self, post: Post, budget: int) -> list[RawComment]:
         """Up to `budget` top-level comments, most relevant first."""
+        ...
+
+    def explain(self, error: CollectorError) -> IngestionError:
+        """What the organizer reads when the platform gives us nothing."""
         ...

@@ -85,3 +85,24 @@ def test_proof_is_the_most_liked_comments() -> None:
     proof = group.most_liked({"7-a1": 50, "3-a1": 9})
     assert proof[:2] == ["7-a1", "3-a1"]
     assert (len(group.proofs), len(proof)) == (12, 10)
+
+
+def platform_shares(people: dict[str, list[PersonReview]]) -> dict[str, tuple[float, dict]]:
+    reviews = [review for answers in people.values() for review in answers]
+    where = {review.person: name for name, answers in people.items() for review in answers}
+    groups = count_groups(reviews, FAN_TYPES, "audience", where)
+    return {g.group: (g.share, g.platforms) for g in groups}
+
+
+def test_platforms_count_the_same_whatever_their_size() -> None:
+    big = [person(f"y{n}", "a1") for n in range(1000)]
+    small = [person(f"t{n}", "b1") for n in range(100)]
+    found = platform_shares({"youtube": big, "tiktok": small})
+    assert found["a"] == (0.5, {"youtube": 1, "tiktok": 0})
+    assert found["b"] == (0.5, {"youtube": 0, "tiktok": 1})
+
+
+def test_a_platform_with_few_voters_counts_for_less() -> None:
+    big = [person(f"y{n}", "a1") for n in range(1000)]
+    few = [person(f"t{n}", "b1") for n in range(25)]
+    assert platform_shares({"youtube": big, "tiktok": few})["b"][0] == 0.2  # 25 against 100

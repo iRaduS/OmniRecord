@@ -6,8 +6,8 @@ import unicodedata
 from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 
-from analyzer.ingestion.scrapers.youtube.collectors.base import Post
-from analyzer.ingestion.scrapers.youtube.schema import MatchedBy
+from analyzer.ingestion.scrapers.collecting.collectors.base import Post
+from analyzer.ingestion.scrapers.collecting.schema import MatchedBy
 
 RECENT_WINDOW = timedelta(days=730)  # 24 months
 MIN_COMMENTS_PER_POST = 50

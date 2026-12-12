@@ -9,9 +9,9 @@ from datetime import UTC, datetime
 import httpx
 
 from analyzer.ingestion.errors import IngestionError
-from analyzer.ingestion.scrapers.settings import ScraperSettings
-from analyzer.ingestion.scrapers.youtube import cleaning, discovery
-from analyzer.ingestion.scrapers.youtube.collectors.base import (
+from analyzer.ingestion.scrapers.collecting import cleaning, discovery
+from analyzer.ingestion.scrapers.collecting.collectors.apify import ApifyClient
+from analyzer.ingestion.scrapers.collecting.collectors.base import (
     Account,
     Collector,
     CollectorError,
@@ -20,61 +20,96 @@ from analyzer.ingestion.scrapers.youtube.collectors.base import (
     QuotaExceeded,
     RawComment,
 )
-from analyzer.ingestion.scrapers.youtube.collectors.youtube import YouTubeCollector
-from analyzer.ingestion.scrapers.youtube.quota import QuotaTracker
-from analyzer.ingestion.scrapers.youtube.schema import (
+from analyzer.ingestion.scrapers.collecting.collectors.tiktok import TikTokCollector
+from analyzer.ingestion.scrapers.collecting.collectors.youtube import YouTubeCollector
+from analyzer.ingestion.scrapers.collecting.quota import QuotaTracker
+from analyzer.ingestion.scrapers.collecting.schema import (
     ChannelOut,
     Collected,
     DroppedCounts,
     Fan,
     MatchedBy,
+    Platform,
     PostOut,
     Stats,
 )
+from analyzer.ingestion.scrapers.settings import ScraperSettings
 
 log = logging.getLogger(__name__)
 
 LOW_DATA_COMMENTS = 200
-# With YouTube down, every post would cost a full round of retries and timeouts. Stop early instead.
+# With the platform down, every post would cost a full round of retries and timeouts.
 MAX_CONSECUTIVE_FAILURES = 3
+
+
+@dataclass(frozen=True)
+class Limits:
+    """How much to read on one platform."""
+
+    posts_to_scan: int
+    max_posts: int
+    max_comments: int
+    min_post_comments: int
+    # Posts on other accounts. 0 searches for a platform that only shows the artist's own.
+    searches: int = 0
+    posts_to_learn_songs: int = 0
+    max_concert_posts: int = 1
+    max_concert_comments: int = 0
 
 
 def collect(
     request_id: str,
     artist_name: str,
-    channel: str,
+    platform: Platform,
+    link: str,
     settings: ScraperSettings,
     *,
     transport: httpx.BaseTransport | None = None,
     now: datetime | None = None,
 ) -> Collected:
-    """Collect what one artist's fans write, cleaned and grouped by person.
+    """Collect what one artist's fans write on one platform, cleaned and grouped by person.
 
-    `channel` is a @handle, a channel URL or a UC... id. When a step fails, the rest is still
-    returned, with `warnings`. Raises IngestionError when there is nothing to return. `transport`
-    and `now` exist for tests.
+    `link` is the artist's page or handle there. When a step fails, the rest is still returned,
+    with `warnings`. Raises IngestionError when there is nothing to return. `transport` and `now`
+    exist for tests.
     """
     quota = QuotaTracker()
     with httpx.Client(timeout=settings.youtube_timeout_s, transport=transport) as client:
-        collector = YouTubeCollector(client, settings.youtube_api_key.get_secret_value(), quota)
-        run = _Run(collector, artist_name, settings, now or datetime.now(UTC))
-        run.execute(channel)
+        collector, limits = _open(platform, client, settings, quota)
+        salt = settings.anon_salt.get_secret_value()
+        run = _Run(collector, artist_name, limits, salt, now or datetime.now(UTC))
+        run.execute(link)
         return run.output(request_id, quota)
 
 
-def to_ingestion_error(error: CollectorError) -> IngestionError:
-    """What the organizer reads when YouTube gives us nothing."""
-    if isinstance(error, QuotaExceeded) and not error.retryable:
-        return IngestionError(
-            "quota_exceeded",
-            "YouTube's daily limit is used up. It resets at 10:00 Romania time.",
+def _open(
+    platform: Platform, client: httpx.Client, settings: ScraperSettings, quota: QuotaTracker
+) -> tuple[Collector, Limits]:
+    if platform == "youtube":
+        key = settings.youtube_api_key.get_secret_value()
+        return YouTubeCollector(client, key, quota), Limits(
+            posts_to_scan=settings.youtube_uploads_scan,
+            max_posts=settings.youtube_max_videos,
+            max_comments=settings.youtube_max_comments,
+            min_post_comments=settings.youtube_min_video_comments,
+            searches=settings.youtube_concert_searches,
+            posts_to_learn_songs=settings.youtube_song_scan,
+            max_concert_posts=settings.youtube_max_concert_videos,
+            max_concert_comments=settings.youtube_max_concert_comments,
         )
-    if error.retryable:
-        return IngestionError(
-            "youtube_unavailable", "YouTube isn't answering. Try again later.", retryable=True
-        )
-    return IngestionError(
-        "youtube_refused", f"YouTube refused the request ({error.reason}). Check YOUTUBE_API_KEY."
+    if settings.apify_token is None:
+        raise IngestionError("not_configured", "Missing or invalid settings: APIFY_TOKEN.")
+    apify = ApifyClient(
+        client,
+        settings.apify_token.get_secret_value(),
+        max_usd_per_run=settings.apify_max_usd_per_run,
+        time_limit_s=settings.apify_time_limit_s,
+    )
+    return TikTokCollector(apify, settings.tiktok_posts_scan), Limits(
+        posts_to_scan=settings.tiktok_posts_scan,
+        max_posts=settings.tiktok_max_posts,
+        max_comments=settings.tiktok_max_comments,
+        min_post_comments=settings.tiktok_min_post_comments,
     )
 
 
@@ -91,11 +126,17 @@ class _Run:
     """One run's progress. `output()` works at any point, so a failed step keeps what we have."""
 
     def __init__(
-        self, collector: Collector, artist_name: str, settings: ScraperSettings, now: datetime
+        self,
+        collector: Collector,
+        artist_name: str,
+        limits: Limits,
+        salt: str,
+        now: datetime,
     ) -> None:
         self._collector = collector
         self._artist_name = artist_name
-        self._settings = settings
+        self._limits = limits
+        self._salt = salt
         self._now = now
         self._started = time.monotonic()
 
@@ -109,36 +150,28 @@ class _Run:
         self._warnings: list[str] = []
         self._incomplete = False
 
-    def execute(self, channel: str) -> None:
+    def execute(self, link: str) -> None:
         try:
-            self._accounts = self._collector.resolve_accounts([channel])
+            self._accounts = self._collector.resolve_accounts([link])
             if not self._accounts:
-                raise IngestionError(
-                    "channel_not_found",
-                    "No YouTube channel was found for this link. "
-                    "Use the channel's own link, such as youtube.com/@artist.",
-                )
+                raise IngestionError("channel_not_found", self._collector.not_found)
             self._scan_posts()
         except CollectorError as error:
-            raise to_ingestion_error(error) from error
-        own = self._select(self._latest_posts, self._settings.youtube_max_videos)
-        self._fetch_comments(own, self._settings.youtube_max_comments)
+            raise self._collector.explain(error) from error
+        own = self._select(self._latest_posts, self._limits.max_posts)
+        self._fetch_comments(own, self._limits.max_comments)
         if self._harvest.last_error and not self._harvest.comments:
-            raise to_ingestion_error(self._harvest.last_error)
+            raise self._collector.explain(self._harvest.last_error)
 
         out_of_quota = isinstance(self._harvest.last_error, QuotaExceeded)
-        if self._settings.youtube_concert_searches and not out_of_quota:
-            concerts = self._select(
-                self._find_concerts(), self._settings.youtube_max_concert_videos
-            )
-            self._fetch_comments(concerts, self._settings.youtube_max_concert_comments)
+        if self._limits.searches and not out_of_quota:
+            concerts = self._select(self._find_concerts(), self._limits.max_concert_posts)
+            self._fetch_comments(concerts, self._limits.max_concert_comments)
         self._clean()
 
     def _scan_posts(self) -> None:
-        for_comments = self._settings.youtube_uploads_scan
-        for_songs = (
-            self._settings.youtube_song_scan if self._settings.youtube_concert_searches else 0
-        )
+        for_comments = self._limits.posts_to_scan
+        for_songs = self._limits.posts_to_learn_songs if self._limits.searches else 0
         for account in self._accounts:
             posts = self._collector.list_posts(account, max(for_comments, for_songs))
             self._own_posts += posts
@@ -149,7 +182,7 @@ class _Run:
         """Videos of the artist on other channels. A failed search doesn't stop the run."""
         country = next((account.country for account in self._accounts if account.country), None)
         found: dict[str, Post] = {}
-        searches = discovery.CONCERT_SEARCHES[: self._settings.youtube_concert_searches]
+        searches = discovery.CONCERT_SEARCHES[: self._limits.searches]
         for template, only_recent in searches:
             try:
                 posts = self._collector.search_posts(
@@ -178,7 +211,7 @@ class _Run:
         selected = discovery.select_posts(
             posts,
             max_posts=max_posts,
-            min_comments=self._settings.youtube_min_video_comments,
+            min_comments=self._limits.min_post_comments,
             now=self._now,
         )
         log.info("videos selected: %d", len(selected))
@@ -188,10 +221,17 @@ class _Run:
         budgets = discovery.allocate_budgets(
             [post.comment_count or 0 for post in posts], max_comments
         )
+        wanted = [(post, n) for post, n in zip(posts, budgets, strict=True) if n]
+        if not wanted:
+            return
+        try:
+            self._collector.prepare(wanted)
+        except CollectorError as exc:
+            self._harvest.last_error = exc
+            self._warn_incomplete(f"comments_failed: {exc.reason}")
+            return
         failures_in_a_row = 0
-        for post, budget in zip(posts, budgets, strict=True):
-            if budget == 0:
-                continue
+        for post, budget in wanted:
             error: CollectorError | None = None
             try:
                 comments = self._collector.fetch_comments(post, budget)
@@ -222,7 +262,7 @@ class _Run:
             self._harvest.comments,
             excluded_authors=self._own_channel_ids() | uploaders,
             artist_handles=self._handles(),
-            salt=self._settings.anon_salt.get_secret_value(),
+            salt=self._salt,
         )
         if self._comment_count() < LOW_DATA_COMMENTS:
             self._warnings.append("low_data")
@@ -251,6 +291,7 @@ class _Run:
             request_id=request_id,
             artist_name=self._artist_name,
             platform=self._collector.platform,
+            via=self._collector.via,
             status="partial" if self._incomplete else "done",
             generated_at=self._now.replace(microsecond=0),
             channels=[_to_channel_out(account) for account in self._accounts],

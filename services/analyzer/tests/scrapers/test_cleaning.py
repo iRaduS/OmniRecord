@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import pytest
 
-from analyzer.ingestion.scrapers.youtube.cleaning import (
+from analyzer.ingestion.scrapers.collecting.cleaning import (
     clean_comments,
     hash_author,
     is_spam,
@@ -12,8 +12,8 @@ from analyzer.ingestion.scrapers.youtube.cleaning import (
     mask_personal_data,
     normalize,
 )
-from analyzer.ingestion.scrapers.youtube.collectors.base import RawComment
-from analyzer.ingestion.scrapers.youtube.schema import DroppedCounts, Fan
+from analyzer.ingestion.scrapers.collecting.collectors.base import RawComment
+from analyzer.ingestion.scrapers.collecting.schema import DroppedCounts, Fan
 from tests.scrapers.conftest import NOW
 
 ARTIST_ID = "UCartist"

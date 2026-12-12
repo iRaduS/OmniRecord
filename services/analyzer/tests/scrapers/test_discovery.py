@@ -2,9 +2,9 @@ from datetime import timedelta
 
 import pytest
 
-from analyzer.ingestion.scrapers.youtube.collectors.base import Post
-from analyzer.ingestion.scrapers.youtube.collectors.youtube import parse_channel_ref
-from analyzer.ingestion.scrapers.youtube.discovery import (
+from analyzer.ingestion.scrapers.collecting.collectors.base import Post
+from analyzer.ingestion.scrapers.collecting.collectors.youtube import parse_channel_ref
+from analyzer.ingestion.scrapers.collecting.discovery import (
     allocate_budgets,
     match_artist,
     select_posts,

@@ -40,6 +40,7 @@ def profile(
     """
     fan_types = load_fan_types()
     people = pick_people(evidence, settings.review_people)
+    platform_of = {fan.key: fan.platform for fan in people}
     if reviews is None or not is_same_review(reviews, evidence, backend, fan_types):
         reviews = new_reviews(evidence, backend, fan_types)
 
@@ -58,7 +59,7 @@ def profile(
     wanted = {fan.key for fan in people}
     answers = sorted((r for r in reviews.people if r.person in wanted), key=lambda r: r.person)
     comments = [comment for fan in people for comment in fan.comments]
-    audience = count_groups(answers, fan_types, "audience")
+    audience = count_groups(answers, fan_types, "audience", platform_of)
     critics = count_groups(answers, fan_types, "warning")
     texts = {comment.id: comment.text for comment in comments}
     describe_audience(reviews, audience, critics, texts, backend, fan_types, language)
@@ -104,6 +105,7 @@ def _to_audience_group(
     return AudienceGroup(
         group=group.group,
         share=group.share,
+        platforms=group.platforms,
         known=Known(
             who=written.who if written else fan_types.groups[group.group].definition,
             people=len(group.proofs),
@@ -116,13 +118,20 @@ def _to_audience_group(
 
 
 def pick_people(evidence: Evidence, limit: int) -> list[Fan]:
-    """`limit` random people. 0 picks everyone.
+    """`limit` random people from each platform. 0 picks everyone.
 
     Each person has a fixed random place in the line, so a later run reads mostly the same people,
     even though YouTube never returns exactly the same comments twice.
     """
     line = sorted(evidence.fans, key=lambda fan: hashlib.sha256(fan.key.encode()).digest())
-    return line[:limit] if limit else line
+    if not limit:
+        return line
+    platforms = dict.fromkeys(fan.platform for fan in evidence.fans)
+    return [
+        fan
+        for platform in platforms
+        for fan in [fan for fan in line if fan.platform == platform][:limit]
+    ]
 
 
 def new_reviews(evidence: Evidence, backend: Backend, fan_types: FanTypes) -> Reviews:

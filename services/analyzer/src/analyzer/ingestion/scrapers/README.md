@@ -1,10 +1,10 @@
 # Persona scrapers
 
-Reads what an artist's fans write on YouTube and turns it into persona cards: who is in the audience, how big each group is, and what that group would want from a concert video.
+Reads what an artist's fans write on YouTube, and on TikTok for the demo, and turns it into persona cards: who is in the audience, how big each group is, and what that group would want from a concert video.
 
 ```
-artist + YouTube link
-  → youtube/    collect the comments and group them by person
+artist + links
+  → collecting/ collect the comments of each platform and group them by person
   → audience/   an AI says what kind of fan each person is; code counts; the AI describes the groups
   → convert.py  persona cards and fan-base facts
 ```
@@ -39,19 +39,23 @@ In the root `.env`. The rest, with their defaults, are in `settings.py`.
 | `ANON_SALT` | turns commenter ids into hashes; any long random text, but keep it the same |
 | `REVIEW_BACKEND` | `codex`: the local Codex CLI with its own sign-in, only when the analyzer runs on the host. `anthropic`: needs `ANTHROPIC_API_KEY`, also works in containers |
 | `REVIEW_MODEL` | empty for the backend's default |
-| `REVIEW_PEOPLE` | how many people the AI reads, picked at random; 0 reads everyone |
+| `REVIEW_PEOPLE` | how many people the AI reads from each platform, picked at random; 0 reads everyone |
+| `TIKTOK_SOURCE` | `apify` also reads the artist's TikTok with a scraping service, for the demo only ([ADR-0010](../../../../../../docs/decisions/0010-tiktok-through-a-scraper-for-the-demo.md)); `off` by default |
+| `APIFY_TOKEN` | needed for `TIKTOK_SOURCE=apify`; one press costs about $0.41 |
 
 ## How it works
 
-**Collecting** (`youtube/`)
+**Collecting** (`collecting/`), for YouTube:
 1. Find the channel and list its latest videos.
 2. Pick the ones people talk about most: half from the last 24 months, the rest from any time.
 3. Search for concert videos on other channels. One counts only with a fact that proves it is this artist: it tags them, names one of their songs, or comes from an uploader who has another proven video.
 4. Read the comments. Drop the artist's own, empty ones, repeats by the same person, and those with links or phone numbers. Mask emails, links and @mentions. Replace the author's id with a salted hash.
 
+On TikTok, one run lists the artist's latest videos and a second one reads the comments of the 10 most discussed. There is no search for concert videos. If TikTok fails, the job tries once more and then goes on without it.
+
 **Reading** (`audience/`)
 1. The AI gives each person up to 3 of the 30 fan types in `fan_types.yaml`, each with the comment that shows it, or says why none fits. Types are plain definitions, without example comments.
-2. Code counts. Each person is one vote, split between their types. The types belong to groups, and five of those are the audience.
+2. Code counts. Each person is one vote, split between their types. The types belong to groups, and five of those are the audience. Platforms count the same, however many comments each has.
 3. The AI describes each group: who they are, how they sound, what hooks them, what makes them leave or share.
 
 What is **known** comes from comments: weight, tagline, evidence. The hooks and triggers are the AI's **estimate**, and the cards say so.
@@ -73,7 +77,8 @@ Raise `IngestionError(code, message, retryable=...)`: the organizer reads the me
 |---|---|
 | `youtube_link_required`, `channel_not_found`, `no_comments`, `no_audience` | no |
 | `quota_exceeded`, `youtube_refused`, `not_configured`, `ai_not_available` | no |
-| `youtube_unavailable`, `ai_incomplete` | yes |
+| `tiktok_refused`, `scraper_credit_used` | no; only shown when no other platform could be read |
+| `youtube_unavailable`, `tiktok_unavailable`, `ai_incomplete` | yes |
 
 RabbitMQ takes a job back after 30 minutes, so the review stops asking after 15 (`REVIEW_TIME_LIMIT_S`).
 
@@ -83,11 +88,11 @@ RabbitMQ takes a job back after 30 minutes, so the review stops asking after 15 
 - **What the AI is told:** `audience/review.md` and `audience/describe.md`.
 - **Check the AI against your own judgement:** `uv run python -m analyzer.ingestion.scrapers.audience <collected.json> --people 100 --check check.csv` writes a sheet with an empty column for your answers.
 - **Another AI:** a class with `ask(instructions, data, schema)` in `audience/backends/`.
-- **Another platform:** a `Collector` (`youtube/collectors/base.py`). Choosing posts and cleaning comments don't depend on YouTube.
+- **Another platform:** a `Collector` (`collecting/collectors/base.py`) and its limits in `collecting/collect.py`. Choosing posts and cleaning comments don't depend on the platform.
 
 ## Tests
 
-`tests/scrapers/`, with a fake YouTube, a fake AI and invented comments. Nothing goes over the network.
+`tests/scrapers/`, with a fake YouTube, a fake Apify, a fake AI and invented comments. Nothing goes over the network.
 
 ```bash
 uv run ruff check . && uv run ruff format --check . && uv run pytest

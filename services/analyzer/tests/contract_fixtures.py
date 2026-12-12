@@ -17,8 +17,8 @@ from analyzer.ingestion.models import IngestionFailed, IngestionReady, Ingestion
 from analyzer.ingestion.raw import RawStore
 from analyzer.ingestion.scrapers.audience.fan_types import load_fan_types
 from analyzer.ingestion.scrapers.audience.schema import Profile
+from analyzer.ingestion.scrapers.collecting.schema import Collected
 from analyzer.ingestion.scrapers.convert import to_persona_set
-from analyzer.ingestion.scrapers.youtube.schema import Collected
 from analyzer.ingestion.stub import build_personas
 from analyzer.media.models import (
     MediaOutputs,
@@ -138,6 +138,7 @@ def scrapers_ready() -> WireModel:
         return {
             "group": key,
             "share": share,
+            "platforms": {"youtube": round(share - 0.1, 3), "tiktok": round(share + 0.1, 3)},
             "known": {
                 "who": "They come for the live shows.",
                 "people": people,
@@ -175,7 +176,8 @@ def scrapers_ready() -> WireModel:
             "made_by": {"backend": "fake", "model": "fake", "fan_types_version": 1, "usage": {}},
         }
     )
-    persona_set = to_persona_set(profile, collected, load_fan_types())
+    tiktok = collected.model_copy(update={"platform": "tiktok", "via": "scraper", "posts": []})
+    persona_set = to_persona_set(profile, [collected, tiktok], load_fan_types())
     return IngestionReady(
         request_id=REQUEST,
         source="scrapers",
