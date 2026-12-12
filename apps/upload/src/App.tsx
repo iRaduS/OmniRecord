@@ -138,16 +138,39 @@ function Shell({
   );
 }
 
-function Primary({ children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+/** A spinner for buttons and rows; the label next to it says what is happening. */
+function Spinner() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-5 animate-spin motion-reduce:animate-none"
+      aria-hidden
+      fill="none"
+    >
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity={0.3} strokeWidth={3} />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth={3} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function Primary({
+  children,
+  busy = false,
+  ...p
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { busy?: boolean }) {
   return (
     <button
       type="button"
       {...p}
+      disabled={p.disabled || busy}
+      aria-busy={busy || undefined}
       className={cx(
-        'inline-flex h-[58px] w-full items-center justify-center rounded-full bg-primary px-[30px] text-[17px] font-semibold text-primary-foreground transition-[background-color,transform] duration-(--duration-fast) hover:bg-primary-hover active:scale-[.98] disabled:opacity-40',
+        'inline-flex h-[58px] w-full items-center justify-center gap-2.5 rounded-full bg-primary px-[30px] text-[17px] font-semibold text-primary-foreground transition-[background-color,transform] duration-(--duration-fast) hover:bg-primary-hover active:scale-[.98] disabled:opacity-40',
+        busy && 'cursor-progress disabled:opacity-80',
         p.className,
       )}
     >
+      {busy ? <Spinner /> : null}
       {children}
     </button>
   );
@@ -271,6 +294,12 @@ function DiscRing({ clip }: { clip: Clip }) {
           className="pointer-events-none absolute inset-0 animate-pulse-ring rounded-full border-2 border-primary"
         />
       ) : null}
+      {(clip.phase === 'picked' && clip.durationS === null) || clip.phase === 'queued' ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 animate-spin rounded-full border-[3px] border-transparent border-t-primary motion-reduce:animate-none"
+        />
+      ) : null}
       {clip.phase === 'ready' ? (
         <span className="absolute -bottom-1 -right-1 grid size-[26px] animate-pop-in place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_0_0_3px_var(--card)]">
           <svg
@@ -314,7 +343,9 @@ function DiscRing({ clip }: { clip: Clip }) {
 function statusLine(c: Clip): { text: string; tone: 'muted' | 'ok' | 'bad' } {
   switch (c.phase) {
     case 'picked':
-      return { text: 'Ready to send', tone: 'muted' };
+      return c.durationS === null
+        ? { text: 'Checking the length…', tone: 'muted' }
+        : { text: 'Ready to send', tone: 'muted' };
     case 'queued':
       return { text: 'Waiting to send', tone: 'muted' };
     case 'uploading':
@@ -964,8 +995,12 @@ export function App() {
                 {sendErr}
               </p>
             ) : null}
-            <Primary disabled={!ok.length || checking} onClick={() => void send()}>
-              {ok.length ? `Send ${ok.length} ${ok.length === 1 ? 'clip' : 'clips'}` : 'Send clips'}
+            <Primary busy={checking} disabled={!ok.length} onClick={() => void send()}>
+              {checking
+                ? `Checking your ${ok.length === 1 ? 'clip' : 'clips'}…`
+                : ok.length
+                  ? `Send ${ok.length} ${ok.length === 1 ? 'clip' : 'clips'}`
+                  : 'Send clips'}
             </Primary>
           </>
         }
