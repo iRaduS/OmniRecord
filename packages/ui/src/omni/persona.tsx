@@ -23,7 +23,15 @@ export interface PersonaCardData {
   voiceSamples: string[];
   evidence?: string[];
   attentionSpanSeconds?: number;
+  /** The segment's share on each platform, 0–1, when several were read. */
+  platformShares?: Record<string, number>;
 }
+
+const PLATFORM_LABEL: Record<string, string> = {
+  youtube: 'YouTube',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+};
 
 function List({ title, items }: { title: string; items: string[] }) {
   if (!items.length) return null;
@@ -74,6 +82,14 @@ export function PersonaCard({
         <div className="flex min-w-0 flex-1 flex-col">
           <h3 className="font-display text-display-xs font-bold font-wider">{p.name}</h3>
           <p className="text-sm text-muted-foreground tabular">{pct(p.weight)} of fans</p>
+          {p.platformShares ? (
+            <p className="text-xs text-muted-foreground tabular">
+              {Object.entries(p.platformShares)
+                .sort(([, a], [, b]) => b - a)
+                .map(([platform, share]) => `${PLATFORM_LABEL[platform] ?? platform} ${pct(share)}`)
+                .join(', ')}
+            </p>
+          ) : null}
         </div>
         {!p.enabled && <Chip tone="neutral">Disabled</Chip>}
       </div>

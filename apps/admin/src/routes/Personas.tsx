@@ -172,6 +172,13 @@ function Facts({ facts }: { facts: NonNullable<PersonasResponse['facts']> }) {
           year: 'numeric',
         })}{' '}
         from public profiles.
+        {facts.scrapedPlatforms?.length ? (
+          <>
+            {' '}
+            For this demo, {facts.scrapedPlatforms.map((p) => PLATFORM[p] ?? p).join(' and ')} was
+            read with a scraping service. In the product, the artist connects their own account.
+          </>
+        ) : null}
       </p>
     </section>
   );

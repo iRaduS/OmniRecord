@@ -4,8 +4,8 @@ import httpx
 import pytest
 
 from analyzer.ingestion.errors import IngestionError
+from analyzer.ingestion.scrapers.collecting import Collected, collect
 from analyzer.ingestion.scrapers.settings import ScraperSettings
-from analyzer.ingestion.scrapers.youtube import Collected, collect
 from tests.scrapers.conftest import API_KEY, NOW, FakeYouTube, fixture
 
 
@@ -17,7 +17,7 @@ def settings(scraper_settings: ScraperSettings) -> ScraperSettings:
 def run(
     settings: ScraperSettings, youtube: FakeYouTube, channel: str = "@antoniaofficial"
 ) -> Collected:
-    return collect("abc123", "Antonia", channel, settings, transport=youtube, now=NOW)
+    return collect("abc123", "Antonia", "youtube", channel, settings, transport=youtube, now=NOW)
 
 
 def failure(settings: ScraperSettings, youtube: FakeYouTube, channel: str = "@antoniaofficial"):

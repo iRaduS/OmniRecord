@@ -11,6 +11,8 @@ export const PersonaCardSchema = z.object({
   ageRange: z.string().optional(),
   locales: z.array(z.string()).optional(),
   platforms: z.array(z.string()).optional(),
+  /** This segment's share of the audience on each platform, when several were read. */
+  platformShares: z.record(z.string(), z.number().min(0).max(1)).optional(),
   traits: z
     .object({
       openness: traitScore,
@@ -76,6 +78,8 @@ export const FanbaseFactsSchema = z.object({
     )
     .optional(),
   audience: AudienceFactsSchema.optional(),
+  /** Read with a scraping service, not the platform's API: for the demo only (ADR-0010). */
+  scrapedPlatforms: z.array(z.string()).optional(),
   /** A short summary of who the audience is, shown above the facts. */
   notes: z.string().optional(),
 });

@@ -5,8 +5,8 @@ import hmac
 import re
 from collections.abc import Callable, Collection, Hashable, Iterable
 
-from analyzer.ingestion.scrapers.youtube.collectors.base import RawComment
-from analyzer.ingestion.scrapers.youtube.schema import Comment, DroppedCounts, Fan
+from analyzer.ingestion.scrapers.collecting.collectors.base import RawComment
+from analyzer.ingestion.scrapers.collecting.schema import Comment, DroppedCounts, Fan
 
 LINK_LIKES_EXCEPTION = 50
 

@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+Platform = Literal["youtube", "tiktok"]
 PostSource = Literal["artist_channel", "concert"]
 MatchedBy = Literal["tag", "song", "uploader"]
 
@@ -81,6 +82,9 @@ class Collected(BaseModel):
     request_id: str
     artist_name: str
     platform: str
+    via: Literal["api", "scraper"] = Field(
+        default="api", description='"scraper": read with a scraping service, for the demo only'
+    )
     status: Literal["done", "partial"] = Field(
         description='"partial": a step failed, see `warnings`'
     )

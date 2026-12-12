@@ -90,6 +90,8 @@ class PersonaCard(WireModel):
     age_range: str | None = None
     locales: list[str] | None = None
     platforms: list[str] | None = None
+    # This segment's share of the audience on each platform, when several were read.
+    platform_shares: dict[str, Share] | None = None
     traits: Traits | None = None
     values: list[str] | None = None
     humor: str | None = None
@@ -149,6 +151,8 @@ class FanbaseFacts(WireModel):
     age_buckets: list[AgeBucket] | None = None
     top_content: list[ContentStat] | None = None
     audience: AudienceFacts | None = None
+    # Read with a scraping service instead of the platform's API: for the demo only (ADR-0010).
+    scraped_platforms: list[str] | None = None
     notes: str | None = None
 
 

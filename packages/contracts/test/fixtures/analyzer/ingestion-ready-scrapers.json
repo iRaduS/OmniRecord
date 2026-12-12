@@ -9,7 +9,8 @@
       "artist": "Paper Lanterns",
       "collectedAt": "2026-12-12T15:04:05Z",
       "followers": {
-        "youtube": 120000
+        "youtube": 120000,
+        "tiktok": 120000
       },
       "topContent": [
         {
@@ -23,13 +24,16 @@
         }
       ],
       "audience": {
-        "peopleFound": 8,
+        "peopleFound": 16,
         "peopleRead": 8,
         "fans": 5,
         "justLikeTheSong": 1,
         "critics": 1,
         "unclear": 1
       },
+      "scrapedPlatforms": [
+        "tiktok"
+      ],
       "notes": "Mostly loyal fans who love the live shows."
     },
     "personas": [
@@ -39,8 +43,13 @@
         "tagline": "They come for the live shows.",
         "weight": 0.6,
         "platforms": [
+          "tiktok",
           "youtube"
         ],
+        "platformShares": {
+          "youtube": 0.5,
+          "tiktok": 0.7
+        },
         "hooksThatWork": [
           "the crowd singing"
         ],
@@ -64,8 +73,13 @@
         "tagline": "They come for the live shows.",
         "weight": 0.4,
         "platforms": [
+          "tiktok",
           "youtube"
         ],
+        "platformShares": {
+          "youtube": 0.3,
+          "tiktok": 0.5
+        },
         "hooksThatWork": [
           "the crowd singing"
         ],

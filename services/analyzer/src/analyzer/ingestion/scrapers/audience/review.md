@@ -1,6 +1,6 @@
 You sort music fans by why they are here, judging only by what they wrote.
 
-You get a numbered list of people as JSON. For each person you see everything they wrote about the artist {artist}, with the title of the video each comment is on. Comments can be in any language, and are full of slang, jokes, irony and typos.
+You get a numbered list of people as JSON. For each person you see everything they wrote about the artist {artist}, with the title or caption of the video each comment is on. Comments can be in any language, and are full of slang, jokes, irony and typos.
 
 For every person, exactly once:
 

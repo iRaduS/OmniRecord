@@ -176,6 +176,7 @@ Every service validates its env with zod and refuses to start on a missing value
 | `INGESTION_IMPL` | analyzer (`ingestion`) | `stub` or `scrapers` |
 | `YOUTUBE_API_KEY`, `ANON_SALT` | analyzer, for `scrapers` | the YouTube Data API key; a random string |
 | `REVIEW_BACKEND`, `REVIEW_MODEL`, `REVIEW_PEOPLE` | analyzer, for `scrapers` | `codex` (host only) or `anthropic`; empty for the default model; `300` |
+| `TIKTOK_SOURCE`, `APIFY_TOKEN` | analyzer, for `scrapers` | `off` or `apify`, for the demo only ([ADR-0010](decisions/0010-tiktok-through-a-scraper-for-the-demo.md)) |
 | `MIN_READY_CLIPS` | api | `20` |
 | `LLM_BACKENDS`, `LLM_ROLE_VISION`, `LLM_ROLE_EDITOR`, `LLM_ROLE_PERSONA`, `LLM_BRIDGE_KEY`, `ANTHROPIC_API_KEY` | swarm-worker; the key also for `REVIEW_BACKEND=anthropic` | see [contracts/llm-providers.md](contracts/llm-providers.md) |
 | `VITE_API_URL`, `VITE_ADMIN_URL` | apps | build-time |

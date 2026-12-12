@@ -3,13 +3,15 @@
 import logging
 import re
 import time
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
 import httpx
 
-from analyzer.ingestion.scrapers.youtube.collectors.base import (
+from analyzer.ingestion.errors import IngestionError
+from analyzer.ingestion.scrapers.collecting.collectors.base import (
     Account,
     CollectorError,
     CommentsDisabled,
@@ -17,7 +19,7 @@ from analyzer.ingestion.scrapers.youtube.collectors.base import (
     QuotaExceeded,
     RawComment,
 )
-from analyzer.ingestion.scrapers.youtube.quota import QuotaTracker
+from analyzer.ingestion.scrapers.collecting.quota import QuotaTracker
 
 log = logging.getLogger(__name__)
 
@@ -55,6 +57,11 @@ def parse_channel_ref(raw: str) -> tuple[str, str] | None:
 
 class YouTubeCollector:
     platform = "youtube"
+    via = "api"
+    not_found = (
+        "No YouTube channel was found for this link. "
+        "Use the channel's own link, such as youtube.com/@artist."
+    )
 
     def __init__(self, client: httpx.Client, api_key: str, quota: QuotaTracker) -> None:
         self._client = client
@@ -99,6 +106,9 @@ class YouTubeCollector:
             posts.extend(_to_post(by_id[video_id]) for video_id in batch if video_id in by_id)
         return posts
 
+    def prepare(self, wanted: Sequence[tuple[Post, int]]) -> None:
+        """Nothing to do: YouTube answers per video, and quickly."""
+
     def fetch_comments(self, post: Post, budget: int) -> list[RawComment]:
         comments: list[RawComment] = []
         page_token: str | None = None
@@ -123,6 +133,21 @@ class YouTubeCollector:
                 break
             page_token = next_token
         return comments[:budget]
+
+    def explain(self, error: CollectorError) -> IngestionError:
+        if isinstance(error, QuotaExceeded) and not error.retryable:
+            return IngestionError(
+                "quota_exceeded",
+                "YouTube's daily limit is used up. It resets at 10:00 Romania time.",
+            )
+        if error.retryable:
+            return IngestionError(
+                "youtube_unavailable", "YouTube isn't answering. Try again later.", retryable=True
+            )
+        return IngestionError(
+            "youtube_refused",
+            f"YouTube refused the request ({error.reason}). Check YOUTUBE_API_KEY.",
+        )
 
     def _upload_ids(self, account: Account, limit: int) -> list[str]:
         if not account.feed_id:

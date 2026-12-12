@@ -20,6 +20,7 @@ class Comment(BaseModel):
 
 
 class Fan(BaseModel):
+    platform: str = "youtube"
     author_hash: str | None
     comments: list[Comment] = Field(min_length=1)
 
@@ -133,6 +134,9 @@ class AudienceGroup(BaseModel):
     group: str
     share: float = Field(
         description="Share of the audience. Each person is one vote, split between types"
+    )
+    platforms: dict[str, float] = Field(
+        default_factory=dict, description="The group's share on each platform"
     )
     known: Known
     assumed: Assumed | None = Field(

@@ -11,9 +11,9 @@ from analyzer.ingestion import IngestionError, IngestionRequest, RawStore, inges
 from analyzer.ingestion.models import IngestionFailed, IngestionReady
 from analyzer.ingestion.scrapers import pipeline
 from analyzer.ingestion.scrapers.audience.backends import BackendError
-from analyzer.ingestion.scrapers.youtube import collect
+from analyzer.ingestion.scrapers.collecting import collect
 from analyzer.storage import LocalStorage
-from tests.scrapers.conftest import NOW, FakeYouTube, make_settings
+from tests.scrapers.conftest import NOW, FakeApify, FakeInternet, FakeYouTube, make_settings
 from tests.scrapers.test_review import FakeBackend, entry
 
 REQUEST_ID = UUID("a6c2b1de-1f0e-4c3b-9a2d-5e6f7a8b9c0d")
@@ -45,23 +45,37 @@ class Mixed(FakeBackend):
 class App:
     """The host with a fake outside world. `run()` is one attempt of the same job."""
 
-    def __init__(self, monkeypatch: pytest.MonkeyPatch, youtube: FakeYouTube, storage) -> None:
-        self.youtube, self.storage = youtube, storage
+    def __init__(
+        self, monkeypatch: pytest.MonkeyPatch, youtube: FakeYouTube, apify: FakeApify, storage
+    ) -> None:
+        self.youtube, self.apify, self.storage = youtube, apify, storage
         self.backend: FakeBackend = Mixed()
-        settings = make_settings()
-        monkeypatch.setattr(pipeline, "load_settings", lambda: settings)
+        self.settings = make_settings()
+        internet = FakeInternet(youtube, apify)
+        monkeypatch.setattr(pipeline, "load_settings", lambda: self.settings)
         monkeypatch.setattr(pipeline, "create_backend", lambda settings: self.backend)
         monkeypatch.setattr(
-            pipeline, "collect", lambda *args: collect(*args, transport=youtube, now=NOW)
+            pipeline, "collect", lambda *args: collect(*args, transport=internet, now=NOW)
         )
+
+    def turn_on_tiktok(self) -> None:
+        self.settings = make_settings(tiktok_source="apify", apify_token="apify-token")
 
     def run(self, request: IngestionRequest | None = None) -> IngestionReady | IngestionFailed:
         return ingest(request or make_request(), RawStore(self.storage, REQUEST_ID), "scrapers")
 
 
+BOTH = {"youtube": "@antoniaofficial", "tiktok": "@antonia"}
+
+
 @pytest.fixture
-def app(monkeypatch: pytest.MonkeyPatch, youtube: FakeYouTube, storage: LocalStorage) -> App:
-    return App(monkeypatch, youtube, storage)
+def app(
+    monkeypatch: pytest.MonkeyPatch,
+    youtube: FakeYouTube,
+    apify: FakeApify,
+    storage: LocalStorage,
+) -> App:
+    return App(monkeypatch, youtube, apify, storage)
 
 
 def test_the_button_gives_persona_cards(app: App) -> None:
@@ -178,3 +192,74 @@ def test_nobody_says_why_they_are_here(app: App) -> None:
     result = app.run()
     assert isinstance(result, IngestionFailed)
     assert result.code == "no_audience"
+
+
+# --- YouTube and TikTok together
+
+
+def test_tiktok_is_off_until_somebody_turns_it_on(app: App) -> None:
+    result = app.run(make_request(**BOTH))
+    assert isinstance(result, IngestionReady)
+    assert app.apify.tasks == []
+    assert result.fanbase.scraped_platforms is None
+    assert {tuple(p.platforms or []) for p in result.personas} == {("youtube",)}
+    assert all(p.platform_shares is None for p in result.personas)
+
+
+def test_both_platforms_make_one_set_of_personas(app: App) -> None:
+    app.turn_on_tiktok()
+    result = app.run(make_request(**BOTH))
+    assert isinstance(result, IngestionReady)
+    assert sum(p.weight for p in result.personas) == pytest.approx(1, abs=0.001)
+    for platform in ("youtube", "tiktok"):
+        shares = [(p.platform_shares or {}).get(platform, 0) for p in result.personas]
+        assert sum(shares) == pytest.approx(1, abs=0.01)
+    facts = result.fanbase
+    assert facts.followers == {"youtube": 500000, "tiktok": 300000}
+    assert facts.scraped_platforms == ["tiktok"]
+    found = {
+        name: len(json.loads(app.storage.get_bytes(key))["fans"])
+        for key in result.raw_keys
+        if key.endswith("collected.json")
+        for name in [key.split("/")[-2]]
+    }
+    assert facts.audience and facts.audience.people_found == sum(found.values())
+    assert set(found) == {"youtube", "tiktok"}
+
+
+def test_only_tiktok_works_too(app: App) -> None:
+    app.turn_on_tiktok()
+    result = app.run(make_request(tiktok="@antonia"))
+    assert isinstance(result, IngestionReady)
+    assert app.youtube.requests == []
+    assert result.personas[0].platforms == ["tiktok"]
+
+
+def test_a_wrong_tiktok_link_does_not_stop_youtube(app: App) -> None:
+    app.turn_on_tiktok()
+    result = app.run(make_request(youtube="@antoniaofficial", tiktok="@nobody"))
+    assert isinstance(result, IngestionReady)
+    assert result.personas[0].platforms == ["youtube"]
+
+
+def test_a_platform_that_is_down_gets_one_more_try(app: App) -> None:
+    app.turn_on_tiktok()
+    app.apify.status = "FAILED"
+    with pytest.raises(IngestionError) as caught:
+        app.run(make_request(**BOTH))
+    assert caught.value.code == "tiktok_unavailable"
+    youtube_calls = len(app.youtube.requests)
+
+    result = app.run(make_request(**BOTH))  # still down: go on without it
+    assert isinstance(result, IngestionReady)
+    assert result.personas[0].platforms == ["youtube"]
+    assert len(app.youtube.requests) == youtube_calls  # already saved
+
+
+def test_when_everything_is_down_the_job_is_retried(app: App) -> None:
+    app.turn_on_tiktok()
+    app.apify.status = "FAILED"
+    for _ in range(3):
+        with pytest.raises(IngestionError) as caught:
+            app.run(make_request(tiktok="@antonia"))
+        assert caught.value.retryable

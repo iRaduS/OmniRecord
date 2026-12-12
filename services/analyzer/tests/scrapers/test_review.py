@@ -242,6 +242,15 @@ def test_a_later_run_reads_mostly_the_same_people() -> None:
     assert len(first & second) >= 85
 
 
+def test_the_limit_is_per_platform() -> None:
+    evidence = make_evidence(30)
+    for fan in evidence.fans[:5]:
+        fan.platform = "tiktok"
+    picked = [fan.platform for fan in pick_people(evidence, 10)]
+    assert (picked.count("youtube"), picked.count("tiktok")) == (10, 5)
+    assert len(pick_people(evidence, 0)) == 30
+
+
 # --- describing the groups
 
 
