@@ -6,6 +6,8 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 
 - **Merged into `main`:** the API's organizer and fan flows (M1 + M2), the analyzer's `media.probe` plus the in-repo ingestion host with a stub, and the swarm core (FEO maths, LLM layer, persona agents, editor pass).
 - **Running on real data:** sign in → create an event with the artist's links → upload the song → Build personas → upload link and QR → a fan uploads from the phone page → the clip is probed and shows in the dashboard. The [end-to-end run](#end-to-end-run-2026-12-12) walked through all of it in Chrome.
+- **Teams:** organisations, roles and invites by email work (an admin copies the invite link; no email is sent yet). Teammates set up from the README's "For teammates" section.
+- **Challenge:** the team entered hackstage's **Content & Production** challenge; the presentation site says so.
 - **Not wired yet:** Generate, renders and results (M3, and the database side of M4). The Renders and Results screens still run only on demo data (the admin's top-bar switch).
 - **Next:** M3 with the OmniMix mock, then connecting the swarm consumers to the database. See [Next up](#next-up).
 

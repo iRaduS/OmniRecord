@@ -25,7 +25,7 @@ After every concert, artists post "send us your videos!" on Instagram. The clips
 | API, auth, orchestration, storage, queues | this repo | `services/api` |
 | Swarm: media analysis, persona agents, FEO scoring | this repo | `services/analyzer`, `services/swarm-worker` |
 | OmniMix-1 (video model, GPU cluster) | colleague, separate repo | HTTP + webhooks: [docs/contracts/omnimix.md](docs/contracts/omnimix.md) |
-| Data ingestion and persona cards | colleague, separate repo | HTTP + webhooks: [docs/contracts/ingestion.md](docs/contracts/ingestion.md) |
+| Data ingestion: scrapers and persona cards | colleague, in this repo | `services/analyzer/src/analyzer/ingestion/scrapers/` (the `ingestion.request` job): [docs/contracts/ingestion.md](docs/contracts/ingestion.md) |
 
 ## Stack
 
@@ -38,7 +38,7 @@ After every concert, artists post "send us your videos!" on Instagram. The clips
 - **LLMs:** behind one provider-agnostic interface. Codex or Claude CLIs through `llm-bridge`, Ollama, or any API. See [docs/contracts/llm-providers.md](docs/contracts/llm-providers.md)
 - **Runtime:** docker compose. Each developer has a local stack, and the Mac mini runs the shared environment for colleagues and the demo. Composable enough to move to a server later
 
-## Repo layout (planned)
+## Repo layout
 
 ```
 apps/
@@ -48,9 +48,9 @@ apps/
 services/
   api/            NestJS REST API: auth, org endpoints, public upload endpoints, webhooks, orchestrator
   swarm-worker/   NestJS worker: perception, editor and persona agents, FEO scoring
-  analyzer/       Python worker: media probing, proxies, candidate signal analysis
-  llm-bridge/     OpenAI-compatible HTTP shim over CLI agents (codex exec, claude -p); runs on the Mac mini
-  mocks/          omnimix-mock and ingestion-mock: same HTTP contracts as the real services
+  analyzer/       Python worker: media probing and proxies, the ingestion scrapers, candidate analysis (next)
+  llm-bridge/     (not built yet) OpenAI-compatible HTTP shim over CLI agents (codex exec, claude -p) on the Mac mini
+  mocks/          omnimix-mock (stub until M3) and ingestion-mock (old HTTP path, unused)
 packages/
   contracts/      zod schemas + types shared by every TS service, exported as JSON Schema for Python
   db/             Prisma schema, migrations and client
@@ -77,35 +77,55 @@ Read in this order:
 
 ## Status
 
-The monorepo skeleton (M0) is in place:
-- Every workspace builds, typechecks and lints.
-- Tests pass (28 TypeScript, 5 Python).
-- Postgres and RabbitMQ run in docker compose. The first migration is applied.
-- The API's `/v1/health/ready` checks the database, queue and storage.
-- Test jobs travel through RabbitMQ to the analyzer and the swarm worker.
+M0, M1 and M2 are done and run end to end on real data (see the [end-to-end run](docs/ROADMAP.md#end-to-end-run-2026-12-12)):
+- An organizer signs in, creates an event with the artist's links, uploads the song, builds the personas and shares the upload link and QR code.
+- A fan uploads clips from the phone page. The analyzer checks them and makes thumbnails and previews, and they show in the dashboard.
+- Teams invite each other by email from the Members page (no email is sent yet: the admin copies the invite link).
+- The swarm core (FEO maths, LLM layer, persona agents) is built and tested on a fake model, but not yet wired to the database.
 
-Feature work starts with M1 ([docs/ROADMAP.md](docs/ROADMAP.md)). The identity and UI are being designed in a separate session ([docs/setup/design-session.md](docs/setup/design-session.md)).
+Next is M3, rendering through the OmniMix contract, so Generate, Renders and Results run on real data ([docs/ROADMAP.md](docs/ROADMAP.md#next-up)). Until then, those screens run on demo data (the switch in the dashboard's top bar). The presentation site is live at <https://omnirecord.pages.dev>.
 
 `docs/` is the source of truth for what we are building. When a decision changes, update the doc and the ADR in the same PR.
 
 ## Getting started
 
-You need Node 22 (`nvm use`), yarn 1, Docker, and [uv](https://docs.astral.sh/uv/) for the Python analyzer.
+You need Node 22 (`nvm use`), yarn 1, Docker, [uv](https://docs.astral.sh/uv/) and ffmpeg (`brew install ffmpeg`) for the Python analyzer.
 
 ```bash
 nvm use && yarn install
 yarn env:init                    # .env with generated secrets (gitignored)
 yarn stack:up                    # postgres + rabbitmq on localhost
 yarn bootstrap                   # prisma generate + build shared packages
-yarn db:migrate && yarn db:seed  # apply migrations, seed the consent text
+yarn db:migrate && yarn db:seed  # apply migrations; seed the consent text, a demo org and its owner
 yarn dev                         # api :3000 (Swagger /docs), swarm-worker, web :5173, admin :5174, upload :5175
 ```
 
+In another terminal, run the analyzer. It checks uploads and runs the persona scrapers (`INGESTION_IMPL=stub` until they land):
+
+```bash
+cd services/analyzer && uv sync && uv run python -m analyzer
+```
+
+Then open <http://localhost:5174>:
+- Sign in as the seeded owner: `SEED_DEMO_EMAIL` with `SEED_DEMO_PASSWORD` from your `.env`.
+- Or create an account (open sign-up is on while `ALLOW_SIGNUP=true`).
+- Or turn on demo data in the top bar to see every screen with fictional data and no backend.
+
+File uploads need S3 keys. `.env.example` already points at the team's RustFS on the Mac mini; put your personal key in `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. Without keys, everything else runs and readiness reports storage as `not_configured`.
+
 Optional:
-- `yarn dev:mocks` runs the OmniMix and ingestion mocks.
-- `cd services/analyzer && uv sync && uv run python -m analyzer` runs the analyzer.
+- `yarn dev:mocks` runs the OmniMix mock (a stub until M3).
 - `COMPOSE_PROFILES=app,mocks yarn stack:up` runs everything in containers.
 
-S3 settings come from the RustFS handoff ([docs/INFRA.md §5](docs/INFRA.md#5-external-s3-storage-rustfs-on-the-mac-mini)). Until then, readiness reports storage as `not_configured`.
+Checks: `yarn typecheck && yarn lint && yarn format:check && yarn test`, and `uv run ruff check . && uv run pytest` in `services/analyzer`. CI runs the same checks. The API's cross-tenant tests need the local Postgres and skip without it.
 
-Checks: `yarn typecheck && yarn lint && yarn format:check && yarn test`, and `uv run ruff check . && uv run pytest` in `services/analyzer`. CI runs the same checks.
+### For teammates
+
+1. **Network:** accept the Tailscale share of the Mac mini (an email invite from Alexandru), turn on MagicDNS, then check that RustFS answers: `curl http://alexandrus-mac-mini.tailcbc73a.ts.net:9000/health/ready` should return 200 ([docs/INFRA.md, teammate access](docs/INFRA.md#teammate-access)).
+2. **Storage key:** ask Alexandru for your personal RustFS key, sent outside the repo and chat, and put it in your `.env`. Never commit it.
+3. **Set up** with the steps above. Each of us runs our own Postgres and RabbitMQ; only the files are shared.
+4. **Where to start:**
+   - Scrapers and personas: `services/analyzer/src/analyzer/ingestion/scrapers/` and its README. You fill in `build_personas`, and the stand-in shows the shape to return.
+   - OmniMix-1: [docs/contracts/omnimix.md](docs/contracts/omnimix.md). The API side of M3 is next on our list.
+   - Everything else: [docs/ROADMAP.md](docs/ROADMAP.md#next-up) lists what is open. Read `CLAUDE.md` for the ground rules.
+5. **Work on a branch** and open a pull request into `main`. CI runs on every push.
