@@ -75,7 +75,12 @@ export class PersonasService implements OnModuleInit {
     const error = request?.error as { code?: string; message?: string } | null | undefined;
     return {
       status: displayPersonaStatus(event.personaStatus, !!request, !!set),
-      personas: set ? set.personas.flatMap((p) => toPersona(p)) : [],
+      // By share of the fan base, which never changes, so cards keep their place while weights move.
+      personas: set
+        ? set.personas
+            .flatMap((p) => toPersona(p))
+            .sort((a, b) => (b.fanShare ?? 0) - (a.fanShare ?? 0) || a.key.localeCompare(b.key))
+        : [],
       facts: facts?.success ? facts.data : null,
       source: set?.source ?? null,
       request: request
@@ -341,12 +346,16 @@ function toPersona(row: {
   weight: number;
   enabled: boolean;
 }): Persona[] {
+  const clamp = (w: number) => Math.min(1, Math.max(0, w));
+  const stored = row.card as { weight?: unknown };
   const card = PersonaCardSchema.safeParse({
     ...(row.card as object),
     key: row.key,
     name: row.name,
-    weight: Math.min(1, Math.max(0, row.weight)),
+    weight: clamp(row.weight),
   });
   if (!card.success) return [];
-  return [{ ...card.data, id: row.id, enabled: row.enabled }];
+  // The card keeps the weight ingestion gave it: that is the share of the fan base.
+  const fanShare = clamp(typeof stored.weight === 'number' ? stored.weight : row.weight);
+  return [{ ...card.data, id: row.id, enabled: row.enabled, fanShare }];
 }

@@ -355,7 +355,7 @@ function personasFor(eventId: string): Persona[] {
   // A rebuild keeps the current set until the new one arrives.
   if (state.personas[eventId]) return state.personas[eventId]!;
   if (e.personaStatus !== 'ready' && e.personaStatus !== 'fallback') return [];
-  state.personas[eventId] = PERSONAS.map((p) => ({ ...p }));
+  state.personas[eventId] = PERSONAS.map((p) => ({ ...p, fanShare: p.fanShare ?? p.weight }));
   return state.personas[eventId]!;
 }
 
