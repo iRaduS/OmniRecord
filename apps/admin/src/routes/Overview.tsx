@@ -321,7 +321,7 @@ export default function Overview() {
               To generate, {blockers.map((b) => b.reason).join(', then ')}.
             </p>
           ) : null}
-          {event.latestRender?.status === 'completed' ? (
+          {event.status === 'review' || event.status === 'completed' ? (
             <Link
               to="results"
               className="text-sm font-semibold text-link underline-offset-4 hover:underline"

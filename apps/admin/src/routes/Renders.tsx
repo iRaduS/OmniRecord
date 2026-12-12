@@ -19,7 +19,7 @@ import { Link } from 'react-router-dom';
 import { errorMessage } from '../api/client';
 import { useRender, useRetryRender } from '../api/queries';
 import type { RenderProgress } from '@omnirecord/contracts';
-import { swarmCells, toPersonaInfo, watchLine } from '../adapters';
+import { isScored, swarmCells, toPersonaInfo, watchLine } from '../adapters';
 import { SectionTitle } from '../components/states';
 import { useEventCtx } from './EventLayout';
 
@@ -191,6 +191,7 @@ export default function RendersPage() {
   const candidates = p.candidates.map((c) => ({ id: c.id, label: `Video ${c.letter}` }));
   const quorumMet = p.swarm.total > 0 && p.swarm.done / p.swarm.total >= p.swarm.quorum;
   const swarmDone = p.steps.find((s) => s.key === 'swarm')?.status === 'done';
+  const scored = isScored(p);
   const nameOf = (k: string) => personas.find((x) => x.key === k)!;
   const letter = (id: string) => p.candidates.find((c) => c.id === id)?.letter ?? id;
 
@@ -198,7 +199,7 @@ export default function RendersPage() {
     <div className="flex flex-col gap-[30px]">
       <SectionTitle
         aside={
-          p.status === 'completed' ? (
+          scored ? (
             <Button asChild>
               <Link to="../results" relative="path">
                 See the results
@@ -208,12 +209,14 @@ export default function RendersPage() {
             <Chip tone="live">
               {p.steps.find((s) => s.key === 'swarm')?.status === 'active'
                 ? `Scoring, ${p.swarm.done} of ${p.swarm.total}`
-                : 'Rendering'}
+                : p.status === 'completed'
+                  ? 'Candidates ready'
+                  : 'Rendering'}
             </Chip>
           )
         }
       >
-        {p.status === 'completed' ? 'The Swarm has scored every candidate' : 'The Swarm at work'}
+        {scored ? 'The Swarm has scored every candidate' : 'The Swarm at work'}
       </SectionTitle>
 
       <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] 2xl:grid-cols-[260px_minmax(0,1fr)_320px]">
@@ -340,7 +343,7 @@ export default function RendersPage() {
               </AnimatePresence>
             </ul>
           )}
-          {p.swarm.done > 12 && p.status === 'completed' ? (
+          {p.swarm.done > 12 && scored ? (
             <Link
               to="../results"
               relative="path"
