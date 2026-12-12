@@ -193,9 +193,17 @@ export class PersonasService implements OnModuleInit {
   /** A ready result becomes the event's active persona set. Idempotent per request. */
   async applyResult(outcome: IngestionOutcome): Promise<void> {
     if (outcome.kind === 'failed') {
-      await this.applyFailure(outcome.requestId, outcome.error);
-      if (outcome.jobId)
-        await this.jobs.finish(outcome.jobId, { ok: false, error: outcome.error.message });
+      const requestId = outcome.requestId ?? (await this.jobs.find(outcome.jobId))?.refId ?? null;
+      if (requestId)
+        await this.applyFailure(requestId, {
+          code: outcome.error.code,
+          message: outcome.error.message,
+        });
+      await this.jobs.finish(
+        outcome.jobId,
+        { ok: false, error: `${outcome.error.code}: ${outcome.error.message}` },
+        outcome.attempt,
+      );
       return;
     }
     const req = await this.prisma.ingestionRequest.findUnique({ where: { id: outcome.requestId } });
@@ -225,7 +233,7 @@ export class PersonasService implements OnModuleInit {
         'personas received',
       );
     }
-    if (outcome.jobId) await this.jobs.finish(outcome.jobId, { ok: true });
+    await this.jobs.finish(outcome.jobId, { ok: true }, outcome.attempt);
   }
 
   /** Marks the request failed; keeps an existing set, or falls back to the bundled one. */

@@ -126,15 +126,25 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /** Mark a job finished from a result message (the result is the proof of work). */
-  async finish(jobId: string, outcome: { ok: true } | { ok: false; error: string }): Promise<void> {
+  async finish(
+    jobId: string,
+    outcome: { ok: true } | { ok: false; error: string },
+    attempt?: number,
+  ): Promise<void> {
     const row = await this.prisma.job.findUnique({ where: { id: jobId } });
     if (!row) return;
+    const at = attempt ?? Math.max(row.attempts, 1);
     await this.applySignal(
       jobId,
       outcome.ok
-        ? { kind: 'done', attempt: row.attempts || 1 }
-        : { kind: 'failed', attempt: Math.max(row.attempts, 1), error: outcome.error, final: true },
+        ? { kind: 'done', attempt: at }
+        : { kind: 'failed', attempt: at, error: outcome.error, final: true },
     );
+  }
+
+  /** The row behind a job id (to recover a ref a result left out). */
+  find(jobId: string): Promise<Job | null> {
+    return this.prisma.job.findUnique({ where: { id: jobId } });
   }
 
   /** Republish queued rows whose message never reached RabbitMQ (a crash between commit and publish). */

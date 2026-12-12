@@ -2,40 +2,75 @@ import { UPLOAD_LIMITS, Uuid, checkProbedClip, type ClipRejectReason } from '@om
 import { z } from 'zod';
 
 /**
- * `results.analyzer.media.probe` (published by the analyzer, docs/ARCHITECTURE.md §7).
+ * Analyzer result messages, published on `omnirecord.events` as `results.analyzer.<type>`:
+ * `{ jobId, type, attempt, correlationId, occurredAt, result }`. A `result.status` of `failed` means
+ * the job failed; any other status means it is done.
  *
- * PROVISIONAL: the analyzer branch defines `MediaProbeResultSchema` in contracts/jobs.ts. Until it is
- * merged this reads the fields we expect, leniently; swap the schema in `readProbeResult` for the
- * contract one and keep `ProbeFacts` as the boundary, so the handler doesn't change.
+ * MIRROR: these schemas copy `AnalyzerResultMessageSchema` / `MediaProbeResultSchema` from the
+ * analyzer branch (contracts/jobs.ts), which this branch doesn't have yet. After the merge, import
+ * those instead and delete the copies; `readProbeResult` stays the handler's boundary.
  */
-const num = z.number().finite().nullish();
-export const ProvisionalProbeResultSchema = z.looseObject({
-  jobId: Uuid,
-  kind: z.enum(['clip', 'track']),
-  refId: Uuid,
-  /** The analyzer's own verdict; the API re-checks the limits either way. */
-  status: z.enum(['ready', 'rejected', 'ok', 'failed']).optional(),
-  ok: z.boolean().optional(),
-  rejectReason: z.string().nullish(),
-  durationS: num,
-  sizeBytes: num,
-  width: num,
-  height: num,
-  fps: num,
-  rotation: num,
-  videoCodec: z.string().nullish(),
-  audioCodec: z.string().nullish(),
-  hasVideo: z.boolean().nullish(),
-  hasAudio: z.boolean().nullish(),
-  sha256: z.string().nullish(),
-  thumbKey: z.string().nullish(),
-  proxyKey: z.string().nullish(),
+export const analyzerEnvelope = <T extends string, R extends z.ZodType>(type: T, result: R) =>
+  z.object({
+    jobId: Uuid,
+    type: z.literal(type),
+    attempt: z.int().min(1),
+    correlationId: z.string().min(1),
+    occurredAt: z.string().min(1),
+    result,
+  });
+
+const MediaProbeFactsSchema = z.looseObject({
+  sizeBytes: z.int().nonnegative(),
+  durationS: z.number().nonnegative().optional(),
+  hasVideo: z.boolean(),
+  hasAudio: z.boolean(),
+  videoCodec: z.string().optional(),
+  audioCodec: z.string().optional(),
+  width: z.int().positive().optional(),
+  height: z.int().positive().optional(),
+  rotation: z.int(),
+  fps: z.number().positive().optional(),
 });
+
+const probeRef = { kind: z.enum(['clip', 'track']), refId: Uuid };
+
+const MediaProbeResultMirror = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('accepted'),
+    ...probeRef,
+    probe: MediaProbeFactsSchema,
+    outputs: z.object({
+      thumbKey: z.string().min(1),
+      proxyKey: z.string().min(1).optional(),
+      audioKey: z.string().min(1).optional(),
+    }),
+  }),
+  z.object({
+    status: z.literal('rejected'),
+    ...probeRef,
+    reason: z.string().min(1),
+    message: z.string(),
+    probe: MediaProbeFactsSchema.optional(),
+  }),
+  z.object({
+    status: z.literal('failed'),
+    kind: probeRef.kind.optional(),
+    refId: Uuid.optional(),
+    code: z.string().min(1),
+    message: z.string(),
+    retryable: z.boolean(),
+  }),
+]);
+
+export const ProbeResultMessageSchema = analyzerEnvelope('media.probe', MediaProbeResultMirror);
 
 export interface ProbeFacts {
   jobId: string;
+  attempt: number;
   kind: 'clip' | 'track';
   refId: string;
+  /** The analyzer's reason when it rejected the upload. */
   analyzerRejected: string | null;
   durationS: number | null;
   sizeBytes: number | null;
@@ -46,31 +81,45 @@ export interface ProbeFacts {
   videoCodec: string | null;
   hasVideo: boolean | null;
   hasAudio: boolean | null;
-  sha256: string | null;
   thumbKey: string | null;
   proxyKey: string | null;
 }
 
-export function readProbeResult(body: unknown): ProbeFacts {
-  const r = ProvisionalProbeResultSchema.parse(body);
-  const rejected = r.status === 'rejected' || r.status === 'failed' || r.ok === false;
+export type ProbeMessage =
+  | { status: 'probed'; facts: ProbeFacts }
+  | { status: 'failed'; jobId: string; attempt: number; error: string };
+
+export function readProbeResult(body: unknown): ProbeMessage {
+  const m = ProbeResultMessageSchema.parse(body);
+  const r = m.result;
+  if (r.status === 'failed')
+    return {
+      status: 'failed',
+      jobId: m.jobId,
+      attempt: m.attempt,
+      error: `${r.code}: ${r.message}`,
+    };
+  const p = r.probe;
   return {
-    jobId: r.jobId,
-    kind: r.kind,
-    refId: r.refId,
-    analyzerRejected: rejected ? (r.rejectReason ?? 'unreadable') : null,
-    durationS: r.durationS ?? null,
-    sizeBytes: r.sizeBytes ?? null,
-    width: r.width ?? null,
-    height: r.height ?? null,
-    fps: r.fps ?? null,
-    rotation: r.rotation ?? null,
-    videoCodec: r.videoCodec ?? null,
-    hasVideo: r.hasVideo ?? (r.width ? true : null),
-    hasAudio: r.hasAudio ?? null,
-    sha256: r.sha256 ?? null,
-    thumbKey: r.thumbKey ?? null,
-    proxyKey: r.proxyKey ?? null,
+    status: 'probed',
+    facts: {
+      jobId: m.jobId,
+      attempt: m.attempt,
+      kind: r.kind,
+      refId: r.refId,
+      analyzerRejected: r.status === 'rejected' ? r.reason : null,
+      durationS: p?.durationS ?? null,
+      sizeBytes: p?.sizeBytes ?? null,
+      width: p?.width ?? null,
+      height: p?.height ?? null,
+      fps: p?.fps ?? null,
+      rotation: p?.rotation ?? null,
+      videoCodec: p?.videoCodec ?? null,
+      hasVideo: p?.hasVideo ?? null,
+      hasAudio: p?.hasAudio ?? null,
+      thumbKey: r.status === 'accepted' ? r.outputs.thumbKey : null,
+      proxyKey: r.status === 'accepted' ? (r.outputs.proxyKey ?? null) : null,
+    },
   };
 }
 
@@ -85,7 +134,8 @@ const CLIP_REASONS: readonly ClipRejectReason[] = [
 
 /**
  * A clip is ready only if probe duration ≤ 15 s (+0.25 s), size ≤ 200 MB and a video stream exists
- * (docs/DATA_MODEL.md). Pure; the analyzer's rejection wins when it has one.
+ * (docs/DATA_MODEL.md). Pure; the analyzer's rejection wins, mapped onto the reasons fans see
+ * (`unsupported` reads as `unreadable`).
  */
 export function decideClip(
   facts: ProbeFacts,
@@ -105,7 +155,7 @@ export function decideClip(
   return reason ? { status: 'rejected', reason } : { status: 'ready' };
 }
 
-/** A track is ready when it decoded to a duration; anything else is rejected as unreadable. */
+/** A track is ready when it decoded to a duration with audio; else it is rejected. */
 export function decideTrack(
   facts: ProbeFacts,
 ): { status: 'ready'; durationS: number } | { status: 'rejected'; reason: string } {

@@ -4,7 +4,7 @@ import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { submissionSettled } from '../public/rules';
 import { StorageService } from '../storage/storage.service';
-import { decideClip, decideTrack, type ProbeFacts } from './probe';
+import { decideClip, decideTrack, type ProbeFacts, type ProbeMessage } from './probe';
 
 const SETTLED = ['ready', 'rejected'];
 const int = (n: number | null) => (n === null ? null : Math.round(n));
@@ -19,10 +19,16 @@ export class ProbeResultsService {
     @InjectPinoLogger(ProbeResultsService.name) private readonly logger: PinoLogger,
   ) {}
 
-  async apply(facts: ProbeFacts): Promise<void> {
+  async apply(message: ProbeMessage): Promise<void> {
+    // The job could not finish (retries exhausted): the upload stays as it was, the job shows why.
+    if (message.status === 'failed') {
+      await this.jobs.finish(message.jobId, { ok: false, error: message.error }, message.attempt);
+      return;
+    }
+    const { facts } = message;
     if (facts.kind === 'clip') await this.applyClip(facts);
     else await this.applyTrack(facts);
-    await this.jobs.finish(facts.jobId, { ok: true });
+    await this.jobs.finish(facts.jobId, { ok: true }, facts.attempt);
   }
 
   private async applyClip(facts: ProbeFacts): Promise<void> {
@@ -41,7 +47,6 @@ export class ProbeResultsService {
         rotation: int(facts.rotation),
         videoCodec: facts.videoCodec,
         hasAudio: facts.hasAudio,
-        sha256: facts.sha256,
         thumbKey: decision.status === 'ready' ? facts.thumbKey : null,
         proxyKey: decision.status === 'ready' ? facts.proxyKey : null,
       },
@@ -80,7 +85,6 @@ export class ProbeResultsService {
           ? {
               status: 'ready',
               durationS: decision.durationS,
-              sha256: facts.sha256,
               rejectReason: null,
             }
           : { status: 'rejected', rejectReason: decision.reason },

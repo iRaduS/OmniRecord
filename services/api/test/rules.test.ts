@@ -175,43 +175,117 @@ describe('job lifecycle', () => {
 });
 
 describe('probe results', () => {
-  const base = { jobId: uuid(9), kind: 'clip', refId: uuid(8) };
+  // Shapes from the analyzer's contract fixtures (packages/contracts/test/fixtures/analyzer).
+  const envelope = (result: object, attempt = 1) => ({
+    jobId: uuid(9),
+    type: 'media.probe',
+    attempt,
+    correlationId: `event:${uuid(7)}`,
+    occurredAt: '2026-12-12T15:04:05Z',
+    result,
+  });
+  const probe = (o: object = {}) => ({
+    sizeBytes: 1000,
+    durationS: 13.9,
+    hasVideo: true,
+    hasAudio: true,
+    rotation: 90,
+    width: 720,
+    height: 1280,
+    fps: 30,
+    ...o,
+  });
+  const accepted = (o: object = {}) =>
+    envelope({
+      status: 'accepted',
+      kind: 'clip',
+      refId: uuid(8),
+      probe: probe(o),
+      outputs: { thumbKey: 'k/thumb.jpg', proxyKey: 'k/proxy.mp4' },
+    });
+  const facts = (body: unknown) => {
+    const m = readProbeResult(body);
+    assert.equal(m.status, 'probed');
+    return m.status === 'probed' ? m.facts : assert.fail();
+  };
 
-  it('accepts a readable clip up to 15 s plus the container tolerance', () => {
-    const facts = readProbeResult({ ...base, durationS: 15.2, hasVideo: true, sizeBytes: 1000 });
-    assert.deepEqual(decideClip(facts, 1000), { status: 'ready' });
+  it('reads an accepted clip with its outputs', () => {
+    const f = facts(accepted());
+    assert.equal(f.kind, 'clip');
+    assert.equal(f.thumbKey, 'k/thumb.jpg');
+    assert.equal(f.proxyKey, 'k/proxy.mp4');
+    assert.deepEqual(decideClip(f, 1000), { status: 'ready' });
   });
 
-  it('rejects too long, no video, unreadable, and keeps the analyzer reason', () => {
-    const d = (o: object) => decideClip(readProbeResult({ ...base, ...o }), 1000);
-    assert.deepEqual(d({ durationS: 15.3, hasVideo: true }), {
+  it('re-checks the limits: 15 s plus the container tolerance', () => {
+    assert.deepEqual(decideClip(facts(accepted({ durationS: 15.25 })), 1000), { status: 'ready' });
+    assert.deepEqual(decideClip(facts(accepted({ durationS: 15.3 })), 1000), {
       status: 'rejected',
       reason: 'too_long',
     });
-    assert.deepEqual(d({ durationS: 9, hasVideo: false }), {
+    assert.deepEqual(decideClip(facts(accepted({ hasVideo: false })), 1000), {
       status: 'rejected',
       reason: 'no_video_stream',
     });
-    assert.deepEqual(d({ hasVideo: true }), { status: 'rejected', reason: 'unreadable' });
-    assert.deepEqual(d({ status: 'rejected', rejectReason: 'too_large' }), {
+  });
+
+  it("keeps the analyzer's reason, mapping the ones fans don't know to unreadable", () => {
+    const rejected = (reason: string) =>
+      facts(envelope({ status: 'rejected', kind: 'clip', refId: uuid(8), reason, message: 'x' }));
+    assert.deepEqual(decideClip(rejected('too_long'), 1), {
       status: 'rejected',
-      reason: 'too_large',
+      reason: 'too_long',
     });
-    assert.deepEqual(d({ status: 'rejected', rejectReason: 'weird' }), {
+    assert.deepEqual(decideClip(rejected('unsupported'), 1), {
       status: 'rejected',
       reason: 'unreadable',
     });
   });
 
-  it('takes a track with a duration and audio', () => {
-    const t = (o: object) => decideTrack(readProbeResult({ ...base, kind: 'track', ...o }));
-    assert.deepEqual(t({ durationS: 181, hasAudio: true }), { status: 'ready', durationS: 181 });
-    assert.equal(t({ durationS: null }).status, 'rejected');
-    assert.equal(t({ durationS: 10, hasAudio: false }).status, 'rejected');
+  it('reads a failed job as a failure of the job, not of the upload', () => {
+    const m = readProbeResult(
+      envelope(
+        {
+          status: 'failed',
+          kind: 'clip',
+          refId: uuid(8),
+          code: 'retries_exhausted',
+          message: 'Could not connect',
+          retryable: true,
+        },
+        5,
+      ),
+    );
+    assert.deepEqual(m, {
+      status: 'failed',
+      jobId: uuid(9),
+      attempt: 5,
+      error: 'retries_exhausted: Could not connect',
+    });
   });
 
-  it('refuses a result without ids', () => {
-    assert.throws(() => readProbeResult({ kind: 'clip' }));
+  it('takes a track with a duration and audio', () => {
+    const track = (o: object) =>
+      facts(
+        envelope({
+          status: 'accepted',
+          kind: 'track',
+          refId: uuid(8),
+          probe: probe({ hasVideo: false, ...o }),
+          outputs: { thumbKey: 't.jpg', audioKey: 'a.m4a' },
+        }),
+      );
+    assert.deepEqual(decideTrack(track({ durationS: 214.6 })), {
+      status: 'ready',
+      durationS: 214.6,
+    });
+    assert.equal(decideTrack(track({ durationS: undefined })).status, 'rejected');
+    assert.equal(decideTrack(track({ hasAudio: false })).status, 'rejected');
+  });
+
+  it('refuses messages that are not analyzer results', () => {
+    assert.throws(() => readProbeResult({ kind: 'clip', refId: uuid(8) }));
+    assert.throws(() => readProbeResult({ ...accepted(), type: 'ingestion.request' }));
   });
 });
 
@@ -227,34 +301,64 @@ describe('ingestion results', () => {
     voiceSamples: ['d'],
   };
   const fanbase = { artist: 'A', collectedAt: '2026-12-12T10:00:00Z' };
-
-  it('reads a ready result in the personas.ready shape', () => {
-    const r = readIngestionResult({
-      requestId: uuid(1),
-      status: 'ready',
-      fanbase,
-      personas: [card],
-    });
-    assert.equal(r.kind, 'ready');
+  const envelope = (result: object) => ({
+    jobId: uuid(9),
+    type: 'ingestion.request',
+    attempt: 1,
+    correlationId: `event:${uuid(7)}`,
+    occurredAt: '2026-12-12T15:04:05Z',
+    result,
   });
 
-  it('treats a ready result without personas, or a failure, as failed with a reason', () => {
-    const empty = readIngestionResult({
-      requestId: uuid(1),
-      status: 'ready',
-      fanbase,
-      personas: [],
-    });
-    assert.deepEqual(empty.kind === 'failed' && empty.error.code, 'empty_result');
-    const failed = readIngestionResult({
-      requestId: uuid(1),
-      status: 'failed',
-      error: { code: 'blocked', message: 'Blocked.' },
-    });
+  it('reads a ready result in the personas.ready shape', () => {
+    const r = readIngestionResult(
+      envelope({
+        status: 'ready',
+        requestId: uuid(1),
+        source: 'stub',
+        rawKeys: [],
+        fanbase,
+        personas: [card],
+      }),
+    );
+    assert.equal(r.kind, 'ready');
+    assert.equal(r.kind === 'ready' && r.personas[0]?.key, 'night-owl');
+  });
+
+  it('reads a failure, with or without the request id', () => {
+    const failed = readIngestionResult(
+      envelope({
+        status: 'failed',
+        requestId: uuid(1),
+        code: 'account_not_found',
+        message: 'No TikTok account for this handle.',
+        retryable: false,
+      }),
+    );
     assert.deepEqual(failed.kind === 'failed' && failed.error, {
-      code: 'blocked',
-      message: 'Blocked.',
+      code: 'account_not_found',
+      message: 'No TikTok account for this handle.',
+      retryable: false,
     });
+    const anonymous = readIngestionResult(
+      envelope({ status: 'failed', code: 'bad_payload', message: 'x', retryable: false }),
+    );
+    assert.equal(anonymous.kind === 'failed' && anonymous.requestId, null);
+  });
+
+  it('refuses a ready result without personas', () => {
+    assert.throws(() =>
+      readIngestionResult(
+        envelope({
+          status: 'ready',
+          requestId: uuid(1),
+          source: 'stub',
+          rawKeys: [],
+          fanbase,
+          personas: [],
+        }),
+      ),
+    );
   });
 
   it('on failure keeps an existing set, else falls back if allowed, else fails', () => {

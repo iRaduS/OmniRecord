@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { TRACK_LIMITS, type StartTrackUploadBody } from '@omnirecord/contracts';
+import { TRACK_UPLOAD_LIMITS, type StartTrackUploadBody } from '@omnirecord/contracts';
 import { randomUUID } from 'node:crypto';
 import { conflict, notFound } from '../common/errors';
 import { EventsService } from '../events/events.service';
@@ -57,7 +57,7 @@ export class TrackService {
     const check = checkUploadedObject(
       await this.storage.head(track.storageKey),
       Number(track.sizeBytes),
-      TRACK_LIMITS.maxBytes,
+      TRACK_UPLOAD_LIMITS.maxBytes,
     );
     if (!check.ok && check.reason === 'upload_missing')
       throw conflict('upload_missing', 'The song hasn’t arrived in storage yet. Upload it again.');

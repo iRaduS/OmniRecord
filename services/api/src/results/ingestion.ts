@@ -1,61 +1,73 @@
 import { FanbaseFactsSchema, PersonaCardSchema, Uuid } from '@omnirecord/contracts';
 import { z } from 'zod';
+import { analyzerEnvelope } from './probe';
 
 /**
  * `results.analyzer.ingestion.request`: the scraping job's outcome, in the `{ fanbase, personas }`
  * shape of the `personas.ready` webhook (docs/contracts/ingestion.md).
  *
- * PROVISIONAL: the analyzer branch defines `IngestionResultSchema` in contracts/ingestion.ts. Swap it
- * in `readIngestionResult` once merged; `IngestionOutcome` stays the handler's boundary.
+ * MIRROR: copies `IngestionResultSchema` from the analyzer branch (contracts/ingestion.ts). After
+ * the merge, import it instead; `readIngestionResult` stays the handler's boundary.
  */
-export const ProvisionalIngestionResultSchema = z.looseObject({
-  jobId: Uuid.optional(),
-  requestId: Uuid,
-  status: z.enum(['ready', 'completed', 'failed']),
-  fanbase: FanbaseFactsSchema.optional(),
-  personas: z.array(PersonaCardSchema).optional(),
-  error: z
-    .object({
-      code: z.string(),
-      message: z.string(),
-      retryable: z.boolean().optional(),
-    })
-    .nullish(),
-});
+const IngestionResultMirror = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('ready'),
+    requestId: Uuid,
+    source: z.string().min(1),
+    rawKeys: z.array(z.string().min(1)),
+    fanbase: FanbaseFactsSchema,
+    personas: z.array(PersonaCardSchema).min(1).max(12),
+  }),
+  z.object({
+    status: z.literal('failed'),
+    requestId: Uuid.optional(),
+    code: z.string().min(1),
+    message: z.string(),
+    retryable: z.boolean(),
+  }),
+]);
+
+export const IngestionResultMessageSchema = analyzerEnvelope(
+  'ingestion.request',
+  IngestionResultMirror,
+);
 
 export type IngestionOutcome =
   | {
       kind: 'ready';
-      jobId: string | null;
+      jobId: string;
+      attempt: number;
       requestId: string;
       fanbase: z.infer<typeof FanbaseFactsSchema>;
       personas: z.infer<typeof PersonaCardSchema>[];
     }
   | {
       kind: 'failed';
-      jobId: string | null;
-      requestId: string;
-      error: { code: string; message: string };
+      jobId: string;
+      attempt: number;
+      /** Absent when the job failed before it read its payload: use the job row's ref. */
+      requestId: string | null;
+      error: { code: string; message: string; retryable: boolean };
     };
 
 export function readIngestionResult(body: unknown): IngestionOutcome {
-  const r = ProvisionalIngestionResultSchema.parse(body);
-  if (r.status !== 'failed' && r.fanbase && r.personas?.length) {
+  const m = IngestionResultMessageSchema.parse(body);
+  const r = m.result;
+  if (r.status === 'ready')
     return {
       kind: 'ready',
-      jobId: r.jobId ?? null,
+      jobId: m.jobId,
+      attempt: m.attempt,
       requestId: r.requestId,
       fanbase: r.fanbase,
       personas: r.personas,
     };
-  }
   return {
     kind: 'failed',
-    jobId: r.jobId ?? null,
-    requestId: r.requestId,
-    error: r.error
-      ? { code: r.error.code, message: r.error.message }
-      : { code: 'empty_result', message: 'Ingestion finished without personas.' },
+    jobId: m.jobId,
+    attempt: m.attempt,
+    requestId: r.requestId ?? null,
+    error: { code: r.code, message: r.message, retryable: r.retryable },
   };
 }
 

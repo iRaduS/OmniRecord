@@ -232,7 +232,7 @@ export const PatchEventBodySchema = z.object({
 
 // ---------- Track upload ----------
 
-export const TRACK_LIMITS = {
+export const TRACK_UPLOAD_LIMITS = {
   maxBytes: 200 * 1024 * 1024,
   allowedMimeTypes: UPLOAD_LIMITS.allowedTrackMimeTypes,
 } as const;
@@ -240,7 +240,7 @@ export const TRACK_LIMITS = {
 export const StartTrackUploadBodySchema = z.object({
   filename: z.string().trim().min(1).max(255),
   mime: z.enum(UPLOAD_LIMITS.allowedTrackMimeTypes),
-  sizeBytes: z.int().positive().max(TRACK_LIMITS.maxBytes),
+  sizeBytes: z.int().positive().max(TRACK_UPLOAD_LIMITS.maxBytes),
 });
 export type StartTrackUploadBody = z.infer<typeof StartTrackUploadBodySchema>;
 export const TrackUploadSchema = z.object({
