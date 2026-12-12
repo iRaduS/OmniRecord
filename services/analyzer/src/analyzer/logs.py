@@ -37,5 +37,7 @@ def setup_logging(level: str) -> None:
     handler = logging.StreamHandler()
     handler.setFormatter(JsonFormatter())
     logging.basicConfig(level=level.upper(), handlers=[handler], force=True)
-    logging.getLogger("pika").setLevel(logging.WARNING)
+    # pika logs every failed address (localhost tries ::1 first) at ERROR; the worker's own
+    # "rabbitmq unavailable" warning covers real outages.
+    logging.getLogger("pika").setLevel(logging.CRITICAL)
     logging.getLogger("botocore").setLevel(logging.WARNING)
