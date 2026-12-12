@@ -8,6 +8,8 @@ import { ChartFrame, DataTable } from './frame';
  * one candidate per radar (never overlay three; use small multiples). Fill is 14% of the stroke.
  * Hover or focus an axis to read its value.
  */
+const PAD = 56;
+
 export function CriteriaRadar({
   values,
   candidateLabel,
@@ -45,8 +47,10 @@ export function CriteriaRadar({
         />
       }
     >
-      <div className="relative mx-auto max-w-full" style={{ width: size, height: size }}>
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="block overflow-visible" aria-hidden>
+      {/* Labels sit outside the reference radius (encore_geometry.radar_svg), so the viewBox pads 56 px each side
+          and the whole radar scales down in narrow cards instead of spilling out. */}
+      <div className="relative mx-auto w-full" style={{ maxWidth: size + PAD * 2, aspectRatio: `${size + PAD * 2} / ${size}` }}>
+        <svg viewBox={`${-PAD} 0 ${size + PAD * 2} ${size}`} className="absolute inset-0 block size-full" aria-hidden>
           {g.rings.map((pts, i) => (
             <polygon key={i} points={pts} fill="none" stroke="var(--border)" strokeWidth={1} />
           ))}
@@ -78,7 +82,8 @@ export function CriteriaRadar({
         {/* Hit targets larger than the marks: one transparent button per axis label (hover or focus shows the value). */}
         {g.labels.map((l) => {
           const w = 76;
-          const left = l.anchor === 'start' ? l.x - 6 : l.anchor === 'end' ? l.x - w + 6 : l.x - w / 2;
+          const x0 = (l.anchor === 'start' ? l.x - 6 : l.anchor === 'end' ? l.x - w + 6 : l.x - w / 2) + PAD;
+          const total = size + PAD * 2;
           return (
             <button
               key={l.key}
@@ -89,7 +94,7 @@ export function CriteriaRadar({
               onFocus={() => setActive(l.key)}
               onBlur={() => setActive(null)}
               className="absolute h-8 rounded-full bg-transparent"
-              style={{ left, top: l.y - 20, width: w }}
+              style={{ left: `${(x0 / total) * 100}%`, top: `${((l.y - 20) / size) * 100}%`, width: `${(w / total) * 100}%` }}
             />
           );
         })}

@@ -48,7 +48,7 @@ export function EventLayout() {
                 {event.data.artist.name}
               </h1>
             </div>
-            <nav aria-label="Event" className="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
+            <nav aria-label="Event" className="relative -mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
               <ul className="m-0 flex w-max list-none gap-1.5 p-1">
                 {TABS.map(([path, label]) => (
                   <li key={label}>

@@ -119,14 +119,14 @@ export function WinnerCard({
         </div>
         {c.criteria ? (
           <div className="flex justify-center pt-[18px]">
-            <CriteriaRadar values={c.criteria} candidateLabel={`Video ${c.letter}`} size={250} title="What the personas rate" />
+            <CriteriaRadar values={c.criteria} candidateLabel={`Video ${c.letter}`} size={250} title="What the personas rate" className="w-full max-w-[362px]" />
           </div>
         ) : null}
       </div>
       <div className="flex min-w-0 flex-col gap-[22px]">
-        <div className="flex flex-wrap items-center gap-5">
+        <div className="flex flex-wrap items-center gap-5 sm:flex-nowrap">
           <FEOScore value={c.feo} rank={1} candidateLabel={`Video ${c.letter}`} parts={c.parts} animate={animateScore} />
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <span className="font-display text-display-sm font-extrabold font-wide tracking-[-0.02em]">FEO score</span>
             {c.shareIntent != null && c.watchThrough != null ? (
               <span className="text-sm text-muted-foreground tabular">
@@ -202,7 +202,7 @@ export function RunnerUpCard({
     >
       <Poster c={c} small className="h-[234px]" onPlay={onPlay} />
       <div className="flex min-w-0 flex-col gap-2.5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold">
             #{c.rank}, Video {c.letter}
           </span>
@@ -259,5 +259,20 @@ export function CreditsBand({
       </div>
       {action}
     </section>
+  );
+}
+
+/** After a pick: "Video A it is. Time to thank 33 fans." with its actions. It rises in once. */
+export function PickedBanner({ letter, fans, actions }: { letter: string; fans: number; actions: ReactNode }) {
+  return (
+    <div
+      role="status"
+      className="flex animate-pop flex-wrap items-center justify-between gap-3.5 rounded-[30px] bg-lilac-900 px-[22px] py-[18px] text-white dark:bg-popover dark:shadow-[0_0_0_1px_var(--border)]"
+    >
+      <span className="font-display text-display-xs font-extrabold [font-stretch:110%] [font-variation-settings:'wdth'_110]">
+        Video {letter} it is. Time to thank {fans} fans.
+      </span>
+      <div className="flex flex-wrap gap-2.5">{actions}</div>
+    </div>
   );
 }

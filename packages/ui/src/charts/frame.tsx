@@ -78,7 +78,7 @@ export function ChartFrame({
         </div>
       )}
       {asTable ? (
-        <div className="overflow-x-auto rounded-sm">{table}</div>
+        <div className="relative overflow-x-auto rounded-sm">{table}</div>
       ) : (
         <div role="group" aria-label={summary} className="min-w-0">
           {children}

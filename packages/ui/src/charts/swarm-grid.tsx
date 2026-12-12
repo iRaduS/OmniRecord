@@ -85,7 +85,7 @@ export function SwarmGrid({
         />
       }
     >
-      <div className="overflow-x-auto pb-1">
+      <div className="relative overflow-x-auto pb-1">
         <table className="w-full border-separate border-spacing-1.5 text-sm">
           <caption className="sr-only">Verdicts by persona and candidate</caption>
           <thead>

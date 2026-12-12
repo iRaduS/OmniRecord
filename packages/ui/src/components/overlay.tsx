@@ -134,10 +134,10 @@ export function Why({
   return (
     <P.Root>
       <P.Trigger
-        aria-label={label}
+        aria-label={trigger ? label : `Why? ${label}`}
         className={cn(
           trigger
-            ? 'rounded-sm text-left decoration-link decoration-dotted decoration-2 underline-offset-[6px] hover:underline'
+            ? 'inline-flex min-h-6 items-center rounded-sm text-left decoration-link decoration-dotted decoration-2 underline-offset-[6px] hover:underline'
             : 'inline-flex min-h-11 items-center gap-1 rounded-full px-1 text-xs font-semibold text-link hover:underline',
           className,
         )}

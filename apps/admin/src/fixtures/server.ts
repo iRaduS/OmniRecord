@@ -249,7 +249,7 @@ function renderProgress(sim: RenderSim): RenderProgress {
     completedAt: complete ? at(T.score) : null,
     error: null,
     steps: [
-      step('snapshot', 0, T.snapshot, '48 ready clips and the track'),
+      step('snapshot', 0, T.snapshot, `${state.events.find((e) => e.id === sim.eventId)?.readyClips ?? 0} ready clips and the track`),
       step('omnimix', T.snapshot, T.omnimix, `${received.length} of 8 candidates received`),
       step('analyze', T.omnimix, T.analyze, 'Cuts, sound, energy and beat sync'),
       step('perceive', T.analyze, T.perceive, 'Describing each candidate shot by shot'),
@@ -496,6 +496,8 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
     const sim = state.renders[r.renderId] ?? fail(404, 'not_found', 'Render not found.');
     return candidatesFor(sim);
   }
+  if (method === 'GET' && (r = m('/orgs/:orgId/candidates/:candidateId/media')))
+    return { url: '', thumbUrl: null, expiresAt: new Date(now() + 600_000).toISOString() };
   if (method === 'GET' && (r = m('/orgs/:orgId/candidates/:candidateId/credits'))) {
     const c = CANDIDATES.find((x) => `cand-${x.letter.toLowerCase()}` === r!.candidateId) ?? fail(404, 'not_found', 'Candidate not found.');
     return { candidateId: r.candidateId, clips: c.clips, fans: Array.from({ length: c.fans }, (_, i) => ({ name: fanName(i), clipCount: 1 + ((i * 3) % 3) })) };
@@ -507,7 +509,6 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
     return { eventId: e.id, candidateId: e.selectedCandidateId ?? '', selectedAt: new Date().toISOString() };
   }
   if (method === 'GET' && (r = m('/orgs/:orgId/events/:eventId/jobs'))) return { items: jobsFor(r.eventId) };
-  if (method === 'POST' && (r = m('/orgs/:orgId/jobs/:jobId/retry'))) return { ok: true };
 
   fail(404, 'not_found', `No fixture for ${method} ${url.pathname}.`);
 }
