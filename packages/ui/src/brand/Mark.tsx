@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from 'react';
-import { cn } from '../lib/cn';
+import { cx as cn } from '../lib/cx';
 import { MARK_PATH, MARK_PATH_SMALL, SUNSET_STOPS, discPieces } from './geometry';
 
 export type MarkVariant = 'gradient' | 'white' | 'ink' | 'violet' | 'current';

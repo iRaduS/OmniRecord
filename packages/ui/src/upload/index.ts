@@ -4,5 +4,5 @@
  */
 export { Mark } from '../brand/Mark';
 export { MARK_PATH, MARK_PATH_SMALL, discPieces } from '../brand/geometry';
-export { cn } from '../lib/cn';
+export { cx } from '../lib/cx';
 export { fmtSecondsProse, fmtSeconds, initials, plural } from '../lib/format';

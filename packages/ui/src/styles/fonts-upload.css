@@ -36,8 +36,9 @@
 }
 @font-face {
   font-family: 'Anybody Fallback';
-  src: local('Arial Narrow'), local('ArialNarrow'), local('Roboto Condensed'), local('Arial');
-  size-adjust: 96%;
-  ascent-override: 92%;
+  /* Anybody wide 900 is broad and heavy: Arial Black is the closest system face on phones and desktops. */
+  src: local('Arial Black'), local('ArialBlack'), local('Arial Bold'), local('Roboto Black'), local('Arial');
+  size-adjust: 92%;
+  ascent-override: 96%;
   descent-override: 24%;
 }

@@ -4,3 +4,8 @@
 @import '@omnirecord/ui/fonts-upload.css';
 @source '../../../packages/ui/src/upload';
 @source '../../../packages/ui/src/brand/Mark.tsx';
+
+/* The fan page sets Anybody to font-display: optional; the size-adjusted fallback keeps the layout. */
+@theme {
+  --font-display: 'Anybody Variable', 'Anybody Fallback', ui-sans-serif, system-ui, sans-serif;
+}

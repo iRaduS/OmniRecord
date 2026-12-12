@@ -1,4 +1,4 @@
-import { cn } from '../lib/cn';
+import { cx as cn } from '../lib/cx';
 import { sigilPath } from './geometry';
 
 export type PersonaSlot = 1 | 2 | 3 | 4 | 5 | 6 | null;
