@@ -250,6 +250,8 @@ Taken with the user on 2026-12-12.
 
 | What is the logo? | **The sliced disc** (approved after two ChatGPT rounds and a market check, see `design/brand/PROMPTS.md`). A solid disc cut once by an off-centre diagonal gap: the O of Omni, the recording light, and the edit. | Every direction uses this mark. The directions differ in wordmark, type, color balance, surfaces and motion. |
 
+| Which identity direction? | **C. Encore** (chosen 2026-12-12; see `docs/design/DIRECTIONS.md` and the Claude Design canvas). It must be accessible, and the light and dark themes must match smoothly. | Light (lilac paper, burgundy actions) is Encore's canonical look. Dark ("wine") is a full equal theme. Admin and web follow the OS setting, with a toggle. The fan upload page stays dark-only. This replaces the earlier "dark by default everywhere". |
+
 Still open (sensible defaults until told otherwise):
 - **Demo display.** The demo will likely be projected, so the results screen is designed for projector legibility: high contrast, large numerals, nothing critical under 14 px.
 - **Mobbin.** If the user is signed in to Mobbin in Chrome, pull specific flows (camera-roll multi-upload, consent sheets, video compare, AI-working states) before the directions are finalized.

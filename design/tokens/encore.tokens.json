@@ -1,0 +1,647 @@
+{
+ "ramps": {
+  "lilac": {
+   "50": "#FBF7FF",
+   "100": "#F3EBFC",
+   "200": "#E5DAF1",
+   "300": "#CDBDDE",
+   "400": "#AB99BB",
+   "500": "#8A7799",
+   "600": "#5D4F6E",
+   "700": "#453653",
+   "800": "#2E1F3A",
+   "900": "#1D1026",
+   "950": "#120A18"
+  },
+  "wine": {
+   "50": "#FFF1F6",
+   "100": "#F7E1EB",
+   "200": "#E8CDDA",
+   "300": "#D9B9C9",
+   "400": "#B994A8",
+   "500": "#9A7088",
+   "600": "#6B4560",
+   "700": "#4E2843",
+   "800": "#3A1B31",
+   "900": "#2B1424",
+   "950": "#1C0B16"
+  },
+  "burgundy": {
+   "50": "#FDF2F6",
+   "100": "#F9E3EC",
+   "200": "#F1BFD0",
+   "300": "#E48AA6",
+   "400": "#CB6A88",
+   "500": "#B24A6B",
+   "600": "#963755",
+   "700": "#7A2440",
+   "800": "#5E1A31",
+   "900": "#3B101F",
+   "950": "#2A0B16"
+  },
+  "violet": {
+   "50": "#F6F1FF",
+   "100": "#EDE3FF",
+   "200": "#D1B8FF",
+   "300": "#B58CFF",
+   "400": "#A069FF",
+   "500": "#8B3DFF",
+   "600": "#7C3CF4",
+   "700": "#6D3AE8",
+   "800": "#4C27AA",
+   "900": "#2E1470",
+   "950": "#1B0B45"
+  },
+  "green": {
+   "50": "#EEFBF3",
+   "100": "#D3F3DF",
+   "200": "#9BE2B6",
+   "300": "#5BD08A",
+   "400": "#4CBB78",
+   "500": "#3DA667",
+   "600": "#2E9156",
+   "700": "#1E7D46",
+   "800": "#165A33",
+   "900": "#0F3921",
+   "950": "#0B2A18"
+  },
+  "amber": {
+   "50": "#FFF7E6",
+   "100": "#FCEBC9",
+   "200": "#F6D18D",
+   "300": "#F2B544",
+   "400": "#DA9B34",
+   "500": "#C18224",
+   "600": "#A86A13",
+   "700": "#8F5300",
+   "800": "#663B00",
+   "900": "#402500",
+   "950": "#2E1A00"
+  },
+  "red": {
+   "50": "#FFF0EE",
+   "100": "#FFD9D4",
+   "200": "#FFABA1",
+   "300": "#FF7A6E",
+   "400": "#EC665E",
+   "500": "#D9514E",
+   "600": "#C73C3E",
+   "700": "#B4232F",
+   "800": "#801922",
+   "900": "#500F15",
+   "950": "#3A0A0E"
+  }
+ },
+ "light": {
+  "background": "#FBF7FF",
+  "surface": "#FFFFFF",
+  "surface-sunken": "#F3EBFC",
+  "surface-raised": "#FFFFFF",
+  "border": "#E5DAF1",
+  "border-strong": "#8A7799",
+  "input": "#8A7799",
+  "text": "#1D1026",
+  "text-muted": "#5D4F6E",
+  "primary": "#7A2440",
+  "primary-hover": "#5E1A31",
+  "primary-fg": "#FFFFFF",
+  "primary-soft": "#F9E3EC",
+  "primary-soft-fg": "#5E1A31",
+  "accent": "#6D3AE8",
+  "accent-fg": "#FFFFFF",
+  "accent-soft": "#EDE3FF",
+  "ring": "#6D3AE8",
+  "success": "#1E7D46",
+  "warning": "#8F5300",
+  "danger": "#B4232F",
+  "danger-fg": "#FFFFFF"
+ },
+ "dark": {
+  "background": "#1C0B16",
+  "surface": "#2B1424",
+  "surface-sunken": "#14070F",
+  "surface-raised": "#3A1B31",
+  "border": "#4E2843",
+  "border-strong": "#9A7088",
+  "input": "#9A7088",
+  "text": "#FFF1F6",
+  "text-muted": "#D9B9C9",
+  "primary": "#E48AA6",
+  "primary-hover": "#F1BFD0",
+  "primary-fg": "#1C0B16",
+  "primary-soft": "#4A1A30",
+  "primary-soft-fg": "#F1BFD0",
+  "accent": "#B58CFF",
+  "accent-fg": "#1C0B16",
+  "accent-soft": "#2E1A4A",
+  "ring": "#B58CFF",
+  "success": "#5BD08A",
+  "warning": "#F2B544",
+  "danger": "#FF7A6E",
+  "danger-fg": "#1C0B16"
+ },
+ "persona": {
+  "light": [
+   "#0E8C79",
+   "#3563D9",
+   "#C8611F",
+   "#7650E0",
+   "#9C7406",
+   "#C2307F"
+  ],
+  "dark": [
+   "#16A58F",
+   "#4F7BF0",
+   "#E2742E",
+   "#9275F0",
+   "#C29317",
+   "#D9469A"
+  ]
+ },
+ "report": {
+  "light": [
+   [
+    "text",
+    "background",
+    17.2,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "text",
+    "surface",
+    18.19,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "text",
+    "surface-sunken",
+    15.68,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "text",
+    "surface-raised",
+    18.19,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "text-muted",
+    "background",
+    7.07,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "text-muted",
+    "surface",
+    7.48,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "text-muted",
+    "surface-sunken",
+    6.44,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "primary-fg",
+    "primary",
+    9.75,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "primary-fg",
+    "primary-hover",
+    12.59,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "primary-soft-fg",
+    "primary-soft",
+    10.33,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "accent",
+    "background",
+    5.8,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "accent",
+    "surface",
+    6.14,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "accent-fg",
+    "accent",
+    6.14,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "danger",
+    "surface",
+    6.52,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "danger",
+    "background",
+    6.16,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "success",
+    "surface",
+    5.15,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "warning",
+    "surface",
+    6.17,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "primary",
+    "background",
+    9.22,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "primary",
+    "surface",
+    9.75,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "ring",
+    "background",
+    5.8,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "ring",
+    "surface",
+    6.14,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "input",
+    "surface",
+    4.05,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "input",
+    "background",
+    3.83,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "border-strong",
+    "surface",
+    4.05,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "persona-1",
+    "surface",
+    4.16,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "persona-2",
+    "surface",
+    5.33,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "persona-3",
+    "surface",
+    4.05,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "persona-4",
+    "surface",
+    5.26,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "persona-5",
+    "surface",
+    4.27,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "persona-6",
+    "surface",
+    5.22,
+    3.0,
+    "ui",
+    true
+   ]
+  ],
+  "dark": [
+   [
+    "text",
+    "background",
+    17.28,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "text",
+    "surface",
+    15.6,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "text",
+    "surface-sunken",
+    17.96,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "text",
+    "surface-raised",
+    13.88,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "text-muted",
+    "background",
+    10.58,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "text-muted",
+    "surface",
+    9.55,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "text-muted",
+    "surface-sunken",
+    11.0,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "primary-fg",
+    "primary",
+    7.65,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "primary-fg",
+    "primary-hover",
+    11.82,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "primary-soft-fg",
+    "primary-soft",
+    8.84,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "accent",
+    "background",
+    7.36,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "accent",
+    "surface",
+    6.64,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "accent-fg",
+    "accent",
+    7.36,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "danger",
+    "surface",
+    6.73,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "danger",
+    "background",
+    7.45,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "success",
+    "surface",
+    8.82,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "warning",
+    "surface",
+    9.34,
+    4.5,
+    "text",
+    true
+   ],
+   [
+    "primary",
+    "background",
+    7.65,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "primary",
+    "surface",
+    6.91,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "ring",
+    "background",
+    7.36,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "ring",
+    "surface",
+    6.64,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "input",
+    "surface",
+    4.11,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "input",
+    "background",
+    4.55,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "border-strong",
+    "surface",
+    4.11,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "persona-1",
+    "surface",
+    5.55,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "persona-2",
+    "surface",
+    4.42,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "persona-3",
+    "surface",
+    5.51,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "persona-4",
+    "surface",
+    4.91,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "persona-5",
+    "surface",
+    6.09,
+    3.0,
+    "ui",
+    true
+   ],
+   [
+    "persona-6",
+    "surface",
+    4.31,
+    3.0,
+    "ui",
+    true
+   ]
+  ]
+ }
+}
