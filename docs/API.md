@@ -17,7 +17,8 @@ M1 and M2 are served. Rows marked **M3+** are specified here and in the admin fi
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/auth/signup` | `{ email, password, displayName }` → access token + refresh cookie (only while `ALLOW_SIGNUP=true`) |
+| GET | `/auth/options` | public: `{ signupOpen }`, so the dashboard knows whether to offer open sign-up |
+| POST | `/auth/signup` | `{ email, password, displayName, inviteToken? }` → access token + refresh cookie. Open sign-up only while `ALLOW_SIGNUP=true`; with an `inviteToken` it works either way and joins that org (see [Invitations](#invitations)) |
 | POST | `/auth/login` | `{ email, password }` → access token + refresh cookie; rate-limited |
 | POST | `/auth/refresh` | rotates the refresh cookie → new access token. `Origin` must be one of `APP_ORIGINS` (403 otherwise). A reused token revokes its whole family (401). |
 | POST | `/auth/logout` | revokes the refresh token family, clears the cookie |
@@ -28,7 +29,7 @@ The admin app keeps the access token in memory only. On load and on any `401` it
 - Passwords are argon2id. Access tokens are HS256 JWTs (`JWT_SECRET`) that live 15 minutes.
 - The refresh cookie `omni_rt` is `HttpOnly`, `SameSite=Strict`, `Path=/v1/auth`, 14 days, and `Secure` in production. Its token is stored as a SHA-256 hash in `refresh_tokens`.
 - A disabled user can neither log in nor refresh (the family is revoked).
-- Login is rate-limited per IP (30 / 10 min) and per account (10 / 10 min); signup per IP (10 / h).
+- Login is rate-limited per IP (30 / 10 min) and per account (10 / 10 min); signup per IP (10 / h); invite preview and accept per IP (60 / 10 min).
 
 ## Staff endpoints
 
@@ -37,7 +38,10 @@ The admin app keeps the access token in memory only. On load and on any `401` it
 | POST | `/orgs` | any | create an org; the caller becomes owner |
 | GET | `/orgs` | any | my orgs |
 | GET | `/orgs/:orgId/members` | member | list members |
-| POST | `/orgs/:orgId/members` | admin | add a member by email (the user must have signed up) |
+| POST | `/orgs/:orgId/members` | admin | add a member by email (the user must have signed up); the dashboard uses invitations instead |
+| GET | `/orgs/:orgId/invitations` | admin | pending invites, each with its link (`url`) to copy again |
+| POST | `/orgs/:orgId/invitations` | admin | `{ email, role }` → `{ status: 'added', member }` when an account with that email exists, else `{ status: 'invited', invitation }`. Only an owner can invite an owner. A new invite to the same email replaces the old link. |
+| DELETE | `/orgs/:orgId/invitations/:invitationId` | admin | cancel a pending invite |
 | PATCH / DELETE | `/orgs/:orgId/members/:userId` | owner | change role / remove |
 | GET / POST | `/orgs/:orgId/artists` | member / admin | list / create artists |
 | PATCH | `/orgs/:orgId/artists/:artistId` | admin | `{ name?, links? }`. `links` is `{ youtube, instagram, tiktok }`, each a full profile URL on that platform (`checkArtistLink` in contracts; blank clears it). It replaces all three; other stored handles are kept. Stored in `artists.handles`. |
@@ -67,6 +71,22 @@ The admin app keeps the access token in memory only. On load and on any `401` it
 | GET | `/orgs/:orgId/events/:eventId/jobs` | member | operations view of the event's jobs (rows with `correlation_id = event:<eventId>`, newest first) |
 
 Tenancy: `OrgGuard` resolves the org from the caller's membership. A member of another org gets `404` on every org-scoped route (never `403`), a signed-out caller `401`, and a member below the route's role `403`. `services/api/test/tenancy.int.test.ts` checks every route above.
+
+## Invitations
+
+How people join an organisation. There is no email sending yet: the admin copies the invite link and sends it.
+
+1. An admin invites `{ email, role }` from the Members page (`POST /orgs/:orgId/invitations`). If that email already has an account, the person is added at once.
+2. Otherwise the API creates an invite with a random token (32 bytes, base64url) and returns `<PUBLIC_ADMIN_URL>/invite/<token>`. The token is stored as its SHA-256 for lookup and AES-GCM encrypted (`LINK_TOKEN_KEY`) so admins can copy the link again. It works once, for 14 days, until revoked.
+3. The link opens the admin app at `/invite/:token`, which calls the public preview and then either:
+   - signs up with `inviteToken` (account and membership created in one transaction, even while `ALLOW_SIGNUP=false`), or
+   - signs in, when an account with that email already exists, and accepts.
+4. The account's email must equal the invited email (`403 invite_email_mismatch`), so a forwarded link can't be used by someone else.
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/invitations/:token` | public | `{ orgId, orgName, email, role, invitedBy, status, expiresAt, accountExists }`; `status` is `pending`, `accepted`, `revoked` or `expired`; unknown or malformed tokens are `404 invite_not_found` |
+| POST | `/invitations/:token/accept` | staff | joins the org for the signed-in user → `{ orgId, orgName, role }`; `410 invite_used`, `invite_revoked` or `invite_expired` when the link no longer works |
 
 ## Public endpoints (fan upload)
 

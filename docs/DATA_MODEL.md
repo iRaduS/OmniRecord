@@ -16,6 +16,7 @@ erDiagram
   users ||--o{ memberships : has
   users ||--o{ refresh_tokens : has
   organizations ||--o{ memberships : has
+  organizations ||--o{ invitations : has
   organizations ||--o{ artists : owns
   organizations ||--o{ events : owns
   artists ||--o{ events : headlines
@@ -46,6 +47,7 @@ erDiagram
 | `refresh_tokens` | id, user_id → users, family_id, token_hash (unique), expires_at, revoked_at, replaced_by_id, created_at, user_agent, ip_hash | rotation with reuse detection (ADR-0002) |
 | `organizations` | id, name, slug (unique), kind `label \| organizer \| artist_team`, created_at | |
 | `memberships` | id, org_id → organizations, user_id → users, role `org_role`, created_at | unique (org_id, user_id) |
+| `invitations` | id, org_id → organizations, email (lowercased), role `org_role`, token_hash (unique), token_enc, invited_by_id → users (nullable), created_at, expires_at, accepted_at, revoked_at | index (org_id, email); one pending invite per email and org (a new one revokes the old); lookup by `sha256(token)`, `token_enc` (AES-GCM) lets admins copy the link again; works once, 14 days |
 
 ### Events and collection
 

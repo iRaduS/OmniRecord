@@ -156,6 +156,7 @@ Every service validates its env with zod and refuses to start on a missing value
 | `WORKER_S3_ACCESS_KEY_ID`, `WORKER_S3_SECRET_ACCESS_KEY` | compose → analyzer, swarm-worker | the `omnirecord-worker` key on the shared environment; empty locally (falls back to `S3_*`) |
 | `PUBLIC_API_URL` | api (callback URLs; unset = polling mode) | `https://api.<demo-host>` |
 | `PUBLIC_UPLOAD_URL` | api (link URLs) | `https://upload.<demo-host>` |
+| `PUBLIC_ADMIN_URL` | api (invite links) | `https://admin.<demo-host>` |
 | `APP_ORIGINS` | api (CORS, cookie `Origin` check) | `http://localhost:5174,http://localhost:5175` |
 | `LINK_TOKEN_KEY` | api | 32-byte base64 key for AES-GCM of link tokens |
 | `IP_HASH_SALT` | api | random string |

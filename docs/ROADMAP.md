@@ -50,6 +50,7 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 ### M1: Organizer basics (done)
 - [x] contracts: the staff and public response schemas live in `packages/contracts` (`staff.ts`, `public.ts`); the API and both apps validate with them
 - [x] api: auth (signup, login, refresh rotation with reuse detection, logout, `/me`), orgs, members, `OrgGuard` + cross-tenant tests; demo org in the seed
+- [x] Organisations and members: invite by email (an account joins at once, anyone else gets a link that works once for 14 days), sign-up from the link even while open sign-up is off; the org pill opens a menu with Members, Create organisation and Sign out; a Members page (roles, remove, pending invites); a sign-up page and a create-your-organisation first run. No email sending yet: admins copy the link.
 - [x] api: artists (links validated per platform), events, song upload (presign → complete → `media.probe`)
 - [x] api: upload links (token hashed and encrypted, pause/resume/revoke)
 - [x] analyzer: `media.probe` (ffprobe, thumb, proxy for clips, normalized audio for songs)
