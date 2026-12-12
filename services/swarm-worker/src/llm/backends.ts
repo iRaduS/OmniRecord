@@ -10,14 +10,19 @@ export const LlmBackendSchema = z.discriminatedUnion('kind', [
     baseUrl: z.url(),
     apiKey: z.string().optional(),
     apiKeyEnv: z.string().optional(),
+    /** Used when a role names only the backend. */
+    model: z.string().min(1).optional(),
     images: z.boolean().default(false),
     structuredOutput: z.enum(['native', 'prompt']).default('prompt'),
     concurrency: z.int().min(1).default(2),
+    /** Extra attempts after a retryable failure (timeout, 429, 5xx, network). */
+    retries: z.int().min(0).max(5).default(2),
   }),
   z.object({
     id,
     kind: z.literal('anthropic'),
     apiKeyEnv: z.string().default('ANTHROPIC_API_KEY'),
+    model: z.string().min(1).optional(),
     images: z.boolean().default(true),
     structuredOutput: z.enum(['native', 'prompt']).default('native'),
     concurrency: z.int().min(1).default(4),

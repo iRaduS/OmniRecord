@@ -16,9 +16,11 @@ export interface LlmRequest {
   system: string;
   content: LlmContent[];
   schema?: { name: string; jsonSchema: Record<string, unknown> }; // structured output
+  model?: string;          // from the role target "backendId:model"; else the backend's default
   maxTokens: number;
   effort?: 'low' | 'medium' | 'high';
-  timeoutMs: number;
+  timeoutMs: number;       // per attempt
+  seed?: number;           // the repeat index; varies deterministic backends, never sent to a model
 }
 
 export interface LlmResult {
@@ -36,15 +38,17 @@ export interface LlmProvider {
 }
 ```
 
-Callers always validate `text` with the zod schema from `packages/contracts`. On a parse failure they make one repair call ("Return only valid JSON matching the schema; here is your previous answer and the error"), and after that the job fails. Images are dropped automatically for providers with `images: false`.
+Callers always validate `text` with the zod schema from `packages/contracts` (`completeStructured` in `src/llm/structured.ts`). On a parse failure they make one repair call ("Return only valid JSON matching the schema; here is your previous answer and the error"), and after that the job fails. Images are dropped automatically for providers with `images: false`.
+
+Failures are an `LlmError` with `retryable`: timeouts, network errors, 408/409/425/429 and 5xx are retryable (the adapter retries them first, with jittered exponential backoff and `Retry-After`); other 4xx and refusals are not. An agent run that ends in invalid output or a non-retryable error dead-letters its job with the reason; a retryable one goes back through the retry queues.
 
 ## 2. Adapters
 
 | `kind` | Covers | Notes |
 |---|---|---|
 | `openai-compatible` | `llm-bridge`, Ollama (`/v1`), vLLM, LM Studio, OpenAI, OpenRouter, any compatible server | `POST {baseUrl}/chat/completions`. Uses `response_format: { type: "json_schema" }` when `structuredOutput: native`; otherwise puts the schema in the prompt. |
-| `anthropic` | Claude API | Official `@anthropic-ai/sdk`, structured outputs, default model `claude-opus-5-5` |
-| `fake` | tests, offline demo | Deterministic, seeded verdicts that differ by persona, so aggregation and UI work with no model |
+| `anthropic` | Claude API | Not implemented yet: a role pointing at it is refused at startup. Planned: official `@anthropic-ai/sdk`, structured outputs, default model `claude-opus-5-5` |
+| `fake` | tests, offline demo | Deterministic, seeded verdicts that differ by persona, so aggregation and UI work with no model. It reads the timeline text, so its scores follow the footage, and answers the `persona_verdict` and `editor_review` schemas |
 
 ## 3. Configuration
 
@@ -63,8 +67,9 @@ LLM_ROLE_PERSONA=bridge          # or ollama-mini:qwen3:8b, anthropic:claude-opu
 ```
 
 - An event's `swarm_config.roles` can override the env defaults per role.
-- `backendId:model` picks a model; a bare `backendId` uses the backend's default.
-- `concurrency` becomes the RabbitMQ prefetch for jobs routed to that backend.
+- `backendId:model` picks a model; a bare `backendId` uses the backend's default (`"model"` in its entry). An openai-compatible role with neither is refused at startup.
+- `concurrency` caps calls in flight per backend inside the worker, and becomes the RabbitMQ prefetch for jobs routed to that backend.
+- `retries` (openai-compatible, default 2) is how many times the adapter retries a retryable failure before the job itself fails.
 
 ## 4. `llm-bridge` (runs on the Mac mini)
 

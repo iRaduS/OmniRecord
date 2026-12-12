@@ -1,0 +1,183 @@
+{
+  "dossier": {
+    "durationS": 15.4,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "shots": [
+      {
+        "n": 1,
+        "start": 0,
+        "end": 2.42,
+        "clipId": "0b6f3c1e-2a4d-4e8f-9a1b-3c5d7e9f1a20",
+        "kind": "fan",
+        "quality": {
+          "sharpness": 0.82,
+          "exposure": 0.61,
+          "blownHighlights": 0.04,
+          "shake": 0.12,
+          "vertical": true,
+          "labels": ["sharp", "steady"]
+        },
+        "frames": ["frames/1-1.jpg", "frames/1-2.jpg"]
+      },
+      {
+        "n": 2,
+        "start": 2.42,
+        "end": 4.35,
+        "clipId": "1c7a4d2f-3b5e-4f9a-8b2c-4d6e8f0a2b31",
+        "kind": "fan",
+        "quality": {
+          "sharpness": 0.35,
+          "exposure": 0.18,
+          "blownHighlights": 0.01,
+          "shake": 0.71,
+          "vertical": true,
+          "labels": ["shaky", "dark"]
+        },
+        "frames": ["frames/2-1.jpg"]
+      },
+      {
+        "n": 3,
+        "start": 4.35,
+        "end": 7.74,
+        "clipId": "2d8b5e3a-4c6f-4a0b-9c3d-5e7f9a1b3c42",
+        "kind": "fan",
+        "quality": {
+          "sharpness": 0.9,
+          "exposure": 0.66,
+          "blownHighlights": 0.06,
+          "shake": 0.09,
+          "vertical": true,
+          "labels": ["sharp", "well-lit"]
+        },
+        "frames": ["frames/3-1.jpg", "frames/3-2.jpg"]
+      },
+      {
+        "n": 4,
+        "start": 7.74,
+        "end": 8.71,
+        "clipId": null,
+        "kind": "generated",
+        "quality": {
+          "sharpness": 0.55,
+          "exposure": 0.5,
+          "blownHighlights": 0.1,
+          "shake": 0.0,
+          "vertical": true,
+          "labels": []
+        },
+        "frames": ["frames/4-1.jpg"]
+      },
+      {
+        "n": 5,
+        "start": 8.71,
+        "end": 12.3,
+        "clipId": "3e9c6f4b-5d7a-4b1c-8d4e-6f8a0b2c4d53",
+        "kind": "fan",
+        "quality": {
+          "sharpness": 0.6,
+          "exposure": 0.88,
+          "blownHighlights": 0.41,
+          "shake": 0.3,
+          "vertical": true,
+          "labels": ["blown-out"]
+        },
+        "frames": ["frames/5-1.jpg", "frames/5-2.jpg", "frames/5-3.jpg"]
+      },
+      {
+        "n": 6,
+        "start": 12.3,
+        "end": 15.4,
+        "clipId": "4fad7a5c-6e8b-4c2d-9e5f-7a9b1c3d5e64",
+        "kind": "fan",
+        "quality": {
+          "sharpness": 0.22,
+          "exposure": 0.52,
+          "blownHighlights": 0.03,
+          "shake": 0.25,
+          "vertical": true,
+          "labels": ["soft"]
+        },
+        "frames": ["frames/6-1.jpg"]
+      }
+    ],
+    "audio": {
+      "lufs": -9.8,
+      "clippingRatio": 0.001,
+      "energyHalfSec": [
+        0.22, 0.25, 0.28, 0.3, 0.33, 0.35, 0.38, 0.4, 0.42, 0.45, 0.48, 0.5, 0.52, 0.55, 0.58, 0.62,
+        1.0, 0.97, 0.95, 0.92, 0.9, 0.88, 0.86, 0.85, 0.8, 0.75, 0.7, 0.66, 0.62, 0.58, 0.55
+      ],
+      "tempoBpm": 124.0,
+      "beatsS": [
+        0.48, 0.97, 1.45, 1.94, 2.42, 2.9, 3.39, 3.87, 4.35, 4.84, 5.32, 5.81, 6.29, 6.77, 7.26,
+        7.74, 8.23, 8.71, 9.19, 9.68, 10.16, 10.65, 11.13, 11.61, 12.1, 12.58, 13.06, 13.55, 14.03,
+        14.52, 15.0
+      ],
+      "rises": [
+        { "t": 2.4, "strength": 0.3 },
+        { "t": 7.8, "strength": 0.83 }
+      ],
+      "cutsOnBeat": 0.8
+    },
+    "contributors": { "distinctClips": 5, "distinctSubmissions": 4 }
+  },
+  "perception": [
+    {
+      "n": 1,
+      "whatHappens": "Stage lights come on as the artist walks out",
+      "view": "front of the floor, centre",
+      "performerVisible": true,
+      "crowdVisible": true,
+      "moment": "intro",
+      "obstruction": "none",
+      "onScreenText": "none",
+      "visualEnergy": 7
+    },
+    {
+      "n": 2,
+      "whatHappens": "Phones held up in the dark crowd, the stage far away",
+      "view": "middle of the crowd",
+      "performerVisible": false,
+      "crowdVisible": true,
+      "moment": "verse",
+      "obstruction": "phone screens in the lower third",
+      "onScreenText": "@ana.pop",
+      "visualEnergy": 4
+    },
+    {
+      "n": 3,
+      "whatHappens": "The artist sings the chorus at the edge of the stage",
+      "view": "front row, left",
+      "performerVisible": true,
+      "crowdVisible": false,
+      "moment": "chorus",
+      "obstruction": "",
+      "onScreenText": "",
+      "visualEnergy": 8
+    },
+    {
+      "n": 4,
+      "whatHappens": "A light sweep bridges two angles of the stage",
+      "view": "generated",
+      "performerVisible": false,
+      "crowdVisible": false,
+      "moment": "build",
+      "obstruction": "none",
+      "onScreenText": "none",
+      "visualEnergy": 6
+    },
+    {
+      "n": 5,
+      "whatHappens": "The drop hits and the whole floor jumps under white strobes",
+      "view": "back of the floor, high",
+      "performerVisible": true,
+      "crowdVisible": true,
+      "moment": "drop",
+      "obstruction": "none",
+      "onScreenText": "none",
+      "visualEnergy": 10
+    }
+  ]
+}
