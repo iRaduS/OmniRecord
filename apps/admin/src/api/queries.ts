@@ -3,12 +3,16 @@ import { toast } from '@omnirecord/ui';
 import { z } from 'zod';
 import { api, errorMessage } from './client';
 import {
+  ArtistSchema,
   CandidatesResponseSchema,
+  ClipMediaSchema,
   ClipPageSchema,
   CreatedRenderSchema,
   CreditsSchema,
   EventDetailSchema,
   EventListSchema,
+  TrackSchema,
+  TrackUploadSchema,
   JobListSchema,
   MeSchema,
   PersonaSchema,
@@ -19,7 +23,9 @@ import {
   UploadLinkListSchema,
   UploadLinkSchema,
   ClipSchema,
+  type ArtistLinksInput,
   type Clip,
+  type CreateEventBody,
   type PersonasResponse,
 } from '@omnirecord/contracts';
 
@@ -51,7 +57,12 @@ export const useEvent = (org: string, ev: string, live = false) =>
     queryKey: qk.event(org, ev),
     queryFn: () => api(EventDetailSchema, 'GET', `/orgs/${org}/events/${ev}`),
     refetchInterval: (q) =>
-      live || ['rendering', 'scoring'].includes(q.state.data?.status ?? '') ? 4000 : false,
+      live ||
+      ['rendering', 'scoring'].includes(q.state.data?.status ?? '') ||
+      q.state.data?.track?.status === 'probing' ||
+      q.state.data?.personaStatus === 'pending'
+        ? 4000
+        : false,
   });
 
 export const useLinks = (org: string, ev: string) =>
@@ -147,7 +158,7 @@ export const usePersonas = (org: string, ev: string) =>
   useQuery({
     queryKey: qk.personas(org, ev),
     queryFn: () => api(PersonasResponseSchema, 'GET', `/orgs/${org}/events/${ev}/personas`),
-    refetchInterval: (q) => (q.state.data?.status === 'pending' ? 5000 : false),
+    refetchInterval: (q) => (q.state.data?.status === 'pending' ? 4000 : false),
   });
 
 /** Enable and weight changes are optimistic, with rollback. */
@@ -285,4 +296,64 @@ export const useJobs = (org: string, ev: string) =>
       q.state.data?.items.some((j) => j.status === 'running' || j.status === 'queued')
         ? 3000
         : false,
+  });
+
+/* ---------- Event setup: create, artist links, the song, personas ---------- */
+
+export function useCreateEvent(org: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateEventBody) =>
+      api(EventDetailSchema, 'POST', `/orgs/${org}/events`, body),
+    onSuccess: (event) => {
+      qc.setQueryData(qk.event(org, event.id), event);
+      void qc.invalidateQueries({ queryKey: qk.events(org) });
+      toast.success('Event created');
+    },
+  });
+}
+
+export function useSaveArtistLinks(org: string, ev: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { artistId: string; links: ArtistLinksInput }) =>
+      api(ArtistSchema, 'PATCH', `/orgs/${org}/artists/${v.artistId}`, { links: v.links }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.event(org, ev) });
+      toast.success('Links saved');
+    },
+  });
+}
+
+/** The Personas button: starts (or restarts) ingestion with the artist's links. */
+export function useBuildPersonas(org: string, ev: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api(PersonasResponseSchema, 'POST', `/orgs/${org}/events/${ev}/ingestion`, {}),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.personas(org, ev), data);
+      void qc.invalidateQueries({ queryKey: qk.event(org, ev) });
+      void qc.invalidateQueries({ queryKey: qk.jobs(org, ev) });
+      toast.success('Building personas');
+    },
+    onError: (e) => toast.error(`Couldn't start the personas. ${errorMessage(e)}`),
+  });
+}
+
+export const startTrackUpload = (
+  org: string,
+  ev: string,
+  body: { filename: string; mime: string; sizeBytes: number },
+) => api(TrackUploadSchema, 'POST', `/orgs/${org}/events/${ev}/track`, body);
+
+export const completeTrackUpload = (org: string, ev: string) =>
+  api(TrackSchema, 'POST', `/orgs/${org}/events/${ev}/track/complete`, {});
+
+export const useClipMedia = (org: string, clipId: string | null) =>
+  useQuery({
+    queryKey: ['orgs', org, 'clips', clipId ?? 'none', 'media'],
+    queryFn: () => api(ClipMediaSchema, 'GET', `/orgs/${org}/clips/${clipId}/media`),
+    enabled: !!clipId,
+    staleTime: 10 * 60_000,
   });

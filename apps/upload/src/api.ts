@@ -83,8 +83,20 @@ export const completeSubmission = (id: string, token: string, uploadedClipIds: s
     { uploadedClipIds },
     token,
   );
-export const retryClip = (id: string, token: string, clipId: string) =>
-  call(RetryClipSchema, 'POST', `/public/submissions/${id}/clips/${clipId}/retry`, {}, token);
+/** A new presigned PUT; when the fan picked a different file, its details come along. */
+export const retryClip = (
+  id: string,
+  token: string,
+  clipId: string,
+  file?: { filename: string; mime: string; sizeBytes: number },
+) =>
+  call(
+    RetryClipSchema,
+    'POST',
+    `/public/submissions/${id}/clips/${clipId}/retry`,
+    file ?? {},
+    token,
+  );
 export const getSubmission = (id: string, token: string) =>
   call(SubmissionStatusSchema, 'GET', `/public/submissions/${id}`, undefined, token);
 

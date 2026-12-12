@@ -144,3 +144,46 @@ export function errorMessage(e: unknown): string {
   if (e instanceof Error) return e.message;
   return 'The request failed.';
 }
+
+/**
+ * PUT a file straight to storage with a presigned URL (files never pass through the API). XHR, for
+ * real upload progress. Demo data has no storage, so there the progress is simulated.
+ */
+export function putToStorage(
+  target: { putUrl: string; headers: Record<string, string> },
+  file: File,
+  onProgress: (fraction: number) => void,
+): Promise<void> {
+  if (isDemo()) {
+    return new Promise((resolve) => {
+      const started = Date.now();
+      const tick = () => {
+        const p = Math.min(1, (Date.now() - started) / 1800);
+        onProgress(p);
+        if (p < 1) setTimeout(tick, 120);
+        else resolve();
+      };
+      tick();
+    });
+  }
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', target.putUrl);
+    Object.entries(target.headers).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300
+        ? resolve()
+        : reject(
+            new ApiFailure(
+              `Storage refused the upload (${xhr.status}).`,
+              'put_failed',
+              xhr.status,
+              true,
+            ),
+          );
+    xhr.onerror = () =>
+      reject(new ApiFailure('The connection to storage dropped.', 'network', 0, true));
+    xhr.send(file);
+  });
+}

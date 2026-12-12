@@ -1,8 +1,10 @@
 import { Card, Chip, EmptyState, Button, Mark, Skeleton } from '@omnirecord/ui';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
-import { useEvents } from '../api/queries';
+import { useEvents, useMe } from '../api/queries';
 import { AppShell } from '../components/AppShell';
+import { CreateEventDialog } from '../components/CreateEventDialog';
 import { QueryError, SectionTitle } from '../components/states';
 import { STATUS_LABEL, STATUS_TONE, eventDate } from '../lib';
 
@@ -17,6 +19,21 @@ const PERSONA_TEXT = {
 export function EventsPage() {
   const { orgId = '' } = useParams();
   const events = useEvents(orgId);
+  const me = useMe();
+  const role = me.data?.memberships.find((m) => m.orgId === orgId)?.role;
+  const canCreate = role === 'owner' || role === 'admin';
+  const [creating, setCreating] = useState(false);
+  const createButton = (variant: 'primary' | 'secondary') => (
+    <Button
+      variant={variant}
+      disabled={!canCreate}
+      title={canCreate ? undefined : 'Only admins and owners create events'}
+      onClick={() => setCreating(true)}
+    >
+      {variant === 'secondary' ? <Plus aria-hidden /> : null}
+      Create event
+    </Button>
+  );
   return (
     <AppShell orgId={orgId}>
       <div className="flex flex-col gap-1 pt-4">
@@ -24,16 +41,7 @@ export function EventsPage() {
           Events
         </h1>
       </div>
-      <SectionTitle
-        aside={
-          <Button variant="secondary" disabled title="Event creation arrives with the API">
-            <Plus aria-hidden />
-            Create event
-          </Button>
-        }
-      >
-        Your events
-      </SectionTitle>
+      <SectionTitle aside={createButton('secondary')}>Your events</SectionTitle>
       {events.isPending ? (
         <div
           className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))]"
@@ -51,7 +59,7 @@ export function EventsPage() {
           retrying={events.isFetching}
         />
       ) : events.data.items.length === 0 ? (
-        <EmptyState title="Create your first event" action={<Button disabled>Create event</Button>}>
+        <EmptyState title="Create your first event" action={createButton('primary')}>
           An event gets its own upload link and QR code. Fans add clips; the Swarm picks the edit.
         </EmptyState>
       ) : (
@@ -110,6 +118,7 @@ export function EventsPage() {
           ))}
         </ul>
       )}
+      <CreateEventDialog orgId={orgId} open={creating} onOpenChange={setCreating} />
     </AppShell>
   );
 }
