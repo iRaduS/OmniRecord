@@ -44,6 +44,6 @@ Rebuild `packages/*` (`yarn build:packages`) after changing them: services and a
 - yarn (classic) workspaces, Node 22, TypeScript `strict`
 - NestJS on Fastify, Swagger at `/docs`, config through `@nestjs/config` with a zod-validated env, logs as JSON (pino) with `correlationId`
 - React: Vite, Tailwind v4, shadcn/ui, TanStack Query, React Router, sonner for toasts
-- Python: 3.12, uv, ruff, pytest
+- Python: 3.12, uv, ruff, pytest. Exception: `services/omnimix` is the GPU pipeline (Python 3.13, its own venv on dgx11; see its README)
 - REST paths are versioned (`/v1/...`). JSON is camelCase on the wire and snake_case in the database (Prisma `@map`).
 - Commits: imperative mood, no Co-Authored-By trailers
