@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import {
+  AnalyzerResultMessageSchema,
   CONTRACT_VERSION,
   IngestionRequestPayloadSchema,
   IngestionResultSchema,
@@ -130,4 +133,21 @@ describe('analyzer result message', () => {
   it('builds the routing key from the job type', () => {
     assert.equal(analyzerResultRoutingKey('media.probe'), 'results.analyzer.media.probe');
   });
+
+  // Written by the Python analyzer (`uv run python -m tests.contract_fixtures` in
+  // services/analyzer), so the pydantic mirrors and these zod schemas meet on the same bytes.
+  const dir = resolve(__dirname, 'fixtures', 'analyzer');
+  const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
+
+  it('has fixtures for every result variant', () => {
+    assert.ok(files.length >= 7, `only ${files.length} fixtures in ${dir}`);
+  });
+
+  for (const file of files) {
+    it(`parses ${file} from the Python analyzer`, () => {
+      const message: unknown = JSON.parse(readFileSync(resolve(dir, file), 'utf8'));
+      const parsed = AnalyzerResultMessageSchema.safeParse(message);
+      assert.ok(parsed.success, parsed.error?.message);
+    });
+  }
 });

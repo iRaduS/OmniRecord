@@ -1,0 +1,29 @@
+{
+  "jobId": "0f8a7c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b",
+  "type": "media.probe",
+  "attempt": 1,
+  "correlationId": "event:3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10",
+  "occurredAt": "2026-12-12T15:04:05Z",
+  "result": {
+    "status": "rejected",
+    "kind": "clip",
+    "refId": "3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10",
+    "reason": "too_long",
+    "message": "The clip is 20.0 s long; the limit is 15.25 s.",
+    "probe": {
+      "sizeBytes": 18874368,
+      "durationS": 20.0,
+      "container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "hasVideo": true,
+      "hasAudio": true,
+      "videoCodec": "hevc",
+      "audioCodec": "aac",
+      "width": 1080,
+      "height": 1920,
+      "rotation": 90,
+      "fps": 29.97,
+      "audioSampleRate": 44100,
+      "audioChannels": 2
+    }
+  }
+}

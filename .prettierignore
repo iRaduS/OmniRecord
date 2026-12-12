@@ -10,3 +10,5 @@ packages/db/prisma/migrations
 design/tokens/encore-theme.css
 design/tokens/encore.tokens.json
 packages/ui/src/styles/theme.css
+# Written by services/analyzer (python -m tests.contract_fixtures); compared byte for byte there.
+packages/contracts/test/fixtures/

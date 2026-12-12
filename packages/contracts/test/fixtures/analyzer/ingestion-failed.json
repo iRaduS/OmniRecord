@@ -1,0 +1,14 @@
+{
+  "jobId": "0f8a7c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b",
+  "type": "ingestion.request",
+  "attempt": 1,
+  "correlationId": "event:3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10",
+  "occurredAt": "2026-12-12T15:04:05Z",
+  "result": {
+    "status": "failed",
+    "requestId": "a6c2b1de-1f0e-4c3b-9a2d-5e6f7a8b9c0d",
+    "code": "account_not_found",
+    "message": "No TikTok account for this handle.",
+    "retryable": false
+  }
+}
