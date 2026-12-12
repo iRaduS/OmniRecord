@@ -134,7 +134,8 @@
     }
 
     /* ---------- FEO: the curve draws ---------- */
-    .feo-curve svg {
+    /* Only the plot: legend sigils and the toggle's icon are svgs too. */
+    .feo-curve svg[data-chart-plot] {
       animation: draw-across var(--scroll-ease) both;
       animation-timeline: view();
       animation-range: cover 8vh cover 48vh;

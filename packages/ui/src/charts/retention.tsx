@@ -147,6 +147,7 @@ export function RetentionCurve({
           height={H}
           viewBox={`0 0 ${W} ${H}`}
           className="block overflow-visible"
+          data-chart-plot=""
           aria-hidden
         >
           <defs>

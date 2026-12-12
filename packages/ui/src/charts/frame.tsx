@@ -1,5 +1,5 @@
 import { Table2, ChartSpline } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import type { PersonaSlot } from '../brand/PersonaSigil';
 
@@ -12,20 +12,24 @@ export interface PersonaInfo {
   slot: PersonaSlot;
 }
 
-/** Track an element's width so SVG text never stretches (no preserveAspectRatio="none" on text). */
+/**
+ * Track an element's width so SVG text never stretches (no preserveAspectRatio="none" on text).
+ * Returns a callback ref: the observer follows the element, so a chart that unmounts (its table view)
+ * and mounts again is measured afresh. A detached element reports 0 and is ignored.
+ */
 export function useElementWidth<T extends HTMLElement>(initial = 320) {
-  const ref = useRef<T>(null);
+  const [el, setEl] = useState<T | null>(null);
   const [width, setWidth] = useState(initial);
   useEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(Math.max(120, Math.round(entry.contentRect.width)));
+      const w = entry?.contentRect.width ?? 0;
+      if (w > 0) setWidth(Math.max(120, Math.round(w)));
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-  return [ref, width] as const;
+  }, [el]);
+  return [setEl, width] as const;
 }
 
 /**
@@ -48,6 +52,7 @@ export function ChartFrame({
   children: ReactNode;
   className?: string;
   titleClassName?: string;
+  /** A note about the chart (a legend line, how to read it). Shown with the chart only, never the table. */
   footer?: ReactNode;
   hideToggle?: boolean;
 }) {
@@ -72,7 +77,7 @@ export function ChartFrame({
               type="button"
               aria-pressed={asTable}
               onClick={() => setAsTable((v) => !v)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-link hover:underline [&_svg]:size-4"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-xs font-semibold text-link hover:underline [&_svg]:size-4"
             >
               {asTable ? <ChartSpline aria-hidden /> : <Table2 aria-hidden />}
               {asTable ? 'View as chart' : 'View as table'}
@@ -87,7 +92,7 @@ export function ChartFrame({
           {children}
         </div>
       )}
-      {footer}
+      {asTable ? null : footer}
     </figure>
   );
 }
