@@ -55,6 +55,13 @@ Output: `analysis/dossier.json` plus `analysis/frames/*.jpg` (512 px wide).
 }
 ```
 
+The schema is `CandidateDossierSchema` in `packages/contracts/src/swarm.ts` (the analyzer validates against its JSON Schema). Decided with M4:
+- `shots` are numbered 1, 2, 3… in playback order with no gaps, and `end > start`. `clipId` is the EDL's clip id, or `null` for generated shots and for cuts detected without an EDL. `frames` (at most 4) are relative to the analysis prefix.
+- `quality.labels` lists only what stands out, from a fixed vocabulary: `sharp`, `soft`, `steady`, `shaky`, `dark`, `well-lit`, `blown-out`. An unremarkable shot has none.
+- `audio.energyHalfSec` is scaled so the loudest half-second of this video is 1. `tempoBpm` is `null` when no tempo is found.
+- `audio.cutsOnBeat` is the share of cuts within 0.1 s of a beat in `beatsS`.
+- `test/fixtures/candidate-analysis.json` in the swarm-worker is a complete example (dossier plus perception).
+
 Lessons from the prototype that carry over:
 - Detect cuts with per-frame light normalization, so strobes and pyro don't count as cuts.
 - Measure sharpness relative to the rest of the video, not against an absolute threshold.
@@ -75,15 +82,26 @@ The perception is then rendered into a deterministic **timeline text**. This is 
 
 ```
 VIDEO A (3:01, 74 shots from 41 fan clips; 2 generated transitions)
-Format: fan-filmed concert clips edited together over the song.
+Format: Vertical video, fan-filmed concert clips edited together over the song.
 Music energy per 10s: ▂▃▅▇█▇▅▆██▇▅▃▂▃▅▇█   tempo ~124 BPM
 Big energy rises at: 0:47, 1:52, 2:30   Cuts on the beat: 78%
+Sound: -9.8 LUFS, clipping on 0.1% of samples
 
 [0:00-0:02] SHOT 1 (2.1s; sharp, steady; music ▃)
    Wide shot of the stage lights coming on, crowd silhouettes
    view: back of the floor; shows: performer, crowd; moment: intro; visual energy 6/10
+
+[0:02-0:04] SHOT 2 (1.9s; shaky, dark; cut on the beat; music ▄)
+   Phones held up in the dark crowd, the stage far away
+   view: middle of the crowd; shows: crowd; moment: verse; visual energy 4/10; obstruction: phone screens in the lower third; on-screen text: "[handle]"
 …
 ```
+
+Rendering rules (`src/perception/timeline.ts`, pinned by `test/timeline.test.ts`):
+- Every candidate is "VIDEO A" to its agents, so a letter or an order can't bias them.
+- A shot's music block is the mean of the half-second energy windows inside it, on 8 levels (▁ to █). A cut within 0.1 s of a beat is "on the beat". Rises weaker than 0.5 are not listed, and at most the 6 strongest are.
+- Generated shots say `generated transition`. Clip ids, contributor names and OmniMix metadata never appear.
+- Every free-text field from perception (and from persona cards) is scrubbed before it reaches a prompt: emails, links, @handles and phone numbers become `[email]`, `[link]`, `[handle]`, `[number]`. A caption can read a fan's watermark off the screen.
 
 Backends that accept images also get the **hook frames** (the first 3 seconds) and one contact sheet. Text-only backends get the timeline alone.
 
@@ -104,7 +122,7 @@ One call per candidate (`roles.editor`) with the full timeline and the dossier n
 | `arc` | Build, peak, release across the 3 minutes |
 | `artistVisibility` | Enough clear shots of the performer at the key moments |
 
-`craftScore` is their mean, and it enters the FEO score with weight `feoWeights.craft`. **Personas never see the editor's output.**
+`craftScore` is their mean, computed by us, not by the model, and it enters the FEO score with weight `feoWeights.craft`. **Personas never see the editor's output.** The reply is `EditorReviewSchema` (`{ notes, craft }`, notes first for the same reason as the verdict's field order). The editor also gets a measurements block: shot count and lengths, distinct clips and submissions, generated transitions, cuts on the beat, loudness, clipping and picture issues by label.
 
 ## 5. Stage D: persona agents (`swarm.evaluate`)
 
@@ -121,7 +139,7 @@ One call per candidate (`roles.editor`) with the full timeline and the dossier n
 - **User:** the anonymized timeline ("Video A"), plus hook frames when the backend supports images, and the duration bounds.
 - **Never:** the editor review, other personas' verdicts, other candidates, OmniMix metadata, contributor names.
 
-### Verdict schema (`packages/contracts/src/swarm/verdict.ts`)
+### Verdict schema (`VerdictSchema` in `packages/contracts/src/swarm.ts`)
 
 The field order is deliberate: the agent notices and reacts first and scores last, which makes smaller models noticeably more coherent.
 
@@ -146,9 +164,9 @@ The field order is deliberate: the agent notices and reacts first and scores las
 ```
 
 All scores are integers 0–100. Validation:
-1. Parse with zod. On failure, make one repair call; after that the job fails.
-2. Clamp ranges. Require `watchedUntilS ≤ duration` and shot numbers to be in range.
-3. Flag an anomaly when `overall` differs from the weighted criteria mean by more than 25 points. Anomalies are kept and shown, not dropped.
+1. Parse with zod. On failure, make one repair call (the text parts of the request, the rejected answer and the zod error). If that fails too, the persona run fails as non-retryable with `invalid persona_verdict after one repair: <reason>`. A backend's permanent refusal (4xx, refusal) also fails the run; timeouts, 429, 5xx and network errors retry the job.
+2. Clamp ranges: `watchedUntilS` and moment times above the duration, and shot numbers above the shot count, are clamped to the bound and the clamp is recorded. The rest of the verdict is still usable, so it is not rejected. The JSON Schema sent with each call already carries this video's bounds, so backends with native structured output enforce them.
+3. Flag an anomaly when `overall` differs from `taste` (the criteria mean weighted by `criteriaWeights`) by more than 25 points, strictly. Anomalies are kept and shown, not dropped.
 
 ### FEO criteria (persona side)
 
@@ -217,6 +235,27 @@ default feoWeights = { absolute: 0.5, relative: 0.3, craft: 0.2 }
 
 Top-K (default 3) are marked `rank ≤ topK`, and the event moves to `review`.
 
+### Decisions made while implementing (M4)
+
+The formulas above left these open; `test/aggregate.test.ts` checks each one with hand-worked numbers.
+
+| Question | Decision |
+|---|---|
+| Repeats | A persona's taste, watch, share and criteria are averaged over its valid repeats first. ps is linear, so this equals the mean of per-repeat scores. |
+| A persona has no valid verdict for a candidate | Persona weights are renormalized over the personas that did answer, for A, criteria, share intent, disagreement and retention. The failure stays visible in `byPersona` with its error. |
+| `std` in z | Population std over the candidates that persona scored, with a floor of 1 point: `z = (ps − mean) / max(std, 1)`. Without the floor, a persona that rates 70 and 70.5 would weigh that half-point like a full standard deviation. |
+| Σ w·z with missing personas | Same renormalized weights as for A. With fewer than two scored candidates, R = A. |
+| Editor pass failed | C is null and FEO renormalizes: `round((wa·A + wr·R) / (wa + wr))`. |
+| Rounding | FEO rounds the unrounded parts (`Math.round`). A, R, C, criteria, share intent, disagreement and the per-persona parts are reported to 1 decimal, retention to 4. |
+| Retention range | t = 0 … floor(D). A full watch stays at 1 on the last sample. With repeats, a persona contributes the share of its repeats still watching. |
+| Hook retention and half-life | retention[3] (the last sample if the video is shorter). Half-life is the first t with retention < 0.5. |
+| Disagreement | Weighted population std of ps(c,·); polarizing means strictly over 20. |
+| Ties | FEO as displayed (the integer), then hook retention (4 decimals) higher, then disagreement (1 decimal) lower, then OmniMix's candidate index, then id. Compared at displayed precision so float noise can't decide. |
+| Candidates without any verdict | feo, absolute, relative and the other scores are null; they rank after every scored candidate and never enter the top K. |
+| `topComments` | The first valid repeat's comment per persona, by persona weight (then key). |
+
+The output shape is `CandidateScoreSchema` in `packages/contracts/src/swarm.ts`: the same fields and types the admin Results screen renders, plus `candidateId`, `polarizing` and `topComments`. The API adds the candidate's letter, status, duration, poster, editor note and credits.
+
 ## 7. Per-event configuration (`events.swarm_config`)
 
 ```json
@@ -246,7 +285,7 @@ The prototype measured 8 personas × 2 videos in ~20 s on a hosted model, and ~9
 
 ## 9. Quality and calibration
 
-- **Sanity set** (`services/swarm-worker/test/sanity/`): three edits of the same show (a strong human edit, a naive beat-cut, a deliberately bad cut). The swarm must rank them strong > naive > bad on every configured backend. Run it before a demo and after any prompt change.
+- **Sanity set** (`services/swarm-worker/src/fixtures/candidates.ts`): three edits of the same show (a strong human edit, a naive beat-cut, a deliberately bad cut), generated from a fixed seed. The swarm must rank them strong > naive > bad on every configured backend. `yarn workspace @omnirecord/swarm-worker swarm:dry-run` runs it on the fake backend (`test/pipeline.test.ts` checks it); add `--use-env` to run it on the backends in `.env`. Run it before a demo and after any prompt change.
 - **Stability:** score the same render twice; the Spearman correlation of the rankings should be ≥ 0.7. If it is lower, raise `repeats`.
 - **Persona differentiation:** personas must disagree in the expected directions (the audio purist punishes bad sound; the casual scroller punishes a slow intro). A swarm that agrees on everything is one persona with five names.
 - **Closing the loop (after the POC):** publish winners, pull real reach, watch time and shares from the platform APIs, and fit `criteriaWeights`, `feoWeights` and the persona weights against real outcomes. That feedback loop is what turns FEO from a heuristic into a model.
@@ -255,13 +294,19 @@ The prototype measured 8 personas × 2 videos in ~20 s on a hosted model, and ~9
 
 ```
 src/
-  llm/            provider interface + adapters (openai-compatible, anthropic, fake)
-  perception/     shot batching, vision prompt, timeline renderer
-  editor/         editor prompt + schema
-  personas/       persona prompt renderer, evaluate handler, validation
-  aggregate/      pure scoring functions (unit-tested), aggregate handler
-  jobs/           RabbitMQ consumers, job row lifecycle
+  llm/            provider interface, registry (roles → backend + model), openai-compatible and fake
+                  adapters, concurrency limiter, retry with backoff, structured output with one repair
+  perception/     timeline renderer (shot batching and the vision prompt: next)
+  editor/         editor prompt, measurements, craftScore
+  personas/       persona prompt, verdict checks, evaluate
+  aggregate/      pure scoring functions and aggregateRender
+  swarm/          the in-memory pipeline for one render (dry run, sanity set)
+  fixtures/       fixture personas and the sanity-set candidates
+  jobs/           RabbitMQ consumers (stubbed until the database wiring), job error mapping
+  dry-run.ts      yarn swarm:dry-run
 test/
-  aggregate.spec.ts   formulas against hand-computed fixtures
-  sanity/             sanity-set runner
+  aggregate.test.ts   formulas against hand-computed fixtures
+  timeline.test.ts    timeline format against a hand-written analysis fixture
+  pipeline.test.ts    sanity set on the fake backend
+  live.test.ts        optional, against a real openai-compatible endpoint (needs LLM_BACKENDS)
 ```
