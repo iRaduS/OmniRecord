@@ -3,6 +3,12 @@ import { toast } from '@omnirecord/ui';
 import { z } from 'zod';
 import { api, errorMessage } from './client';
 import {
+  AuthOptionsSchema,
+  CreateInvitationResultSchema,
+  InvitationListSchema,
+  MemberListSchema,
+  MemberSchema,
+  OrgSchema,
   ArtistSchema,
   CandidatesResponseSchema,
   ClipMediaSchema,
@@ -26,11 +32,16 @@ import {
   type ArtistLinksInput,
   type Clip,
   type CreateEventBody,
+  type CreateInvitationBody,
+  type OrgRole,
   type PersonasResponse,
 } from '@omnirecord/contracts';
 
 export const qk = {
   me: ['me'] as const,
+  authOptions: ['auth', 'options'] as const,
+  members: (org: string) => ['orgs', org, 'members'] as const,
+  invitations: (org: string) => ['orgs', org, 'invitations'] as const,
   events: (org: string) => ['orgs', org, 'events'] as const,
   event: (org: string, ev: string) => ['orgs', org, 'events', ev] as const,
   links: (org: string, ev: string) => ['orgs', org, 'events', ev, 'links'] as const,
@@ -357,3 +368,93 @@ export const useClipMedia = (org: string, clipId: string | null) =>
     enabled: !!clipId,
     staleTime: 10 * 60_000,
   });
+
+/* ---------- Organisations, members and invites ---------- */
+
+export const useAuthOptions = () =>
+  useQuery({
+    queryKey: qk.authOptions,
+    queryFn: () => api(AuthOptionsSchema, 'GET', '/auth/options'),
+    staleTime: 300_000,
+  });
+
+export function useCreateOrg() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string; kind: 'organizer' | 'label' | 'artist_team' }) =>
+      api(OrgSchema, 'POST', '/orgs', body),
+    onSuccess: (org) => {
+      localStorage.setItem('omni-org', org.id);
+      void qc.invalidateQueries({ queryKey: qk.me });
+      toast.success(`${org.name} created`);
+    },
+  });
+}
+
+export const useMembers = (org: string) =>
+  useQuery({
+    queryKey: qk.members(org),
+    queryFn: () => api(MemberListSchema, 'GET', `/orgs/${org}/members`),
+    enabled: !!org,
+  });
+
+export const useInvitations = (org: string, enabled: boolean) =>
+  useQuery({
+    queryKey: qk.invitations(org),
+    queryFn: () => api(InvitationListSchema, 'GET', `/orgs/${org}/invitations`),
+    enabled: !!org && enabled,
+  });
+
+/** Someone with an account is added at once; anyone else gets an invite link to send. */
+export function useInvite(org: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateInvitationBody) =>
+      api(CreateInvitationResultSchema, 'POST', `/orgs/${org}/invitations`, body),
+    onSuccess: (res) => {
+      void qc.invalidateQueries({ queryKey: qk.members(org) });
+      void qc.invalidateQueries({ queryKey: qk.invitations(org) });
+      if (res.status === 'added') toast.success(`${res.member.displayName} added`);
+      else toast.success('Invite ready: send them the link');
+    },
+  });
+}
+
+export function useRevokeInvite(org: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(z.null(), 'DELETE', `/orgs/${org}/invitations/${id}`),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.invitations(org) });
+      toast.success('Invite cancelled');
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useChangeRole(org: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { userId: string; role: OrgRole }) =>
+      api(MemberSchema, 'PATCH', `/orgs/${org}/members/${v.userId}`, { role: v.role }),
+    onSuccess: (m) => {
+      void qc.invalidateQueries({ queryKey: qk.members(org) });
+      void qc.invalidateQueries({ queryKey: qk.me });
+      toast.success(`${m.displayName} is now ${m.role === 'admin' ? 'an' : 'a'} ${m.role}`);
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useRemoveMember(org: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => api(z.null(), 'DELETE', `/orgs/${org}/members/${userId}`),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.members(org) });
+      void qc.invalidateQueries({ queryKey: qk.me });
+      toast.success('Removed from the organisation');
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}

@@ -1,14 +1,29 @@
 import { OrgSwitcher, Switch, TopBar } from '@omnirecord/ui';
-import type { ReactNode } from 'react';
+import { LogOut, Plus, Users } from 'lucide-react';
+import { z } from 'zod';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { isDemo, setDemo } from '../api/client';
+import { api, isDemo, setAccessToken, setDemo } from '../api/client';
 import { useMe } from '../api/queries';
+import { CreateOrgDialog } from './CreateOrg';
 
-/** Top bar (mark + wordmark, org pill, theme toggle, avatar) and the 1360 px container. */
+/**
+ * Top bar (mark + wordmark, org pill, theme toggle, avatar) and the 1360 px container. The org pill
+ * switches orgs and leads to Members and Create organisation.
+ */
 export function AppShell({ orgId, children }: { orgId: string; children: ReactNode }) {
   const me = useMe();
   const nav = useNavigate();
+  const qc = useQueryClient();
+  const signOut = async () => {
+    await api(z.null(), 'POST', '/auth/logout').catch(() => null);
+    setAccessToken(null);
+    localStorage.removeItem('omni-org');
+    qc.clear();
+    nav('/login', { replace: true });
+  };
+  const [creatingOrg, setCreatingOrg] = useState(false);
   const orgs =
     me.data?.memberships.map((m) => ({ id: m.orgId, name: m.orgName, role: m.role })) ?? [];
   return (
@@ -34,6 +49,27 @@ export function AppShell({ orgId, children }: { orgId: string; children: ReactNo
                 localStorage.setItem('omni-org', id);
                 nav(`/o/${id}`);
               }}
+              actions={[
+                {
+                  label: 'Members',
+                  icon: <Users aria-hidden />,
+                  onSelect: () => nav(`/o/${orgId}/members`),
+                },
+                {
+                  label: 'Create organisation',
+                  icon: <Plus aria-hidden />,
+                  onSelect: () => setCreatingOrg(true),
+                },
+                ...(isDemo()
+                  ? []
+                  : [
+                      {
+                        label: 'Sign out',
+                        icon: <LogOut aria-hidden />,
+                        onSelect: () => void signOut(),
+                      },
+                    ]),
+              ]}
             />
           ) : null
         }
@@ -46,6 +82,7 @@ export function AppShell({ orgId, children }: { orgId: string; children: ReactNo
       >
         {children}
       </main>
+      <CreateOrgDialog open={creatingOrg} onOpenChange={setCreatingOrg} />
     </div>
   );
 }

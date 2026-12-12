@@ -1,6 +1,6 @@
 import { Button, Field, Input, Lockup, ErrorState } from '@omnirecord/ui';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   isDemo,
   setDemo,
@@ -11,6 +11,7 @@ import {
   setAccessToken,
 } from '../api/client';
 import { AuthTokenSchema } from '@omnirecord/contracts';
+import { useAuthOptions } from '../api/queries';
 
 /** On load, ask for a fresh access token once (refresh cookie); without one, go to sign-in. */
 export function AuthGate() {
@@ -35,6 +36,7 @@ export function Login() {
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const options = useAuthOptions();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -97,8 +99,22 @@ export function Login() {
         </form>
         <div className="flex flex-col items-start gap-2 px-1">
           <p className="text-sm text-muted-foreground">
-            No account yet? The demo runs on fictional data in your browser: an event, its clips, a
-            Swarm render and the results.
+            {options.data?.signupOpen ? (
+              <>
+                New to OmniRecord?{' '}
+                <Link
+                  to="/signup"
+                  className="rounded-xs font-semibold text-link underline-offset-4 hover:underline focus-visible:underline"
+                >
+                  Create an account
+                </Link>
+                .{' '}
+              </>
+            ) : (
+              'Joining a team? Open the invite link they sent you. '
+            )}
+            Or explore the demo, on fictional data in your browser: an event, its clips, a Swarm
+            render and the results.
           </p>
           <Button
             variant="secondary"

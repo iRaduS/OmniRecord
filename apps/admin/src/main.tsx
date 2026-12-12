@@ -8,6 +8,8 @@ import { AuthGate, Login } from './routes/Auth';
 import { OrgHome } from './routes/OrgHome';
 import { EventsPage } from './routes/Events';
 import { EventLayout } from './routes/EventLayout';
+import { InvitePage, SignupPage } from './routes/Join';
+import { MembersPage } from './routes/Members';
 import { PageSkeleton } from './components/states';
 import './index.css';
 
@@ -40,9 +42,12 @@ createRoot(document.getElementById('root')!).render(
             <Routes>
               {Kit && <Route path="/kit" element={page(<Kit />)} />}
               <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/invite/:token" element={<InvitePage />} />
               <Route element={<AuthGate />}>
                 <Route index element={<OrgHome />} />
                 <Route path="/o/:orgId" element={<EventsPage />} />
+                <Route path="/o/:orgId/members" element={<MembersPage />} />
                 <Route path="/o/:orgId/events/:eventId" element={<EventLayout />}>
                   <Route index element={page(<Overview />)} />
                   <Route path="link" element={page(<UploadLinkPage />)} />

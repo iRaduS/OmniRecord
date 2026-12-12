@@ -13,7 +13,10 @@ import {
   type Clip,
   type EventDetail,
   type IngestionRequestSummary,
+  type Invitation,
   type Job,
+  type Member,
+  type OrgRole,
   type Persona,
   type RenderProgress,
   type UploadLink,
@@ -79,6 +82,10 @@ interface State {
   excluded: Record<string, boolean>;
   personas: Record<string, Persona[]>;
   renders: Record<string, RenderSim>;
+  /** Added later; filled on first use so older saved states keep working. */
+  orgs?: { id: string; name: string; role: OrgRole }[];
+  members?: Record<string, Member[]>;
+  invites?: Record<string, Invitation[]>;
 }
 
 const now = () => Date.now();
@@ -237,6 +244,52 @@ function save() {
 export function resetFixtures() {
   state = seed();
   save();
+}
+
+/* ---------- Orgs, members, invites (demo) ---------- */
+const member = (
+  userId: string,
+  displayName: string,
+  email: string,
+  role: OrgRole,
+  daysAgo: number,
+) => ({
+  userId,
+  displayName,
+  email,
+  role,
+  joinedAt: isoAgo(daysAgo * 86_400_000),
+});
+function orgData() {
+  state.orgs ??= [
+    { id: ORG.id, name: ORG.name, role: 'owner' },
+    { id: ORG2.id, name: ORG2.name, role: 'member' },
+  ];
+  state.members ??= {
+    [ORG.id]: [
+      member(USER.id, USER.displayName, USER.email, 'owner', 40),
+      member('user-2', 'Mihai Petrescu', 'mihai@northside.example', 'admin', 21),
+      member('user-3', 'Ioana Radu', 'ioana@northside.example', 'member', 6),
+    ],
+    [ORG2.id]: [
+      member('user-4', 'Tudor Ene', 'tudor@harbour.example', 'owner', 90),
+      member(USER.id, USER.displayName, USER.email, 'member', 12),
+    ],
+  };
+  state.invites ??= {
+    [ORG.id]: [
+      {
+        id: 'inv-1',
+        email: 'andrei@northside.example',
+        role: 'member',
+        invitedBy: USER.displayName,
+        createdAt: isoAgo(2 * 86_400_000),
+        expiresAt: new Date(now() + 12 * 86_400_000).toISOString(),
+        url: `${location.origin}/invite/demo-invite-andrei`,
+      },
+    ],
+  };
+  return { orgs: state.orgs, members: state.members, invites: state.invites };
 }
 
 function fail(status: number, code: string, message: string, retryable = false): never {
@@ -686,7 +739,9 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
     | 'renderId'
     | 'candidateId'
     | 'jobId'
-    | 'artistId',
+    | 'artistId'
+    | 'userId'
+    | 'invitationId',
     string
   >;
   const m = (pattern: string): Params | null => {
@@ -703,14 +758,91 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
   let r: Params | null;
 
   if (method === 'POST' && m('/auth/login')) return { accessToken: 'fixture' };
+  if (method === 'GET' && m('/auth/options')) return { signupOpen: false };
   if (method === 'GET' && m('/me'))
     return {
       user: USER,
-      memberships: [
-        { orgId: ORG.id, orgName: ORG.name, role: 'owner' },
-        { orgId: ORG2.id, orgName: ORG2.name, role: 'member' },
-      ],
+      memberships: orgData().orgs.map((o) => ({ orgId: o.id, orgName: o.name, role: o.role })),
     };
+  if (method === 'POST' && m('/orgs')) {
+    const name = String(b.name ?? '').trim();
+    if (!name) fail(400, 'invalid_request', 'name: Name the organisation.');
+    const d = orgData();
+    const id = `org-${Date.now().toString(36)}`;
+    d.orgs.push({ id, name, role: 'owner' });
+    d.members[id] = [member(USER.id, USER.displayName, USER.email, 'owner', 0)];
+    d.invites[id] = [];
+    save();
+    return { id, name, slug: id, kind: (b.kind as string) ?? 'organizer', role: 'owner' };
+  }
+  if (method === 'GET' && (r = m('/orgs/:orgId/members')))
+    return { items: orgData().members[r.orgId] ?? [] };
+  if (method === 'PATCH' && (r = m('/orgs/:orgId/members/:userId'))) {
+    const list = orgData().members[r.orgId] ?? [];
+    const target =
+      list.find((x) => x.userId === r!.userId) ??
+      fail(404, 'not_found', 'This member does not exist.');
+    const role = b.role as OrgRole;
+    if (
+      target.role === 'owner' &&
+      role !== 'owner' &&
+      list.filter((x) => x.role === 'owner').length < 2
+    )
+      fail(409, 'last_owner', 'An organisation needs at least one owner. Add another first.');
+    target.role = role;
+    if (target.userId === USER.id) orgData().orgs.find((o) => o.id === r!.orgId)!.role = role;
+    save();
+    return target;
+  }
+  if (method === 'DELETE' && (r = m('/orgs/:orgId/members/:userId'))) {
+    const d = orgData();
+    d.members[r.orgId] = (d.members[r.orgId] ?? []).filter((x) => x.userId !== r!.userId);
+    save();
+    return null;
+  }
+  if (method === 'GET' && (r = m('/orgs/:orgId/invitations')))
+    return { items: orgData().invites[r.orgId] ?? [] };
+  if (method === 'POST' && (r = m('/orgs/:orgId/invitations'))) {
+    const d = orgData();
+    const email = String(b.email ?? '')
+      .trim()
+      .toLowerCase();
+    const role = ((b.role as OrgRole) ?? 'member') as OrgRole;
+    const list = (d.members[r.orgId] ??= []);
+    if (list.some((x) => x.email === email))
+      fail(409, 'already_member', 'This person is already in the organisation.');
+    const known = Object.values(d.members)
+      .flat()
+      .find((x) => x.email === email);
+    if (known) {
+      const added = member(known.userId, known.displayName, email, role, 0);
+      list.push(added);
+      save();
+      return { status: 'added', member: added };
+    }
+    const id = `inv-${Date.now().toString(36)}`;
+    const invitation: Invitation = {
+      id,
+      email,
+      role,
+      invitedBy: USER.displayName,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(now() + 14 * 86_400_000).toISOString(),
+      url: `${location.origin}/invite/demo-${id}`,
+    };
+    d.invites[r.orgId] = [
+      invitation,
+      ...(d.invites[r.orgId] ?? []).filter((i) => i.email !== email),
+    ];
+    save();
+    return { status: 'invited', invitation };
+  }
+  if (method === 'DELETE' && (r = m('/orgs/:orgId/invitations/:invitationId'))) {
+    const d = orgData();
+    d.invites[r.orgId] = (d.invites[r.orgId] ?? []).filter((i) => i.id !== r!.invitationId);
+    save();
+    return null;
+  }
 
   if (method === 'POST' && (r = m('/orgs/:orgId/events'))) {
     const parsed = CreateEventBodySchema.safeParse(body);

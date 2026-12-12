@@ -1,7 +1,8 @@
-import { Button } from '@omnirecord/ui';
+import { Button, Lockup } from '@omnirecord/ui';
 import { Navigate } from 'react-router-dom';
 import { ApiFailure, isDemo, setDemo } from '../api/client';
 import { useMe } from '../api/queries';
+import { CreateOrgForm } from '../components/CreateOrg';
 import { QueryError } from '../components/states';
 
 export function OrgHome() {
@@ -29,8 +30,23 @@ export function OrgHome() {
   const first = me.data.memberships[0];
   if (!first)
     return (
-      <main className="mx-auto max-w-xl p-8">
-        <p>You are not in an organisation yet. Ask an admin to add you.</p>
+      <main className="grid min-h-dvh place-items-center px-5 py-10">
+        <div className="flex w-full max-w-[480px] flex-col gap-8">
+          <Lockup size={24} />
+          <div className="flex flex-col gap-5 rounded-xl bg-card p-[26px] shadow-e1">
+            <div className="flex flex-col gap-1">
+              <h1 className="font-display text-display-sm font-extrabold font-wider tracking-[-0.02em]">
+                Create your organisation
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Welcome, {me.data.user.displayName}. Events, links and results live in an
+                organisation. Create one and invite your team, or open the invite link someone sent
+                you to join theirs.
+              </p>
+            </div>
+            <CreateOrgForm />
+          </div>
+        </div>
       </main>
     );
   const saved = localStorage.getItem('omni-org');
