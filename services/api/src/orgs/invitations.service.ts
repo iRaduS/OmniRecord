@@ -10,6 +10,7 @@ import type { Prisma } from '@omnirecord/db';
 import { API_ENV, type ApiEnv } from '../config/env';
 import { decryptSecret, encryptSecret, randomSecret, sha256Hex } from '../common/crypto';
 import { ApiError, conflict, forbidden, notFound, unauthorized } from '../common/errors';
+import { LiveService } from '../live/live.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { toMember } from './member.dto';
 
@@ -56,6 +57,7 @@ export class InvitationsService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly live: LiveService,
     @Inject(API_ENV) private readonly env: ApiEnv,
   ) {
     this.key = Buffer.from(env.LINK_TOKEN_KEY, 'base64url');
@@ -83,6 +85,7 @@ export class InvitationsService {
           include: { user: true },
         });
       });
+      this.live.emitOrg(org.orgId, ['members']);
       return { status: 'added', member: toMember(m) };
     }
     const token = randomSecret(32);
@@ -103,6 +106,7 @@ export class InvitationsService {
         include: { invitedBy: { select: { displayName: true } } },
       });
     });
+    this.live.emitOrg(org.orgId, ['members']);
     return { status: 'invited', invitation: this.toDto(row) };
   }
 
@@ -120,6 +124,7 @@ export class InvitationsService {
     const row = await this.prisma.invitation.findFirst({ where: { id, orgId } });
     if (!row || inviteStatus(row, new Date()) !== 'pending') throw notFound('This invite');
     await this.prisma.invitation.update({ where: { id }, data: { revokedAt: new Date() } });
+    this.live.emitOrg(orgId, ['members']);
   }
 
   async preview(token: string): Promise<InvitePreview> {
@@ -151,7 +156,9 @@ export class InvitationsService {
   async accept(token: string, userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || user.disabledAt) throw unauthorized();
-    return this.prisma.$transaction((tx) => this.acceptIn(tx, token, user));
+    const joined = await this.prisma.$transaction((tx) => this.acceptIn(tx, token, user));
+    this.announceJoin(joined.orgId, user.displayName);
+    return joined;
   }
 
   /**
@@ -192,6 +199,11 @@ export class InvitationsService {
     if (!existing)
       await tx.membership.create({ data: { orgId: row.orgId, userId: user.id, role: row.role } });
     return { orgId: row.orgId, orgName: row.org.name, role: existing?.role ?? row.role };
+  }
+
+  /** After the transaction commits: other members' pages update and show who joined. */
+  announceJoin(orgId: string, name: string): void {
+    this.live.emitOrg(orgId, ['members'], { kind: 'member_joined', name });
   }
 
   private async revokePending(tx: Prisma.TransactionClient, orgId: string, email: string) {

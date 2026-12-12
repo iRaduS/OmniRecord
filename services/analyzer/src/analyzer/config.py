@@ -33,8 +33,8 @@ class Settings(BaseSettings):
     ffprobe_timeout_s: float = 60
     ffmpeg_timeout_s: float = 600
 
-    # Who builds personas for ingestion.request: the deterministic stand-in, or the colleague's
-    # scrapers in analyzer/ingestion/scrapers (docs/contracts/ingestion.md).
+    # Who builds personas for ingestion.request: the deterministic stand-in, or the scrapers in
+    # analyzer/ingestion/scrapers, which have their own settings (scrapers/settings.py).
     ingestion_impl: Literal["stub", "scrapers"] = "stub"
 
     @field_validator(

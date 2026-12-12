@@ -1,7 +1,8 @@
 """Raw scraped data, kept in S3 under `ingestion/{requestId}/raw/` and nowhere else.
 
 Raw data may hold fans' names, handles and comments. It stays in the bucket: it is never logged,
-never put in a persona card, and never sent to a third party or an LLM.
+never put in a persona card, and never sent to a third party. The one exception is the AI review of
+comments without their authors (ADR-0009).
 """
 
 import json
@@ -47,10 +48,20 @@ class RawStore:
         body = json.dumps(data, ensure_ascii=False, default=str).encode()
         return self.save_bytes(name, body, "application/json")
 
+    def load_json(self, name: str) -> Any | None:
+        """What an earlier attempt of the same job saved as `raw/<name>`, or None."""
+        key = self._key(name)
+        data = self._storage.get_bytes(key)
+        if data is None:
+            return None
+        if key not in self._keys:
+            self._keys.append(key)
+        return json.loads(data)
+
     def save_file(self, name: str, path: Path, content_type: str) -> str:
         return self.save_bytes(name, Path(path).read_bytes(), content_type)
 
     @property
     def keys(self) -> list[str]:
-        """Every key saved during this run, in order."""
+        """Every key saved or continued from during this run, in order."""
         return list(self._keys)

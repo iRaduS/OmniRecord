@@ -2,55 +2,29 @@ import { Controller, Get, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { CurrentOrg, StaffOrg } from '../auth/guards';
-import { IdParam } from '../common/zod';
-import { EventsService } from '../events/events.service';
-import { LiveService, type LiveTopic } from './live.service';
-
-const PING_MS = 20_000;
+import { LiveService } from './live.service';
+import { openSse } from './sse';
 
 /**
- * Server-sent events for one event: `event: change` with `{ topics }` whenever its clips, jobs,
- * personas, links or counts change. The dashboard reads it with fetch (so the Bearer token goes
- * in a header) and refetches the matching queries; nothing but topic names travels on it.
+ * One stream per dashboard tab for the whole org: `event: change` with `{ eventId?, topics,
+ * notice? }` whenever an event's clips, jobs, personas, links or counts change, or the members
+ * do. The dashboard reads it with fetch (so the Bearer token goes in a header), refetches the
+ * matching queries and shows a toast for notices.
  */
 @ApiTags('live')
-@Controller('orgs/:orgId/events/:eventId')
+@Controller('orgs/:orgId')
 @StaffOrg()
 export class LiveController {
-  constructor(
-    private readonly live: LiveService,
-    private readonly events: EventsService,
-  ) {}
+  constructor(private readonly live: LiveService) {}
 
   @Get('live')
-  async stream(
+  stream(
     @CurrentOrg() org: { orgId: string },
-    @IdParam('eventId') eventId: string,
     @Req() req: FastifyRequest,
     @Res() reply: FastifyReply,
-  ): Promise<void> {
-    await this.events.find(org.orgId, eventId); // 404 for another org's event, before streaming
-    reply.hijack();
-    const raw = reply.raw;
-    raw.writeHead(200, {
-      ...(reply.getHeaders() as Record<string, string>), // CORS headers set by the plugin
-      'content-type': 'text/event-stream; charset=utf-8',
-      'cache-control': 'no-store',
-      connection: 'keep-alive',
-      'x-accel-buffering': 'no',
-    });
-    const send = (event: string, data: unknown) =>
-      raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    raw.write('retry: 3000\n\n');
-    send('ready', {});
-    const unsubscribe = this.live.subscribe(org.orgId, eventId, (topics: LiveTopic[]) =>
-      send('change', { topics }),
-    );
-    const ping = setInterval(() => raw.write(': ping\n\n'), PING_MS);
-    ping.unref();
-    req.raw.on('close', () => {
-      clearInterval(ping);
-      unsubscribe();
-    });
+  ): void {
+    let unsubscribe = () => {};
+    const send = openSse(req, reply, () => unsubscribe());
+    unsubscribe = this.live.subscribeOrg(org.orgId, (change) => send('change', change));
   }
 }

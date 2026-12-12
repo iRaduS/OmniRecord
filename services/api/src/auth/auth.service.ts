@@ -47,6 +47,7 @@ export class AuthService {
     const exists = await this.prisma.user.findUnique({ where: { email: body.email } });
     if (exists) throw conflict('email_taken', 'An account with this email already exists.');
     const passwordHash = await this.hashPassword(body.password);
+    let joinedOrg: string | null = null;
     const user = await this.prisma.$transaction(async (tx) => {
       const created = await tx.user.create({
         data: {
@@ -56,9 +57,11 @@ export class AuthService {
           lastLoginAt: new Date(),
         },
       });
-      if (body.inviteToken) await this.invitations.acceptIn(tx, body.inviteToken, created);
+      if (body.inviteToken)
+        joinedOrg = (await this.invitations.acceptIn(tx, body.inviteToken, created)).orgId;
       return created;
     });
+    if (joinedOrg) this.invitations.announceJoin(joinedOrg, user.displayName);
     return this.issue(user.id, randomUUID(), meta);
   }
 

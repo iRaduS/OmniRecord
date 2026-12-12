@@ -1,0 +1,137 @@
+{
+ "kind": "youtube#commentThreadListResponse",
+ "pageInfo": {
+  "totalResults": 4,
+  "resultsPerPage": 100
+ },
+ "items": [
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxio01001AaABAg",
+   "snippet": {
+    "channelId": "UCradio_______________01",
+    "videoId": "vid_radio01",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxio01001AaABAg",
+     "snippet": {
+      "channelId": "UCradio_______________01",
+      "videoId": "vid_radio01",
+      "textDisplay": "Ascultă premierele în fiecare dimineață la noi",
+      "textOriginal": "Ascultă premierele în fiecare dimineață la noi",
+      "authorDisplayName": "@fan-name-io01001",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-io01001=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-io01001",
+      "authorChannelId": {
+       "value": "UCradio_______________01"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 3,
+      "publishedAt": "2026-08-01T00:01:00Z",
+      "updatedAt": "2026-08-01T00:01:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxio01002AaABAg",
+   "snippet": {
+    "channelId": "UCradio_______________01",
+    "videoId": "vid_radio01",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxio01002AaABAg",
+     "snippet": {
+      "channelId": "UCradio_______________01",
+      "videoId": "vid_radio01",
+      "textDisplay": "Ce voce are live, mi s-a făcut pielea de găină",
+      "textOriginal": "Ce voce are live, mi s-a făcut pielea de găină",
+      "authorDisplayName": "@fan-name-io01002",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-io01002=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-io01002",
+      "authorChannelId": {
+       "value": "UCfan____________io01002"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 80,
+      "publishedAt": "2026-08-01T00:02:00Z",
+      "updatedAt": "2026-08-01T00:02:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxio01003AaABAg",
+   "snippet": {
+    "channelId": "UCradio_______________01",
+    "videoId": "vid_radio01",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxio01003AaABAg",
+     "snippet": {
+      "channelId": "UCradio_______________01",
+      "videoId": "vid_radio01",
+      "textDisplay": "My daughter Savannah sings this with Antonia every day",
+      "textOriginal": "My daughter Savannah sings this with Antonia every day",
+      "authorDisplayName": "@fan-name-io01003",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-io01003=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-io01003",
+      "authorChannelId": {
+       "value": "UCfan____________io01003"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 5,
+      "publishedAt": "2026-08-01T00:03:00Z",
+      "updatedAt": "2026-08-01T00:03:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxio01004AaABAg",
+   "snippet": {
+    "channelId": "UCradio_______________01",
+    "videoId": "vid_radio01",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxio01004AaABAg",
+     "snippet": {
+      "channelId": "UCradio_______________01",
+      "videoId": "vid_radio01",
+      "textDisplay": "Îmi place foarte mult ❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤",
+      "textOriginal": "Îmi place foarte mult ❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤❤",
+      "authorDisplayName": "@fan-name-io01004",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-io01004=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-io01004",
+      "authorChannelId": {
+       "value": "UCfan____________io01004"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 2,
+      "publishedAt": "2026-08-01T00:04:00Z",
+      "updatedAt": "2026-08-01T00:04:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  }
+ ]
+}

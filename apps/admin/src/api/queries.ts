@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/
 import { toast } from '@omnirecord/ui';
 import { z } from 'zod';
 import { api, errorMessage } from './client';
+import { isLive } from './liveState';
 import {
   AuthOptionsSchema,
   CreateInvitationResultSchema,
@@ -70,8 +71,9 @@ export const useEvent = (org: string, ev: string, live = false) =>
     refetchInterval: (q) =>
       live ||
       ['rendering', 'scoring'].includes(q.state.data?.status ?? '') ||
-      q.state.data?.track?.status === 'probing' ||
-      q.state.data?.personaStatus === 'pending'
+      // The song check and personas are pushed by the live stream; poll only while it is down.
+      (!isLive(org) &&
+        (q.state.data?.track?.status === 'probing' || q.state.data?.personaStatus === 'pending'))
         ? 4000
         : false,
   });
@@ -128,6 +130,7 @@ export const useClips = (org: string, ev: string, filter: { status: string; excl
       return api(ClipPageSchema, 'GET', `/orgs/${org}/events/${ev}/clips?${p}`);
     },
     refetchInterval: (q) =>
+      !isLive(org) &&
       q.state.data?.items.some((c) => c.status === 'probing' || c.status === 'uploaded')
         ? 5000
         : false,
@@ -169,7 +172,7 @@ export const usePersonas = (org: string, ev: string) =>
   useQuery({
     queryKey: qk.personas(org, ev),
     queryFn: () => api(PersonasResponseSchema, 'GET', `/orgs/${org}/events/${ev}/personas`),
-    refetchInterval: (q) => (q.state.data?.status === 'pending' ? 4000 : false),
+    refetchInterval: (q) => (!isLive(org) && q.state.data?.status === 'pending' ? 4000 : false),
   });
 
 /** Enable and weight changes are optimistic, with rollback. */
@@ -304,6 +307,7 @@ export const useJobs = (org: string, ev: string) =>
     queryKey: qk.jobs(org, ev),
     queryFn: () => api(JobListSchema, 'GET', `/orgs/${org}/events/${ev}/jobs`),
     refetchInterval: (q) =>
+      !isLive(org) &&
       q.state.data?.items.some((j) => j.status === 'running' || j.status === 'queued')
         ? 3000
         : false,

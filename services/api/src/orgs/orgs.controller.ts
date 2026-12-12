@@ -16,6 +16,7 @@ import { CurrentOrg, CurrentUser, MinRole, Staff, StaffOrg } from '../auth/guard
 import { ApiError, conflict, forbidden, notFound } from '../common/errors';
 import { ApiZodBody, ApiZodResponse, IdParam, ZBody } from '../common/zod';
 import { PrismaService } from '../prisma/prisma.service';
+import { LiveService } from '../live/live.service';
 import { toMember } from './member.dto';
 
 type Org = { orgId: string; role: OrgRole };
@@ -34,7 +35,10 @@ export function slugify(name: string): string {
 @ApiTags('orgs')
 @Controller('orgs')
 export class OrgsController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly live: LiveService,
+  ) {}
 
   @Post()
   @Staff()
@@ -116,6 +120,7 @@ export class OrgsController {
       data: { orgId: org.orgId, userId: user.id, role: body.role },
       include: { user: true },
     });
+    this.live.emitOrg(org.orgId, ['members']);
     return toMember(m);
   }
 
@@ -136,6 +141,7 @@ export class OrgsController {
       data: { role: body.role },
       include: { user: true },
     });
+    this.live.emitOrg(org.orgId, ['members']);
     return toMember(updated);
   }
 
@@ -147,6 +153,7 @@ export class OrgsController {
     const m = await this.findMember(org.orgId, userId);
     if (m.role === 'owner') await this.keepAnOwner(org.orgId);
     await this.prisma.membership.delete({ where: { id: m.id } });
+    this.live.emitOrg(org.orgId, ['members']);
   }
 
   private async findMember(orgId: string, userId: string) {

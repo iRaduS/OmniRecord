@@ -42,6 +42,11 @@ def _texts(value: object, path: str) -> Iterator[tuple[str, str]]:
             yield from _texts(item, f"{path}[{i}]")
 
 
+def identifies(text: str) -> bool:
+    """Does the text hold an email address, an @mention or a link? Pure."""
+    return any(pattern.search(text) for _, pattern in _PATTERNS)
+
+
 def find_problems(persona_set: PersonaSet, allowed_handles: Iterable[str] = ()) -> list[str]:
     """Field paths that look like they identify a person. Empty when the set is clean. Pure."""
     allowed = {h.lstrip("@").lower() for h in allowed_handles if h}

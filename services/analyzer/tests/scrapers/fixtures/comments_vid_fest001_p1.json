@@ -1,0 +1,73 @@
+{
+ "kind": "youtube#commentThreadListResponse",
+ "pageInfo": {
+  "totalResults": 2,
+  "resultsPerPage": 100
+ },
+ "items": [
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxt001001AaABAg",
+   "snippet": {
+    "channelId": "UCradio_______________01",
+    "videoId": "vid_fest001",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxt001001AaABAg",
+     "snippet": {
+      "channelId": "UCradio_______________01",
+      "videoId": "vid_fest001",
+      "textDisplay": "Am fost acolo, publicul a cântat tot refrenul",
+      "textOriginal": "Am fost acolo, publicul a cântat tot refrenul",
+      "authorDisplayName": "@fan-name-t001001",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-t001001=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-t001001",
+      "authorChannelId": {
+       "value": "UCfan____________t001001"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 12,
+      "publishedAt": "2026-08-01T00:01:00Z",
+      "updatedAt": "2026-08-01T00:01:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxt001002AaABAg",
+   "snippet": {
+    "channelId": "UCradio_______________01",
+    "videoId": "vid_fest001",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxt001002AaABAg",
+     "snippet": {
+      "channelId": "UCradio_______________01",
+      "videoId": "vid_fest001",
+      "textDisplay": "Mulțumesc Ionuț pentru bilete, a fost superb",
+      "textOriginal": "Mulțumesc Ionuț pentru bilete, a fost superb",
+      "authorDisplayName": "@fan-name-t001002",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-t001002=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-t001002",
+      "authorChannelId": {
+       "value": "UCfan____________t001002"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 1,
+      "publishedAt": "2026-08-01T00:02:00Z",
+      "updatedAt": "2026-08-01T00:02:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  }
+ ]
+}

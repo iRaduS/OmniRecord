@@ -120,12 +120,24 @@ class ContentStat(WireModel):
     """One of the artist's own posts or videos."""
 
     url: Url
+    title: str | None = None
     format: str
     duration_s: float | None = Field(default=None, gt=0)
     views: int | None = Field(default=None, ge=0)
     likes: int | None = Field(default=None, ge=0)
     comments: int | None = Field(default=None, ge=0)
     posted_at: str | None = None
+
+
+class AudienceFacts(WireModel):
+    """Who was read, in people. The last four add up to `people_read`."""
+
+    people_found: int = Field(ge=0)
+    people_read: int = Field(ge=0)
+    fans: int = Field(ge=0)  # gave a reason to be here: the persona weights are out of these
+    just_like_the_song: int = Field(ge=0)
+    critics: int = Field(ge=0)
+    unclear: int = Field(ge=0)
 
 
 class FanbaseFacts(WireModel):
@@ -136,6 +148,7 @@ class FanbaseFacts(WireModel):
     top_countries: list[CountryShare] | None = None
     age_buckets: list[AgeBucket] | None = None
     top_content: list[ContentStat] | None = None
+    audience: AudienceFacts | None = None
     notes: str | None = None
 
 

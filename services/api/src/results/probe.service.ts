@@ -75,6 +75,7 @@ export class ProbeResultsService {
       'clip probed',
     );
     this.live.emit(clip.orgId, clip.eventId, ['clips', 'event']);
+    this.live.emitSubmission(clip.submissionId);
   }
 
   private async applyTrack(facts: ProbeFacts): Promise<void> {

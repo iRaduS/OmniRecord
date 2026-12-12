@@ -1,0 +1,105 @@
+{
+ "kind": "youtube#commentThreadListResponse",
+ "pageInfo": {
+  "totalResults": 3,
+  "resultsPerPage": 100
+ },
+ "items": [
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxa001001AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "vid_saga001",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxa001001AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "vid_saga001",
+      "textDisplay": "Am fost acolo în primul rând, a fost nebunie totală",
+      "textOriginal": "Am fost acolo în primul rând, a fost nebunie totală",
+      "authorDisplayName": "@fan-name-a001001",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-a001001=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-a001001",
+      "authorChannelId": {
+       "value": "UCfan____________a001001"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 15,
+      "publishedAt": "2025-10-01T00:01:00Z",
+      "updatedAt": "2025-10-01T00:01:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxa001002AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "vid_saga001",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxa001002AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "vid_saga001",
+      "textDisplay": "Лучшее выступление на фестивале",
+      "textOriginal": "Лучшее выступление на фестивале",
+      "authorDisplayName": "@fan-name-a001002",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-a001002=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-a001002",
+      "authorChannelId": {
+       "value": "UCfan____________a001002"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 6,
+      "publishedAt": "2025-10-01T00:02:00Z",
+      "updatedAt": "2025-10-01T00:02:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxa001003AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "vid_saga001",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxa001003AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "vid_saga001",
+      "textDisplay": "🔥🔥🔥",
+      "textOriginal": "🔥🔥🔥",
+      "authorDisplayName": "@fan-name-a001003",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-a001003=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-a001003",
+      "authorChannelId": {
+       "value": "UCfan____________a001003"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 2,
+      "publishedAt": "2025-10-01T00:03:00Z",
+      "updatedAt": "2025-10-01T00:03:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  }
+ ]
+}

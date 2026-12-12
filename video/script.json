@@ -1,0 +1,60 @@
+{
+  "voice": {
+    "note": "Narration for the OmniRecord pitch, one line per scene. scripts/voice.mjs turns each into public/audio/vo/<id>.mp3 with word timings.",
+    "model": "eleven_multilingual_v2"
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "text": "After every concert, artists post the same four words. Send us your videos."
+    },
+    {
+      "id": "problem",
+      "text": "What comes back is a mess. Clips in the DMs, four minutes long, half of them the back of a head. Nobody asked for consent. And nobody knows which edit the fans will actually watch."
+    },
+    {
+      "id": "reveal",
+      "text": "This is OmniRecord. Made by the crowd, ranked by the fans it is for."
+    },
+    {
+      "id": "event",
+      "text": "The organizer creates the event, adds the song, and gets one QR code for the screens, the flyers and the wristbands."
+    },
+    {
+      "id": "fan",
+      "text": "Fans scan it, add the friends who filmed with them so everyone gets credit, and give their consent. Then they send up to ten clips of fifteen seconds, straight from the camera roll. A clip that runs too long is caught before it ever uploads."
+    },
+    {
+      "id": "live",
+      "text": "On the dashboard, clips land live, checked and ready to cut."
+    },
+    {
+      "id": "personas",
+      "text": "Meanwhile, OmniRecord reads the artist's YouTube, Instagram and TikTok, and builds thirty personas from the real fan base. It picks the five that represent it best: the Rave Kid, the Superfan, the Casual Scroller, and two more. Each one weighted by its share of the fans."
+    },
+    {
+      "id": "omnimix",
+      "text": "OmniMix-1, our video model, cuts the clip pool into eight candidate edits, on the beat."
+    },
+    {
+      "id": "swarm",
+      "text": "Then the Swarm watches every candidate. Five personas, eight edits: forty verdicts. When they'd scroll away, what they'd feel, and what they'd comment."
+    },
+    {
+      "id": "feo",
+      "text": "It all adds up to the FEO score. Feed Engine Optimization: like SEO, but for the feed. Every number shows its retention curve and its reasons. No black box."
+    },
+    {
+      "id": "pick",
+      "text": "Pick the winner, download it, and credit every fan who filmed it."
+    },
+    {
+      "id": "moat",
+      "text": "What makes it hard to copy? The footage is consented and first-party. The personas come from each artist's own audience. Fan data never reaches the AI, and it runs on any model, even a local one. Next, real post results flow back in, so every show sharpens the score."
+    },
+    {
+      "id": "close",
+      "text": "Fan footage in. A ready-to-post video out. OmniRecord."
+    }
+  ]
+}

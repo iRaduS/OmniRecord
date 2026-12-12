@@ -21,7 +21,7 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 | Platform: api (auth, orgs, events, uploads), admin, upload, contracts, db | Alexandru (+ helpers) | Infra | M1 + M2 done; M3 (renders) next |
 | Swarm: analyzer, swarm-worker, llm-bridge | Alexandru (+ helpers) | Platform M0, contracts | probe and swarm core done; `candidate.analyze`, consumers on the database and the llm-bridge open |
 | OmniMix-1 HTTP service | OmniMix colleague | [contracts/omnimix.md](contracts/omnimix.md) | external |
-| Ingestion: scraping scripts (YouTube, Instagram, TikTok) → persona cards | ingestion colleague | the host in `services/analyzer` ([contracts/ingestion.md](contracts/ingestion.md)) | host and stub merged; the colleague fills in `build_personas` in `services/analyzer/src/analyzer/ingestion/scrapers/pipeline.py` |
+| Ingestion: scraping scripts (YouTube, Instagram, TikTok) → persona cards | ingestion colleague | the host in `services/analyzer` ([contracts/ingestion.md](contracts/ingestion.md)) | host and stub merged; `build_personas` builds real personas from YouTube comments ([README](../services/analyzer/src/analyzer/ingestion/scrapers/README.md)) when `INGESTION_IMPL=scrapers`. The stub stays the default until [ADR-0009](decisions/0009-audience-review-in-ingestion.md) is agreed. Instagram and TikTok are not read yet |
 
 ## Milestones
 
@@ -68,7 +68,7 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 - [ ] api: the submissions list endpoint (`GET …/submissions`)
 
 ### M3: Rendering through the contract
-- [x] Ingestion in the repo: `ingestion.request` runs in the analyzer (artist name + YouTube, Instagram, TikTok links), started by the Personas tab button; the result becomes the active persona set, with the bundled fallback set on failure. Runs on the stub until the colleague's scrapers land.
+- [x] Ingestion in the repo: `ingestion.request` runs in the analyzer (artist name + YouTube, Instagram, TikTok links), started by the Personas tab button; the result becomes the active persona set, with the bundled fallback set on failure. `INGESTION_IMPL` picks the stub or the scrapers.
 - [ ] omnimix-mock (ffmpeg beat-cut + EDL + webhooks)
 - [x] api: Generate (rules, snapshot), `omnimix.submit`, webhook handling (HMAC, deduplicated), reconciliation poll
 - [x] render lifecycle as a pure `decideRender` with unit tests (`services/api/src/renders/rules.ts`); the wider orchestrator `decide()` comes with M4
@@ -112,7 +112,7 @@ Run on `main` after merging the three branches, in Claude in Chrome, against the
 **Found and fixed:** the API's CORS allowed only `GET`, `HEAD` and `POST`, so every `PATCH` from the admin failed in the browser (exclude a clip, persona enable and weight, pause or revoke a link, edit artist links). `services/api/src/main.ts` now allows `PATCH`, `PUT` and `DELETE`.
 
 **Found, still open:**
-- The ingestion stub sends no fan-base facts (followers, countries, ages, top content), so "The fan base" section shows only a date.
+- The ingestion stub sends no fan-base facts, so "The fan base" section shows only a date. The scrapers fill it with a summary, who was read, YouTube subscribers and top videos. Countries and ages stay empty: comments don't show them.
 - In the create-event form, a link error stays visible after the link is corrected, until the next submit.
 - A probe job that fails for good leaves the clip at "Checking".
 - `ClipRejectReason` in `upload.ts` lacks the analyzer's `unsupported` and `no_audio_stream` reasons.
@@ -149,7 +149,7 @@ Run on the local stack against the real model: Postgres and RabbitMQ in docker, 
 2. **Swarm on the database:** `candidate.analyze` in the analyzer, swarm consumers reading and writing the database, then candidates, credits and selection in the API, so Results runs on real data.
 3. **Real models:** the llm-bridge on the Mac mini and a sanity run per backend.
 4. **Shared environment and public hostnames:** then a dry run from real phones on mobile data.
-5. **The colleague's scrapers** replace the stub when they land.
+5. **Real personas:** agree on [ADR-0009](decisions/0009-audience-review-in-ingestion.md), then set `INGESTION_IMPL=scrapers` on the shared environment (its containers need `REVIEW_BACKEND=anthropic` and a key).
 6. **Small fixes** from the end-to-end run (list above).
 
 ## Demo script (target 4 minutes)
@@ -170,7 +170,7 @@ Run on the local stack against the real model: Postgres and RabbitMQ in docker, 
 | 2 | Does OmniMix sync clips to the track itself? Preferred track format? | OmniMix owner | M3 |
 | 3 | EDL with `generated` shots and source in/out points | OmniMix owner | credits, editor pass |
 | 4 | Cluster networking: inbound API reachable? outbound to our public hostnames? | OmniMix owner | M3 real integration |
-| 5 | Scraping scripts: run time per artist, secrets or cookies needed, whether persona synthesis needs an LLM (it must go through the swarm worker's provider layer) | ingestion owner | M3 real integration |
+| 5 | May the ingestion scrapers send comments, without their authors, to an AI ([ADR-0009](decisions/0009-audience-review-in-ingestion.md))? Run time is about 2 minutes; secrets are `YOUTUBE_API_KEY` and, in containers, `ANTHROPIC_API_KEY` | Alexandru | M3 real integration |
 | 6 | Public hostnames for admin, upload and the API: Cloudflare Pages + a tunnel, or Tailscale Funnel? (The site is already on `omnirecord.pages.dev`.) | Alexandru | M2 demo, M5 |
 | 7 | Consent text (legal wording, AI processing, credit and usage rights) | team | M2 |
 | 8 | Which LLM backend per role for the demo (quality vs speed, from the sanity set) | team | M4 |

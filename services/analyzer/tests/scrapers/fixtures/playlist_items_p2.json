@@ -1,0 +1,41 @@
+{
+ "kind": "youtube#playlistItemListResponse",
+ "prevPageToken": "PL1",
+ "items": [
+  {
+   "kind": "youtube#playlistItem",
+   "contentDetails": {
+    "videoId": "vid_nohate1",
+    "videoPublishedAt": "2026-01-01T00:00:00Z"
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "contentDetails": {
+    "videoId": "vid_matame1",
+    "videoPublishedAt": "2026-01-01T00:00:00Z"
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "contentDetails": {
+    "videoId": "vid_closed1",
+    "videoPublishedAt": "2026-01-01T00:00:00Z"
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "contentDetails": {
+    "videoId": "vid_nocount",
+    "videoPublishedAt": "2026-01-01T00:00:00Z"
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "contentDetails": {
+    "videoId": "vid_private",
+    "videoPublishedAt": "2026-01-01T00:00:00Z"
+   }
+  }
+ ]
+}

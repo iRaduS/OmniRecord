@@ -36,6 +36,22 @@ export const PersonaCardSchema = z.object({
 export type PersonaCard = z.infer<typeof PersonaCardSchema>;
 
 const share = z.number().min(0).max(1);
+const people = z.int().nonnegative();
+
+/**
+ * Who was read to build the personas, counted in people. `fans` gave a reason to be here: the
+ * persona weights are shares of them. `fans`, `justLikeTheSong`, `critics` and `unclear` add up to
+ * `peopleRead`.
+ */
+export const AudienceFactsSchema = z.object({
+  peopleFound: people,
+  peopleRead: people,
+  fans: people,
+  justLikeTheSong: people,
+  critics: people,
+  unclear: people,
+});
+export type AudienceFacts = z.infer<typeof AudienceFactsSchema>;
 
 /** Facts about the artist's audience (docs/contracts/ingestion.md §4). */
 export const FanbaseFactsSchema = z.object({
@@ -49,6 +65,7 @@ export const FanbaseFactsSchema = z.object({
     .array(
       z.object({
         url: z.url(),
+        title: z.string().optional(),
         format: z.string(),
         durationS: z.number().positive().optional(),
         views: z.int().nonnegative().optional(),
@@ -58,6 +75,8 @@ export const FanbaseFactsSchema = z.object({
       }),
     )
     .optional(),
+  audience: AudienceFactsSchema.optional(),
+  /** A short summary of who the audience is, shown above the facts. */
   notes: z.string().optional(),
 });
 export type FanbaseFacts = z.infer<typeof FanbaseFactsSchema>;

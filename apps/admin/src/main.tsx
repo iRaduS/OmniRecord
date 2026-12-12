@@ -7,6 +7,7 @@ import { ApiFailure } from './api/client';
 import { AuthGate, Login } from './routes/Auth';
 import { OrgHome } from './routes/OrgHome';
 import { EventsPage } from './routes/Events';
+import { OrgLayout } from './api/live';
 import { EventLayout } from './routes/EventLayout';
 import { InvitePage, SignupPage } from './routes/Join';
 import { MembersPage } from './routes/Members';
@@ -46,16 +47,18 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/invite/:token" element={<InvitePage />} />
               <Route element={<AuthGate />}>
                 <Route index element={<OrgHome />} />
-                <Route path="/o/:orgId" element={<EventsPage />} />
-                <Route path="/o/:orgId/members" element={<MembersPage />} />
-                <Route path="/o/:orgId/events/:eventId" element={<EventLayout />}>
-                  <Route index element={page(<Overview />)} />
-                  <Route path="link" element={page(<UploadLinkPage />)} />
-                  <Route path="clips" element={page(<ClipsPage />)} />
-                  <Route path="personas" element={page(<PersonasPage />)} />
-                  <Route path="renders" element={page(<RendersPage />)} />
-                  <Route path="results" element={page(<ResultsPage />)} />
-                  <Route path="jobs" element={page(<JobsPage />)} />
+                <Route path="/o/:orgId" element={<OrgLayout />}>
+                  <Route index element={<EventsPage />} />
+                  <Route path="members" element={<MembersPage />} />
+                  <Route path="events/:eventId" element={<EventLayout />}>
+                    <Route index element={page(<Overview />)} />
+                    <Route path="link" element={page(<UploadLinkPage />)} />
+                    <Route path="clips" element={page(<ClipsPage />)} />
+                    <Route path="personas" element={page(<PersonasPage />)} />
+                    <Route path="renders" element={page(<RendersPage />)} />
+                    <Route path="results" element={page(<ResultsPage />)} />
+                    <Route path="jobs" element={page(<JobsPage />)} />
+                  </Route>
                 </Route>
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />

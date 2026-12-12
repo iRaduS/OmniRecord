@@ -1,7 +1,7 @@
 import { ErrorState, Skeleton, pillTabClass } from '@omnirecord/ui';
 import { NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom';
 import type { EventDetail } from '@omnirecord/contracts';
-import { useLiveEvent, type LiveStatus } from '../api/live';
+import { useLiveStatus, type LiveStatus } from '../api/liveState';
 import { useEvent } from '../api/queries';
 import { errorMessage } from '../api/client';
 import { AppShell } from '../components/AppShell';
@@ -30,7 +30,7 @@ const TABS = [
 export function EventLayout() {
   const { orgId = '', eventId = '' } = useParams();
   const event = useEvent(orgId, eventId);
-  const live = useLiveEvent(orgId, eventId);
+  const live = useLiveStatus();
   return (
     <AppShell orgId={orgId}>
       {event.isPending ? (

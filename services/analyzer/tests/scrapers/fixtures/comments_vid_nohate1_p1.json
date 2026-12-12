@@ -1,0 +1,73 @@
+{
+ "kind": "youtube#commentThreadListResponse",
+ "pageInfo": {
+  "totalResults": 2,
+  "resultsPerPage": 100
+ },
+ "items": [
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxate1001AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "vid_nohate1",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxate1001AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "vid_nohate1",
+      "textDisplay": "Still listening to this in 2026, what a masterpiece",
+      "textOriginal": "Still listening to this in 2026, what a masterpiece",
+      "authorDisplayName": "@fan-name-ate1001",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-ate1001=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-ate1001",
+      "authorChannelId": {
+       "value": "UCfan____________ate1001"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 33,
+      "publishedAt": "2025-10-01T00:01:00Z",
+      "updatedAt": "2025-10-01T00:01:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 0,
+    "isPublic": true
+   }
+  },
+  {
+   "kind": "youtube#commentThread",
+   "id": "Ugxate1002AaABAg",
+   "snippet": {
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "videoId": "vid_nohate1",
+    "topLevelComment": {
+     "kind": "youtube#comment",
+     "id": "Ugxate1002AaABAg",
+     "snippet": {
+      "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+      "videoId": "vid_nohate1",
+      "textDisplay": "Piesa asta m-a ajutat să trec peste o perioadă grea",
+      "textOriginal": "Piesa asta m-a ajutat să trec peste o perioadă grea",
+      "authorDisplayName": "@fan-name-ate1002",
+      "authorProfileImageUrl": "https://yt3.ggpht.com/fan-ate1002=s48",
+      "authorChannelUrl": "http://www.youtube.com/@fan-name-ate1002",
+      "authorChannelId": {
+       "value": "UCfan____________ate1002"
+      },
+      "canRate": true,
+      "viewerRating": "none",
+      "likeCount": 61,
+      "publishedAt": "2025-10-01T00:02:00Z",
+      "updatedAt": "2025-10-01T00:02:00Z"
+     }
+    },
+    "canReply": true,
+    "totalReplyCount": 2,
+    "isPublic": true
+   }
+  }
+ ]
+}

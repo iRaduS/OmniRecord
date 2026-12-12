@@ -1,180 +1,93 @@
 # Persona scrapers
 
-This folder is yours. Your scripts read an artist's YouTube, Instagram and TikTok and turn what they find into **fan personas**: segments of the audience that the swarm role-plays when it scores mashups.
-
-Everything around the scripts already exists:
-- the organizer's button in the admin
-- the RabbitMQ job (`ingestion.request`), with retries and backoff
-- S3 storage for raw data
-- validation against the contract
-- the result message the API consumes
-
-You fill in **one function**.
-
-## The function
-
-`pipeline.py`:
-
-```python
-def build_personas(request: IngestionRequest, raw: RawStore) -> PersonaSet:
-    """Scrape the artist's platforms and return the fan personas."""
-```
-
-Put the platform scripts next to it and call them from `build_personas`:
+Reads what an artist's fans write on YouTube and turns it into persona cards: who is in the audience, how big each group is, and what that group would want from a concert video.
 
 ```
-scrapers/
-  pipeline.py      build_personas: calls the three below, then builds the personas
-  youtube.py       your YouTube script
-  instagram.py     your Instagram script
-  tiktok.py        your TikTok script
+artist + YouTube link
+  → youtube/    collect the comments and group them by person
+  → audience/   an AI says what kind of fan each person is; code counts; the AI describes the groups
+  → convert.py  persona cards and fan-base facts
 ```
 
-Split it differently if you like. Only `build_personas` in `pipeline.py` is called.
+The host calls one function, `build_personas(request, raw)` in `pipeline.py`. Around it, the host already does the rest: the queue, retries, S3, validation, trimming to `personaCount`, the privacy check and the result message.
 
-## What you receive
+Code handles facts and the AI handles meaning. There are no word lists, name lists or rules for one artist or language.
 
-`request` (`analyzer/ingestion/models.py`):
+## Run it
 
-| Field | Example |
+Without RabbitMQ or S3, from `services/analyzer`:
+
+```bash
+uv run python -m analyzer.ingestion --artist "Artist Name" --youtube @artist --impl scrapers
+```
+
+It prints the JSON the API will receive and keeps the raw data in `.ingestion-runs/<requestId>/` (gitignored, it holds real comments). Leave out `--impl scrapers` for the stub.
+
+For the whole flow, set `INGESTION_IMPL=scrapers` in the root `.env`, start the stack and `uv run python -m analyzer`, then press **Build personas** in the admin.
+
+One run takes about 2 minutes for 300 people. It uses about 60 of YouTube's 10,000 daily units, and 2 of its separate 100 daily searches.
+
+**How sure the shares are** depends on how many people are read, and only about 6 in 10 say why they are here. A group's share can be off by about 12 points with 100 people, 7 with 300, and 3 with everyone (about 2,000). So with few people, the biggest group can change between two runs. Each person has a fixed place in the line, so a second run reads mostly the same people.
+
+## Settings
+
+In the root `.env`. The rest, with their defaults, are in `settings.py`.
+
+| Setting | Meaning |
 |---|---|
-| `request.artist.name` | `"Paper Lanterns"` |
-| `request.links.youtube` | `"https://www.youtube.com/@paperlanterns"`, or `None` |
-| `request.links.instagram` | `"https://www.instagram.com/paperlanterns/"`, or `None` |
-| `request.links.tiktok` | `"https://www.tiktok.com/@paperlanterns"`, or `None` |
-| `request.artist.handles` | what the organizer typed, before it became a URL |
-| `request.persona_count` | how many personas to return, 1 to 12 |
-| `request.language` | language for persona text, e.g. `"en"` |
-| `request.event.title`, `.city`, `.date` | the event, for context |
-| `request.request_id` | unique per button press |
+| `YOUTUBE_API_KEY` | from a Google Cloud project with the YouTube Data API v3 turned on |
+| `ANON_SALT` | turns commenter ids into hashes; any long random text, but keep it the same |
+| `REVIEW_BACKEND` | `codex`: the local Codex CLI with its own sign-in, only when the analyzer runs on the host. `anthropic`: needs `ANTHROPIC_API_KEY`, also works in containers |
+| `REVIEW_MODEL` | empty for the backend's default |
+| `REVIEW_PEOPLE` | how many people the AI reads, picked at random; 0 reads everyone |
 
-`raw` keeps what you scraped. Each call uploads at once to `ingestion/<requestId>/raw/<name>` in S3:
+## How it works
 
-```python
-raw.save_json("youtube/comments-0001.json", comments)
-raw.save_bytes("tiktok/page-1.html", html, "text/html")
-```
+**Collecting** (`youtube/`)
+1. Find the channel and list its latest videos.
+2. Pick the ones people talk about most: half from the last 24 months, the rest from any time.
+3. Search for concert videos on other channels. One counts only with a fact that proves it is this artist: it tags them, names one of their songs, or comes from an uploader who has another proven video.
+4. Read the comments. Drop the artist's own, empty ones, repeats by the same person, and those with links or phone numbers. Mask emails, links and @mentions. Replace the author's id with a salted hash.
 
-Names are lowercase letters, digits, `.`, `_`, `-` and `/`.
+**Reading** (`audience/`)
+1. The AI gives each person up to 3 of the 30 fan types in `fan_types.yaml`, each with the comment that shows it, or says why none fits. Types are plain definitions, without example comments.
+2. Code counts. Each person is one vote, split between their types. The types belong to groups, and five of those are the audience.
+3. The AI describes each group: who they are, how they sound, what hooks them, what makes them leave or share.
 
-## What you return
+What is **known** comes from comments: weight, tagline, evidence. The hooks and triggers are the AI's **estimate**, and the cards say so.
 
-A `PersonaSet`: facts about the audience, and one `PersonaCard` per segment. The fields are documented in [docs/contracts/ingestion.md](../../../../../../docs/contracts/ingestion.md) §3 and §4.
+## Privacy
 
-```python
-from datetime import UTC, datetime
-from analyzer.ingestion import FanbaseFacts, PersonaCard, PersonaSet
+- The AI gets comment texts, video titles and a number per person. Never a name, channel, picture, id or hash ([ADR-0009](../../../../../../docs/decisions/0009-audience-review-in-ingestion.md)).
+- A name typed inside a sentence can remain in the text. That is a known limit.
+- No comment ends up in a card: sample lines are invented, and lines that repeat a real comment are dropped.
+- Logs hold counts, never content.
 
-return PersonaSet(
-    fanbase=FanbaseFacts(
-        artist=request.artist.name,
-        collected_at=datetime.now(UTC),
-        followers={"youtube": 120_000, "tiktok": 80_000},
-        top_countries=[{"code": "RO", "share": 0.4}],
-        notes="Live clips outperform studio promo 3:1.",
-    ),
-    personas=[
-        PersonaCard(
-            key="rave-kid",  # kebab-case, unique in the set
-            name="Rave Kid",
-            tagline="Lives for the drop",
-            weight=0.3,  # share of the audience, 0 to 1
-            hooks_that_work=["the drop", "crowd jumping"],
-            scroll_away_triggers=["slow intros"],
-            share_triggers=["tagging friends for the next show"],
-            voice_samples=["THE DROP", "need to be in this crowd"],  # paraphrased, never copied
-            evidence=["412 comments on tour posts; top themes: drop, crowd, lights"],
-        ),
-        ...,
-    ],
-)
-```
+## When something fails
 
-Attributes are snake_case in Python (`hooks_that_work`). They go out camelCase (`hooksThatWork`). A plain dict in the camelCase wire shape works too.
+Raise `IngestionError(code, message, retryable=...)`: the organizer reads the message, so never put a fan's name or comment in it. With `retryable=True` the job is tried again after 10 s, 60 s, 5 min and 5 min.
 
-Then the host:
-1. **Validates** the set against the contract. Errors name fields, never values.
-2. **Keeps** the `persona_count` heaviest personas.
-3. **Renormalizes** the weights so they sum to 1.
-4. **Runs the privacy check:** no @mentions except the artist's own, no emails, no links in card text.
+**A retry never pays twice.** Collected comments and the AI's answers are saved under `raw/` as they arrive, and the next attempt continues from there.
 
-It also stores the result as `ingestion/<requestId>/result.json`, so a redelivered job doesn't scrape twice.
+| Code | Retried |
+|---|---|
+| `youtube_link_required`, `channel_not_found`, `no_comments`, `no_audience` | no |
+| `quota_exceeded`, `youtube_refused`, `not_configured`, `ai_not_available` | no |
+| `youtube_unavailable`, `ai_incomplete` | yes |
 
-## Privacy rules
+RabbitMQ takes a job back after 30 minutes, so the review stops asking after 15 (`REVIEW_TIME_LIMIT_S`).
 
-- **Personas are synthetic segments, not people.** No fan's name, handle, photo or identifying quote goes into a card. `voice_samples` are written in the segment's style. `evidence` speaks in aggregate.
-- **Raw data stays in S3** under `ingestion/<requestId>/raw/`. Never log it and never print it. Never send it to a third party or an LLM.
-- **Log progress, not content.** Write "fetched 412 comments", never the comments.
-- **Exception messages can leak.** An unexpected exception is reported as its type and line only, because its message might quote scraped text. When you want the organizer to see a reason, raise `IngestionError` with a message you wrote.
-- **Use official APIs where they exist.** Collect only what the platforms' terms allow.
+## Change or add something
 
-## Failing
-
-```python
-from analyzer.ingestion import IngestionError
-
-raise IngestionError("account_not_found", "No TikTok account for this handle.")
-raise IngestionError("rate_limited", "YouTube quota used up.", retryable=True)
-```
-
-- **Not retryable:** the job ends with `failed` and the organizer sees your message.
-- **`retryable=True`:** the job is retried after 10 s, 60 s, 5 min and 5 min. Then it fails.
-- **Any other exception:** retried the same way, then reported as `scraper_error`.
-
-## Long scrapes
-
-The job runs on a worker thread of its own, so RabbitMQ heartbeats keep flowing however long it takes. Ingestion has its own compose service (`ingestion`), so a scrape never holds up clip probing.
-
-RabbitMQ gives a job **30 minutes** to finish (`consumer_timeout`). After that the job is redelivered. Put timeouts on every HTTP call, and stop before 25 minutes.
-
-## Running it locally
-
-No RabbitMQ or S3 needed. From `services/analyzer`:
-
-```bash
-uv run python -m analyzer.ingestion --artist "Paper Lanterns" --youtube @paperlanterns --instagram paperlanterns --tiktok @paperlanterns --count 5 --impl scrapers
-```
-
-The command:
-- prints the exact JSON the API will receive
-- saves raw data under `.ingestion-runs/<requestId>/` (gitignored)
-- exits 1 if the result is `failed`
-
-Leave out `--impl scrapers` to see the stub's output.
-
-To run the whole flow, set `INGESTION_IMPL=scrapers` in `.env` and start the stack (`COMPOSE_PROFILES=app yarn stack:up`). Then press the button in the admin.
-
-## Dependencies
-
-Add them with uv, from `services/analyzer`:
-
-```bash
-uv add httpx
-```
-
-This updates `pyproject.toml` and `uv.lock`. Commit both. The Docker image installs from the lockfile.
-
-If a scraper needs a system package, such as a headless browser, add it to `services/analyzer/Dockerfile`. Say so in your PR: it grows the image for every analyzer process.
-
-## Secrets
-
-API keys and cookies go in the environment, never in code:
-
-1. Add a placeholder to `.env.example` under `# --- Ingestion scrapers ---`, e.g. `YOUTUBE_API_KEY=`.
-2. Put the real value in your own `.env` (gitignored). For the shared environment, hand it over privately.
-3. Read it with `os.environ["YOUTUBE_API_KEY"]`, or a pydantic-settings class.
-
-Compose passes the whole `.env` to the `ingestion` service.
-
-## LLMs
-
-If you need an LLM to turn scraped data into personas, **don't add a vendor SDK here**. Every LLM call in OmniRecord goes through the provider interface in `services/swarm-worker/src/llm`, so the model and backend stay configuration. Talk to us first. The likely shape is a separate synthesis step in the swarm worker that reads your raw data from S3.
+- **A fan type or group:** edit `audience/fan_types.yaml` and raise `version`, so that older saved answers aren't mixed with new ones.
+- **What the AI is told:** `audience/review.md` and `audience/describe.md`.
+- **Check the AI against your own judgement:** `uv run python -m analyzer.ingestion.scrapers.audience <collected.json> --people 100 --check check.csv` writes a sheet with an empty column for your answers.
+- **Another AI:** a class with `ask(instructions, data, schema)` in `audience/backends/`.
+- **Another platform:** a `Collector` (`youtube/collectors/base.py`). Choosing posts and cleaning comments don't depend on YouTube.
 
 ## Tests
 
-Put them in `services/analyzer/tests/`, next to `test_ingestion.py`. Use saved sample responses, not live requests: CI has no network credentials.
-
-Run everything with:
+`tests/scrapers/`, with a fake YouTube, a fake AI and invented comments. Nothing goes over the network.
 
 ```bash
 uv run ruff check . && uv run ruff format --check . && uv run pytest

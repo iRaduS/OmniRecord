@@ -133,6 +133,7 @@ export const FACTS: NonNullable<PersonasResponse['facts']> = {
   topContent: [
     {
       url: 'https://example.com/post/1',
+      title: 'Neon Harbour (live at the pier)',
       format: 'Crowd singalong, vertical',
       durationS: 24,
       views: 2400000,
@@ -153,7 +154,16 @@ export const FACTS: NonNullable<PersonasResponse['facts']> = {
       likes: 96000,
     },
   ],
-  notes: 'Fictional demo data.',
+  audience: {
+    peopleFound: 2140,
+    peopleRead: 300,
+    fans: 213,
+    justLikeTheSong: 39,
+    critics: 9,
+    unclear: 39,
+  },
+  notes:
+    'Fictional demo data. A young crowd that comes for the drop, with a loyal core who know every lyric.',
 };
 
 interface PV {

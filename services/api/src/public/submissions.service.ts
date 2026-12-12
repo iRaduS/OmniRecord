@@ -217,7 +217,15 @@ export class SubmissionsService implements OnApplicationBootstrap, OnModuleDestr
       if (job) jobs.push(job);
     }
     for (const job of jobs) await this.jobs.publish(job);
-    if (pending.length) this.live.emit(sub.orgId, sub.eventId, ['clips', 'event']);
+    if (pending.length) {
+      this.live.emit(
+        sub.orgId,
+        sub.eventId,
+        ['clips', 'event'],
+        jobs.length ? { kind: 'clips_received', count: jobs.length } : undefined,
+      );
+      this.live.emitSubmission(sub.id);
+    }
     if (jobs.length)
       this.logger.info({ submissionId: sub.id, probes: jobs.length }, 'submission clips received');
     return this.status(id, token);
@@ -256,6 +264,7 @@ export class SubmissionsService implements OnApplicationBootstrap, OnModuleDestr
       await this.storage.remove([clip.storageKey]).catch(() => undefined);
     const put = await this.storage.presignPut(key, mime);
     this.live.emit(sub.orgId, sub.eventId, ['clips']);
+    this.live.emitSubmission(sub.id);
     return { clipId: clip.id, putUrl: put.url, headers: put.headers };
   }
 

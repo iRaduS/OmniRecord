@@ -1,0 +1,94 @@
+{
+  "jobId": "0f8a7c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b",
+  "type": "ingestion.request",
+  "attempt": 1,
+  "correlationId": "event:3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10",
+  "occurredAt": "2026-12-12T15:04:05Z",
+  "result": {
+    "fanbase": {
+      "artist": "Paper Lanterns",
+      "collectedAt": "2026-12-12T15:04:05Z",
+      "followers": {
+        "youtube": 120000
+      },
+      "topContent": [
+        {
+          "url": "https://www.youtube.com/watch?v=invented1",
+          "title": "Paper Lanterns - Night Bus (Live)",
+          "format": "video",
+          "views": 2100000,
+          "likes": 64000,
+          "comments": 3200,
+          "postedAt": "2026-06-01"
+        }
+      ],
+      "audience": {
+        "peopleFound": 8,
+        "peopleRead": 8,
+        "fans": 5,
+        "justLikeTheSong": 1,
+        "critics": 1,
+        "unclear": 1
+      },
+      "notes": "Mostly loyal fans who love the live shows."
+    },
+    "personas": [
+      {
+        "key": "bond",
+        "name": "Loyal Fan",
+        "tagline": "They come for the live shows.",
+        "weight": 0.6,
+        "platforms": [
+          "youtube"
+        ],
+        "hooksThatWork": [
+          "the crowd singing"
+        ],
+        "scrollAwayTriggers": [
+          "muffled sound"
+        ],
+        "shareTriggers": [
+          "a chorus everybody knows"
+        ],
+        "voiceSamples": [
+          "that last chorus, wow"
+        ],
+        "evidence": [
+          "3 of the 5 fans who said why they are here. Types: Devotee, Admirer",
+          "the hooks and triggers are the AI's estimate"
+        ]
+      },
+      {
+        "key": "craft",
+        "name": "Connoisseur",
+        "tagline": "They come for the live shows.",
+        "weight": 0.4,
+        "platforms": [
+          "youtube"
+        ],
+        "hooksThatWork": [
+          "the crowd singing"
+        ],
+        "scrollAwayTriggers": [
+          "muffled sound"
+        ],
+        "shareTriggers": [
+          "a chorus everybody knows"
+        ],
+        "voiceSamples": [
+          "that last chorus, wow"
+        ],
+        "evidence": [
+          "2 of the 5 fans who said why they are here. Types: Voice Lover",
+          "the hooks and triggers are the AI's estimate"
+        ]
+      }
+    ],
+    "status": "ready",
+    "requestId": "a6c2b1de-1f0e-4c3b-9a2d-5e6f7a8b9c0d",
+    "source": "scrapers",
+    "rawKeys": [
+      "ingestion/a6c2b1de-1f0e-4c3b-9a2d-5e6f7a8b9c0d/raw/youtube/collected.json"
+    ]
+  }
+}

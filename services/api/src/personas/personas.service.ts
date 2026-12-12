@@ -173,6 +173,7 @@ export class PersonasService implements OnModuleInit {
       { eventId, requestId, jobId: job.id, correlationId: job.correlationId },
       'ingestion requested',
     );
+    this.live.emit(orgId, eventId, ['personas', 'event']);
     return this.get(orgId, eventId);
   }
 
@@ -234,7 +235,12 @@ export class PersonasService implements OnModuleInit {
         { eventId: req.eventId, requestId: req.id, personas: outcome.personas.length, isLatest },
         'personas received',
       );
-      this.live.emit(req.orgId, req.eventId, ['personas', 'event']);
+      this.live.emit(
+        req.orgId,
+        req.eventId,
+        ['personas', 'event'],
+        isLatest ? { kind: 'personas_ready' } : undefined,
+      );
     }
     await this.jobs.finish(outcome.jobId, { ok: true }, outcome.attempt);
   }

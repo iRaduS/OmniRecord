@@ -1,7 +1,7 @@
 """Persona ingestion for the `ingestion.request` job (docs/contracts/ingestion.md, ADR-0008).
 
-The colleague's scrapers implement one function, `scrapers/pipeline.py: build_personas`. Until
-they land, INGESTION_IMPL=stub (the default) returns deterministic stand-in personas.
+INGESTION_IMPL picks the builder: `scrapers` reads the artist's YouTube comments
+(`scrapers/pipeline.py: build_personas`), `stub` (the default) returns stand-in personas.
 """
 
 from analyzer.ingestion.errors import IngestionError

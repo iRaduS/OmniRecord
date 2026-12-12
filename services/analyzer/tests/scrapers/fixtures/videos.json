@@ -1,0 +1,237 @@
+{
+ "kind": "youtube#videoListResponse",
+ "items": [
+  {
+   "kind": "youtube#video",
+   "id": "vid_teaser1",
+   "snippet": {
+    "publishedAt": "2026-11-20T10:00:00Z",
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "title": "ANTONIA x Yoss Bones - Dinero | Teaser",
+    "description": "",
+    "channelTitle": "ANTONIA",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "90000",
+    "favoriteCount": "0",
+    "likeCount": "900",
+    "commentCount": "400"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "LBFcZoNaRoI",
+   "snippet": {
+    "publishedAt": "2025-09-06T12:59:40Z",
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "title": "ANTONIA - Ploi de Tequila | Official Music Video",
+    "description": "",
+    "channelTitle": "ANTONIA",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "6318508",
+    "favoriteCount": "0",
+    "likeCount": "37193",
+    "commentCount": "1154"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "vid_short01",
+   "snippet": {
+    "publishedAt": "2026-12-07T09:00:00Z",
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "title": "Rawr 🐈‍⬛",
+    "description": "#shorts",
+    "channelTitle": "ANTONIA",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "40000",
+    "favoriteCount": "0",
+    "likeCount": "2100",
+    "commentCount": "35"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "vid_saga001",
+   "snippet": {
+    "publishedAt": "2025-06-10T18:00:00Z",
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "title": "ANTONIA - ON STAGE @SAGA_Festival",
+    "description": "",
+    "channelTitle": "ANTONIA",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "250000",
+    "favoriteCount": "0",
+    "likeCount": "4100",
+    "commentCount": "90"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "vid_quiet01",
+   "snippet": {
+    "publishedAt": "2025-05-01T18:00:00Z",
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "title": "ANTONIA - Backstage colaj",
+    "description": "",
+    "channelTitle": "ANTONIA",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "1200",
+    "favoriteCount": "0",
+    "likeCount": "30",
+    "commentCount": "3"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "vid_nohate1",
+   "snippet": {
+    "publishedAt": "2022-03-01T12:00:00Z",
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "title": "ANTONIA - NO HATE | Official Music Video",
+    "description": "",
+    "channelTitle": "ANTONIA",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "3000000",
+    "favoriteCount": "0",
+    "likeCount": "20000",
+    "commentCount": "800"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "vid_matame1",
+   "snippet": {
+    "publishedAt": "2020-02-20T20:00:00Z",
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "title": "Antonia - Matame | Live @ The Artist Awards 2020",
+    "description": "",
+    "channelTitle": "ANTONIA",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "900000",
+    "favoriteCount": "0",
+    "likeCount": "9000",
+    "commentCount": "310"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "vid_closed1",
+   "snippet": {
+    "publishedAt": "2021-07-07T12:00:00Z",
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "title": "ANTONIA - Lie I Tell | Official Video",
+    "description": "",
+    "channelTitle": "ANTONIA",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "2000000",
+    "favoriteCount": "0",
+    "likeCount": "15000",
+    "commentCount": "500"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "vid_nocount",
+   "snippet": {
+    "publishedAt": "2019-07-07T12:00:00Z",
+    "channelId": "UCmDmSSTt_4vMuPM1jk4zUtg",
+    "title": "ANTONIA - Iubirea Mea | Official Audio",
+    "description": "",
+    "channelTitle": "ANTONIA",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "1500000",
+    "favoriteCount": "0"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "vid_radio01",
+   "snippet": {
+    "publishedAt": "2026-05-07T10:00:00Z",
+    "channelId": "UCradio_______________01",
+    "title": "Antonia - Matame (Live la Radio Test)",
+    "description": "",
+    "channelTitle": "",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "120000",
+    "likeCount": "10",
+    "favoriteCount": "0",
+    "commentCount": "78"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "vid_fest001",
+   "snippet": {
+    "publishedAt": "2026-07-21T10:00:00Z",
+    "channelId": "UCfestival____________02",
+    "title": "Antonia - Ploi de Tequila (LIVE @ Test Festival 2026)",
+    "description": "",
+    "channelTitle": "",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "9000",
+    "likeCount": "10",
+    "favoriteCount": "0",
+    "commentCount": "34"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "vid_namesak",
+   "snippet": {
+    "publishedAt": "2026-09-02T10:00:00Z",
+    "channelId": "UCfestival____________01",
+    "title": "ANTONIA GRIGORE | concert Alba Iulia",
+    "description": "",
+    "channelTitle": "",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "8000",
+    "likeCount": "10",
+    "favoriteCount": "0",
+    "commentCount": "58"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "vid_duet001",
+   "snippet": {
+    "publishedAt": "2026-06-26T10:00:00Z",
+    "channelId": "UCradio_______________01",
+    "title": "Antonia x Rava - Tarziu | Official Video",
+    "description": "",
+    "channelTitle": "",
+    "liveBroadcastContent": "none"
+   },
+   "statistics": {
+    "viewCount": "90000",
+    "likeCount": "10",
+    "favoriteCount": "0",
+    "commentCount": "350"
+   }
+  }
+ ]
+}
