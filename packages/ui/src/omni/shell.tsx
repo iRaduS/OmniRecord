@@ -19,13 +19,16 @@ export function TopBar({
   home,
   org,
   user,
+  userActions = [],
   right,
   className,
 }: {
   /** The lockup, usually wrapped in a router link by the app. */
   home?: (lockup: ReactNode) => ReactNode;
   org?: ReactNode;
-  user?: { name: string };
+  /** The signed-in person; the avatar opens a menu with their name, email and `userActions`. */
+  user?: { name: string; email?: string };
+  userActions?: { label: string; icon?: ReactNode; onSelect: () => void }[];
   right?: ReactNode;
   className?: string;
 }) {
@@ -45,7 +48,29 @@ export function TopBar({
         {right}
         <ThemeToggle compact />
         {user ? (
-          <Avatar initials={initials(user.name)} label={`Signed in as ${user.name}`} />
+          <Menu>
+            <MenuTrigger
+              className="rounded-full outline-offset-2"
+              aria-label={`Signed in as ${user.name}. Account menu`}
+            >
+              <Avatar initials={initials(user.name)} />
+            </MenuTrigger>
+            <MenuContent align="end" className="min-w-[240px]">
+              <div className="flex flex-col gap-0.5 px-3 pb-2 pt-2.5">
+                <span className="truncate text-sm font-semibold">{user.name}</span>
+                {user.email ? (
+                  <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+                ) : null}
+              </div>
+              {userActions.length ? <MenuSeparator /> : null}
+              {userActions.map((a) => (
+                <MenuItem key={a.label} onSelect={a.onSelect}>
+                  {a.icon}
+                  <span className="flex-1 truncate">{a.label}</span>
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
         ) : null}
       </div>
     </header>

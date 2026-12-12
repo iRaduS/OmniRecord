@@ -10,7 +10,8 @@ import { CreateOrgDialog } from './CreateOrg';
 
 /**
  * Top bar (mark + wordmark, org pill, theme toggle, avatar) and the 1360 px container. The org pill
- * switches orgs and leads to Members and Create organisation.
+ * switches orgs and leads to Members and Create organisation; the avatar shows who is signed in and
+ * signs out.
  */
 export function AppShell({ orgId, children }: { orgId: string; children: ReactNode }) {
   const me = useMe();
@@ -60,21 +61,17 @@ export function AppShell({ orgId, children }: { orgId: string; children: ReactNo
                   icon: <Plus aria-hidden />,
                   onSelect: () => setCreatingOrg(true),
                 },
-                ...(isDemo()
-                  ? []
-                  : [
-                      {
-                        label: 'Sign out',
-                        icon: <LogOut aria-hidden />,
-                        onSelect: () => void signOut(),
-                      },
-                    ]),
               ]}
             />
           ) : null
         }
         right={<DemoToggle />}
-        user={me.data ? { name: me.data.user.displayName } : undefined}
+        user={me.data ? { name: me.data.user.displayName, email: me.data.user.email } : undefined}
+        userActions={
+          isDemo()
+            ? []
+            : [{ label: 'Sign out', icon: <LogOut aria-hidden />, onSelect: () => void signOut() }]
+        }
       />
       <main
         id="main"
