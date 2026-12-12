@@ -45,10 +45,11 @@ def resolve_planner(planner: str, log: RunLog) -> Tuple[str, Dict[str, Optional[
 
 def make_edl(tracks: Sequence[Any], shots: Dict[str, np.ndarray], meta: List[dict], planner: str, device: str,
              log: RunLog, seed: int = 0, diversity: Any = "on", shot_bias: Optional[np.ndarray] = None,
-             rule_cfg: Any = None) -> Tuple[Dict[str, Any], str]:
+             rule_cfg: Any = None, audio_plan: Optional[List[dict]] = None) -> Tuple[Dict[str, Any], str]:
     """Plan + validate. Returns (EDL, planner used). Learned failures fall back to rules (warning).
     ``diversity`` = "on" | "off" | a ``DiversityConfig``: shot-diversity constraints in decoding (``omnimix.diversity``).
-    ``shot_bias`` / ``rule_cfg``: per-shot selection bias and rules-planner config (``omnimix.service.recipes``)."""
+    ``shot_bias`` / ``rule_cfg``: per-shot selection bias and rules-planner config (``omnimix.service.recipes``).
+    ``audio_plan``: transitions of an earlier plan of the same tracks, reused as they are (``omnimix.plan.plan``)."""
     import torch
     from omnimix import rules
     from omnimix.plan import plan, validate_edl
@@ -60,14 +61,14 @@ def make_edl(tracks: Sequence[Any], shots: Dict[str, np.ndarray], meta: List[dic
     used = planner
     try:
         edl = plan(tracks, shots, meta, planner=planner, device=device, rule_cfg=cfg, diversity=diversity,
-                   shot_bias=shot_bias)
+                   shot_bias=shot_bias, audio_plan=audio_plan)
     except Exception as e:  # noqa: BLE001
         if planner != "learned":
             raise
         log.warn(f"planner: learned planner failed ({type(e).__name__}: {e}) -> rules planner"[:300])
         used = "rules"
         edl = plan(tracks, shots, meta, planner="rules", device=device, rule_cfg=cfg, diversity=diversity,
-                   shot_bias=shot_bias)
+                   shot_bias=shot_bias, audio_plan=audio_plan)
     errs = validate_edl(edl)
     if errs:
         raise ValueError(f"EDL failed validation: {errs[:5]}")

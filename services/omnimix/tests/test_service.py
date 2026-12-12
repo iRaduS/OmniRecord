@@ -15,9 +15,9 @@ from aiohttp.test_utils import TestClient, TestServer
 from omnimix.service import app as api
 from omnimix.service.config import Settings
 from omnimix.service.contract import JobRequest, fingerprint
-from omnimix.service.edl import clips_used, to_contract
-from omnimix.service.recipes import (RECIPES, overlap, plan_recipes, section_end, shot_features, style_bias,
-                                     too_similar)
+from omnimix.service.edl import audio_v2, clips_used, to_contract
+from omnimix.service.recipes import (RECIPES, fit_end, overlap, plan_recipes, section_end, shot_features,
+                                     style_bias, too_similar)
 from omnimix.service.store import Store, next_delivery
 from omnimix.service.webhooks import envelope, event_id, sign
 
@@ -134,6 +134,13 @@ def test_section_end_fits_the_target_length():
     assert section_end(beats, 190, 60.0) == len(beats) - 1
 
 
+def test_fit_end_trims_or_extends_the_last_song_on_its_beats():
+    beats = np.arange(0, 100, 0.5)
+    assert fit_end(beats, 100, 4.2, 40) == 92
+    assert fit_end(beats, 100, -3.0, 40) == 106
+    assert fit_end(beats, 100, 40.0, 60) == 60
+
+
 def test_style_bias_prefers_tagged_shots():
     rows = [{"vlm_tags": json.dumps({"performer": True, "energy": "high"})},
             {"vlm_tags": json.dumps({"performer": False, "energy": "low"})},
@@ -162,7 +169,8 @@ def test_contract_edl_marks_generated_bridges():
                     {"F0": 96, "F1": 144, "path": f"/c/{c3}.mov", "src_in_s": 2.0, "speed": 0.5}],
           "cuts": [{"index": 0, "C": 48, "a": 10, "b": 11, "render": "generated"},
                    {"index": 1, "C": 96, "a": 0, "b": 0, "render": "hard_cut"}]}
-    out = to_contract({"duration_s": 6.0}, tl, {0: {"mp4": "b.mp4"}}, 32.0, {"key": "signature", "label": "x"})
+    audio = {"source": "track", "trackOffsetS": 32.0}
+    out = to_contract({"duration_s": 6.0}, tl, {0: {"mp4": "b.mp4"}}, audio, {"key": "signature", "label": "x"})
     kinds = [s["kind"] for s in out["shots"]]
     assert kinds == ["fan", "generated", "fan", "fan"]
     assert [s["n"] for s in out["shots"]] == [1, 2, 3, 4]
@@ -173,8 +181,46 @@ def test_contract_edl_marks_generated_bridges():
     assert out["shots"][3]["srcOut"] == pytest.approx(3.0)
     assert out["audio"] == {"source": "track", "trackOffsetS": 32.0}
     assert clips_used(out) == [c1, c2, c3]
-    fallback = to_contract({"duration_s": 6.0}, tl, {0: {"fallback": "luma_fade"}}, 0.0)
+    fallback = to_contract({"duration_s": 6.0}, tl, {0: {"fallback": "luma_fade"}}, audio)
     assert [s["kind"] for s in fallback["shots"]] == ["fan", "fan", "fan"] and "recipe" not in fallback
+
+
+def request_v2(n_tracks: int = 2) -> dict:
+    body = request()
+    track = body.pop("track")
+    body["contractVersion"] = "0.2"
+    body["tracks"] = [{**track, "trackId": f"00000000-0000-4000-9000-{k:012d}", "filename": f"s{k}.mp3"}
+                      for k in range(n_tracks)]
+    return body
+
+
+def test_v2_requests_carry_several_songs_with_ids():
+    req = JobRequest.model_validate(request_v2(3))
+    assert [t.filename for t in req.songs] == ["s0.mp3", "s1.mp3", "s2.mp3"]
+    assert [t.filename for t in JobRequest.model_validate(request()).songs] == ["t.mp3"]
+    missing = request_v2(2)
+    del missing["tracks"][1]["trackId"]
+    for bad in (missing, {**request_v2(2), "tracks": []}, {**request(), "contractVersion": "0.2"}):
+        with pytest.raises(ValueError):
+            JobRequest.model_validate(bad)
+    one, other = request_v2(2), request_v2(3)
+    other["jobId"] = one["jobId"]
+    assert fingerprint(JobRequest.model_validate(one)) != fingerprint(JobRequest.model_validate(other))
+
+
+def test_audio_v2_lists_lead_songs_and_transitions():
+    edl = {"duration_s": 8.0, "beats": {"time_s": [0, 1, 2, 3, 4, 5, 6, 7], "track": [0, 0, 0, 0, 1, 1, 1, 1],
+                                         "src_beat": [10, 11, 12, 13, 4, 5, 6, 7]},
+           "audio_transitions": [{"index": 0, "from_track": 0, "to_track": 1, "start_s": 2.0, "end_s": 4.0,
+                                  "technique": "generated_bridge"}]}
+    beat_times = [[0.5 * b for b in range(40)], [2.0 + 0.5 * b for b in range(20)]]
+    out = audio_v2(edl, beat_times, ["a", "b"], [{"index": 0, "rendered_as": "ace_base"}])
+    assert out["tracks"] == [{"trackId": "a", "start": 0.0, "end": 4.0, "srcIn": 5.0, "srcOut": 7.0},
+                             {"trackId": "b", "start": 4.0, "end": 8.0, "srcIn": 4.0, "srcOut": 6.0}]
+    assert out["transitions"] == [{"fromTrackId": "a", "toTrackId": "b", "start": 2.0, "end": 4.0,
+                                   "technique": "generated_bridge", "generated": True}]
+    fell_back = audio_v2(edl, beat_times, ["a", "b"], [{"index": 0, "rendered_as": "dsp"}])
+    assert fell_back["transitions"][0]["generated"] is False
 
 
 def _call(tmp_path, fn):

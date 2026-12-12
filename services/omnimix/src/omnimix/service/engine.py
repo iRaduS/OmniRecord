@@ -54,11 +54,12 @@ class Engine:
         req, base = self.req, self.dir / "in"
         masters, clips = base / "masters", base / "clips"
         cache = Path(os.environ.get("OMNIMIX_CACHE", str(self.dir / "cache"))) / "inputs"
-        track = masters / f"track-{object_id(req.track.url)[:16]}.{EXT_BY_MIME[req.track.mime.lower()]}"
-        try:
-            fetch(req.track.url, track, cache, req.track.sha256)
-        except TransferError as e:
-            raise JobError("track_unavailable", f"could not download the track ({e})", e.retryable) from e
+        for song in req.songs:
+            name = str(song.trackId) if song.trackId else f"track-{object_id(song.url)[:16]}"
+            try:
+                fetch(song.url, masters / f"{name}.{EXT_BY_MIME[song.mime.lower()]}", cache, song.sha256)
+            except TransferError as e:
+                raise JobError("track_unavailable", f"could not download {song.filename} ({e})", e.retryable) from e
         failed: List[str] = []
 
         def one(c) -> None:
@@ -91,8 +92,8 @@ class Engine:
         from omnimix.pipeline.tagging import apply_tags
         from omnimix import rules
         from omnimix.diversity import DiversityConfig
-        from omnimix.service.edl import clips_used, to_contract
-        from omnimix.service.recipes import plan_recipes, section_end, style_bias, too_similar
+        from omnimix.service.edl import audio_v2, clips_used, to_contract
+        from omnimix.service.recipes import fit_end, plan_recipes, section_end, style_bias, too_similar
 
         log = RunLog(self.dir / "log.txt", echo=False)
         torch.set_num_threads(16)
@@ -135,26 +136,21 @@ class Engine:
         apply_tags(rows, clips, "lora" if device == "cuda" else "siglip", log)
         shots, meta = shot_inputs(rows, feats)
 
-        track_s = masters[0]["duration_s"]
-        minutes = max(0.25, min(self.req.output.targetDurationS, track_s - 2.0)) / 60.0
-        specs, mdbg = mixmod.choose_mix(masters, minutes, 0, log)
-        if len(specs) == 1:
-            specs[0].b1 = section_end(np.load(specs[0].analysis)["beats"], specs[0].b0, 60.0 * minutes)
-        track_offset = float(mdbg["order"][0]["src_start_s"])
-
+        total_s = sum(m["duration_s"] for m in masters)
+        minutes = max(0.25, min(self.req.output.targetDurationS, total_s - 2.0)) / 60.0
         accepted: List[Dict[str, Any]] = []
         contract_edls: Dict[int, Dict[str, Any]] = {}
         pool = cf.ThreadPoolExecutor(1)
         pending: Optional[cf.Future] = None
 
-        def plan(recipe, seed: int) -> Dict[str, Any]:
+        def plan(recipe, seed: int, specs: List[Any], audio_plan: Optional[List[dict]]) -> Dict[str, Any]:
             bias = style_bias(rows, recipe.style)
             div = DiversityConfig(cap_factor=recipe.cap_factor, coverage_bonus=recipe.coverage_bonus)
             planner = recipe.planner if planner_used == "learned" else "rules"
             for attempt in range(3):
                 s = seed + 1000 * attempt
                 cfg = rules.RuleConfig(seed=s, min_beats=recipe.min_beats, max_beats=recipe.max_beats)
-                edl, used = make_edl(specs, shots, meta, planner, device, log, s, div, bias, cfg)
+                edl, used = make_edl(specs, shots, meta, planner, device, log, s, div, bias, cfg, audio_plan)
                 if not too_similar(edl, accepted):
                     break
                 log.info(f"recipe {recipe.key}: plan with seed {s} too close to an earlier candidate -> re-plan")
@@ -162,21 +158,29 @@ class Engine:
             edl["recipe"] = {"key": recipe.key, "label": recipe.label, "planner": used, "seed": s}
             return edl
 
-        def mix(edl: Dict[str, Any], seed: int) -> Path:
+        def mix(edl: Dict[str, Any], seed: int) -> Tuple[Path, List[Dict[str, Any]]]:
             key = json.dumps({"t": [(t["audio"], t["b0"], t["b1"]) for t in edl["tracks"]],
                               "x": [(t["start_beat"], t["technique"]) for t in edl["audio_transitions"]]},
                              sort_keys=True)
             wav = self.dir / "mix" / f"{hashlib.md5(key.encode()).hexdigest()[:12]}.wav"
-            if not wav.exists():
-                y, _ = mixmod.render_mix(edl, audio_used, "demucs", device, log, seed, max_gib=cap or 30.0)
+            rows_file = wav.with_suffix(".json")
+            if not wav.exists() or not rows_file.exists():
+                y, adbg = mixmod.render_mix(edl, audio_used, "demucs", device, log, seed, max_gib=cap or 30.0)
                 wav.parent.mkdir(exist_ok=True)
                 tmp = wav.with_name(f".{wav.name}.part.wav")
                 sf.write(tmp, y.T, mixmod.SR, subtype="PCM_24")
+                rows_file.write_text(json.dumps(to_jsonable(adbg["transitions"])))
                 os.replace(tmp, wav)
-            return wav
+            return wav, json.loads(rows_file.read_text())
+
+        def edl_audio(edl: Dict[str, Any], mix_rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+            if self.req.contractVersion == "0.1":
+                return {"source": "track", "trackOffsetS": round(max(0.0, track_offset), 3)}
+            beat_times = [np.load(t["analysis"])["beats"] for t in edl["tracks"]]
+            return audio_v2(edl, beat_times, [t["name"] for t in edl["tracks"]], mix_rows)
 
         def finish(i: int, edl: Dict[str, Any], tl: Dict[str, Any], brs: Dict[int, Any], wav: Path,
-                   cdir: Path, seed: int) -> None:
+                   mix_rows: List[Dict[str, Any]], cdir: Path, seed: int) -> None:
             try:
                 rnd.render_video(edl, tl, rows, brs, cdir / "video.mp4", log, seed, threads=16, end_blend=4)
                 video = cdir / "candidate.mp4"
@@ -186,8 +190,9 @@ class Engine:
                 chk = rnd.check_output(video, edl["duration_s"])
                 if not chk["ok"]:
                     log.warn(f"candidate {i}: output check failed {chk}")
-                cedl = to_contract(edl, tl, brs, track_offset, {"key": edl["recipe"]["key"],
-                                                                "label": edl["recipe"]["label"]})
+                cedl = to_contract(edl, tl, brs, edl_audio(edl, mix_rows),
+                                   {"key": edl["recipe"]["key"], "label": edl["recipe"]["label"]},
+                                   self.req.contractVersion)
                 (cdir / "candidate.edl.json").write_text(json.dumps(cedl))
                 contract_edls[i] = cedl
                 (cdir / "video.mp4").unlink(missing_ok=True)
@@ -198,6 +203,31 @@ class Engine:
                 log.warn(f"candidate {i} failed in the final render: {type(e).__name__}: {e}"[:400])
                 self.emit("candidate_failed", index=i, message=f"{type(e).__name__}: {e}"[:300])
 
+        signature, seed0 = plan_recipes(1)[0]
+        specs, mdbg = mixmod.choose_mix(masters, minutes, 0, log, n_tracks=len(masters))
+        if len(specs) == 1:
+            specs[0].b1 = section_end(np.load(specs[0].analysis)["beats"], specs[0].b0, 60.0 * minutes)
+        else:
+            first = plan(signature, seed0, specs, None)
+            overlaps = [t["n_beats"] for t in first["audio_transitions"]]
+            specs2, mdbg2 = mixmod.choose_mix(masters, minutes, 0, log, overlap_beats=overlaps,
+                                              n_tracks=len(masters))
+            if abs(plan(signature, seed0, specs2, None)["duration_s"] - 60 * minutes) <= abs(
+                    first["duration_s"] - 60 * minutes):
+                specs, mdbg = specs2, mdbg2
+        track_offset = float(mdbg["order"][0]["src_start_s"])
+        music = plan(signature, seed0, specs, None)
+        excess = music["duration_s"] - 60 * minutes
+        if len(specs) > 1 and abs(excess) > 1.0:
+            last, overlap = specs[-1], music["audio_transitions"][-1]["n_beats"]
+            last.b1 = fit_end(np.load(last.analysis)["beats"], last.b1, excess, last.b0 + overlap + 16)
+            music = plan(signature, seed0, specs, None)
+        apply_audio_bridge_policy(music, audio_used, "auto", log)
+        audio_plan = music["audio_transitions"]
+        accepted.clear()
+        log.info(f"shared mix: {[d['track'] for d in mdbg['order']]}, "
+                 f"transitions {[t['technique'] for t in audio_plan]}, {music['duration_s']:.1f} s")
+
         span = 0.75 / self.n
         try:
             for i, (recipe, seed) in enumerate(plan_recipes(self.n)):
@@ -205,7 +235,7 @@ class Engine:
                 if i in self.skip:
                     continue
                 self.stage("planning", base, i)
-                edl = plan(recipe, seed)
+                edl = plan(recipe, seed, specs, audio_plan)
                 accepted.append(edl)
                 promote_bridges(edl, feats, recipe.bridges_per_min, log)
                 apply_audio_bridge_policy(edl, audio_used, "auto", log)
@@ -215,7 +245,7 @@ class Engine:
                 cdir = self.dir / "candidates" / str(i)
                 cdir.mkdir(parents=True, exist_ok=True)
                 (cdir / "omnimix.edl.json").write_text(json.dumps(to_jsonable(edl)))
-                wav = mix(edl, seed)
+                wav, mix_rows = mix(edl, seed0)
                 self.stage("bridging", base + span * 0.2, i)
                 brs: Dict[int, Any] = {}
                 if any(c["render"] == "generated" for c in tl["cuts"]):
@@ -224,7 +254,7 @@ class Engine:
                 self.stage("rendering", base + span * 0.7, i)
                 if pending is not None:
                     pending.result()
-                pending = pool.submit(finish, i, edl, tl, brs, wav, cdir, seed)
+                pending = pool.submit(finish, i, edl, tl, brs, wav, mix_rows, cdir, seed)
             if pending is not None:
                 pending.result()
         finally:
