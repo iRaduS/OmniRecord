@@ -180,10 +180,12 @@ def plan(tracks: Sequence[TrackSpec], shots: Dict[str, np.ndarray], shot_meta: L
          planner_ckpt: Optional[str] = None, coupler_ckpt: Optional[str] = None, device: Optional[str] = None,
          rule_cfg: Optional[rules.RuleConfig] = None, return_tokens: bool = False,
          diversity: "bool | str | dv.DiversityConfig | None" = True,
-         shot_bias: Optional[np.ndarray] = None) -> dict:
+         shot_bias: Optional[np.ndarray] = None, audio_plan: Optional[Sequence[dict]] = None) -> dict:
     """Plan an edit + DJ mix. ``planner`` = "learned" (checkpoints in runs/) or "rules" (no model).
     ``diversity`` (default on): shot-diversity constraints on the decoded segments (``omnimix.diversity``).
-    ``shot_bias``: optional (Ns,) per-shot bias in units of the per-beat score spread, added before shot selection."""
+    ``shot_bias``: optional (Ns,) per-shot bias in units of the per-beat score spread, added before shot selection.
+    ``audio_plan``: the ``audio_transitions`` of an earlier plan of the same tracks; reused as they are (lengths,
+    technique, automation, FX, impact cut, video transition), so several edits share one mix."""
     assert planner in ("learned", "rules"), planner
     div = dv.resolve(diversity)
     t_start = time.time()
@@ -215,6 +217,8 @@ def plan(tracks: Sequence[TrackSpec], shots: Dict[str, np.ndarray], shot_meta: L
             length = int(rt["length_bars"])
         n = int(min(4 * length, (a1 - a0) // 2, (b1 - b0) // 2))
         n = max(4, n - n % 4)
+        if audio_plan is not None:
+            n, length = int(audio_plan[k]["n_beats"]), int(audio_plan[k]["length_bars"])
         junc.append({"rule": rt, "n": n, "length_bars": length})
 
     # 2. output beat grid
@@ -321,6 +325,11 @@ def plan(tracks: Sequence[TrackSpec], shots: Dict[str, np.ndarray], shot_meta: L
         imp = int(min(max(imp, 1), nb - 1))
         near = [j for j in range(max(1, imp - 2), min(nb, imp + 3)) if bib[j] == 0]
         cut_at = min(near, key=lambda j: abs(j - imp)) if near else imp
+        if audio_plan is not None:
+            ap = audio_plan[k]
+            tech, vt, cut_at = ap["technique"], ap["video_transition"], int(ap["impact_beat"])
+            auto = np.asarray([ap["automation"]["deck_a"], ap["automation"]["deck_b"]], np.float32)
+            fx = np.asarray(ap["fx"]["values"], np.float32)
         segs = _force_cut(segs, cut_at, shot_score, VIDEO_TRANSITIONS.index(vt))
         bridge = tech == "generated_bridge"
         gA, gB = segment_grid(A["beats"], a_src0, a_src0 + n), segment_grid(B["beats"], b_src0, b_src0 + n)  # T15
@@ -340,7 +349,7 @@ def plan(tracks: Sequence[TrackSpec], shots: Dict[str, np.ndarray], shot_meta: L
               "automation": {"stems": list(STEMS), "controls": list(MIX_CONTROLS), "points": P,
                              "deck_a": np.round(auto[0], 4).tolist(), "deck_b": np.round(auto[1], 4).tolist()},
               "fx": {"controls": list(FX_CONTROLS), "points": P, "values": np.round(fx, 4).tolist()},
-              "source": planner}
+              "source": audio_plan[k]["source"] if audio_plan is not None else planner}
         if tokens is not None:
             tr["_tokens"] = {"video_tokens": tokens["video_tokens"], "audio_tokens": tokens["audio_tokens"]}
         audio_tr.append(tr)

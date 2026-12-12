@@ -66,12 +66,14 @@ export class LinksService {
     body: z.output<typeof CreateLinkBodySchema>,
   ): Promise<UploadLink> {
     const event = await this.events.find(orgId, eventId);
-    const track = await this.prisma.track.findUnique({ where: { eventId } });
-    // The song must be in storage (HEAD-verified); probing may still be running.
-    if (!track || track.status === 'pending_upload' || track.status === 'rejected')
+    // A song must be in storage (HEAD-verified); probing may still be running.
+    const songs = await this.prisma.track.count({
+      where: { eventId, status: { in: ['uploaded', 'probing', 'ready'] } },
+    });
+    if (!songs)
       throw unprocessable(
         'track_required',
-        'Upload the song first. The link opens once the song is in.',
+        'Upload a song first. The link opens once a song is in.',
       );
     const token = base62Token(22);
     const row = await this.prisma.$transaction(async (tx) => {

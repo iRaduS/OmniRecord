@@ -205,6 +205,8 @@ export default function RendersPage() {
                 See the results
               </Link>
             </Button>
+          ) : p.status === 'failed' || p.status === 'cancelled' ? (
+            <Chip tone="danger">Render failed</Chip>
           ) : (
             <Chip tone="live">
               {p.steps.find((s) => s.key === 'swarm')?.status === 'active'

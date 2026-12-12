@@ -16,15 +16,20 @@ const jobId = '3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10';
 const eventId = '6f1c7d0e-7a0e-4b8e-9c55-1b1f3f2a9e41';
 const ready = {
   eventStatus: 'collecting' as const,
-  trackStatus: 'ready' as const,
+  trackStatuses: ['ready'] as Array<
+    'pending_upload' | 'uploaded' | 'probing' | 'ready' | 'rejected'
+  >,
   readyClips: 20,
   minReadyClips: 20,
   latestRender: null,
 };
 
 describe('Generate rules', () => {
-  it('passes with a ready song and enough clips', () => {
+  it('passes with ready songs and enough clips; rejected songs are left out', () => {
     assert.deepEqual(checkGenerate(ready), { ok: true });
+    assert.deepEqual(checkGenerate({ ...ready, trackStatuses: ['ready', 'ready', 'rejected'] }), {
+      ok: true,
+    });
     assert.deepEqual(checkGenerate({ ...ready, eventStatus: 'failed' }), { ok: true });
     assert.deepEqual(checkGenerate({ ...ready, latestRender: 'completed' }), { ok: true });
   });
@@ -37,7 +42,10 @@ describe('Generate rules', () => {
     assert.equal(code({ latestRender: 'running' as never }), '409 render_in_progress');
     assert.equal(code({ eventStatus: 'draft' as never }), '409 event_not_ready');
     assert.equal(code({ eventStatus: 'scoring' as never }), '409 event_not_ready');
-    assert.equal(code({ trackStatus: 'probing' as never }), '422 track_not_ready');
+    assert.equal(code({ trackStatuses: ['ready', 'probing'] }), '422 track_not_ready');
+    assert.equal(code({ trackStatuses: ['ready', 'pending_upload'] }), '422 track_not_ready');
+    assert.equal(code({ trackStatuses: ['rejected'] }), '422 track_not_ready');
+    assert.equal(code({ trackStatuses: [] }), '422 track_not_ready');
     assert.equal(code({ readyClips: 19 }), '422 not_enough_clips');
   });
 });

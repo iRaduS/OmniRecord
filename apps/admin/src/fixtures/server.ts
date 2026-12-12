@@ -10,6 +10,7 @@ import {
   CompleteAddedClipsBodySchema,
   CreateEventBodySchema,
   PatchArtistBodySchema,
+  TRACK_UPLOAD_LIMITS,
   hasArtistLinks,
   type CandidatesResponse,
   type Clip,
@@ -35,7 +36,7 @@ import {
   fanName,
 } from './data';
 
-const KEY = 'omni-fixtures-v2';
+const KEY = 'omni-fixtures-v3';
 /** Generated stand-in stills (design/brand/PROMPTS.md); the draft event has no photo yet. */
 const COVERS: Record<string, string> = {
   'ev-selene': '/demo/clip-10.webp',
@@ -63,14 +64,15 @@ interface EventRow {
   personaRequest?: IngestionRequestSummary;
   /** Clock times (ms) at which a simulated probe or ingestion finishes. */
   personaReadyAt?: number;
-  trackReadyAt?: number;
+  /** Clock time (ms) at which each probing song is checked. */
+  trackReadyAt?: Record<string, number>;
   title: string;
   venue: string;
   city: string;
   startsAt: string;
   status: EventDetail['status'];
   personaStatus: EventDetail['personaStatus'];
-  track: EventDetail['track'];
+  tracks: EventDetail['tracks'];
   readyClips: number;
   rejected: number;
   probing: number;
@@ -149,7 +151,15 @@ function seed(): State {
         startsAt: '2026-12-12T20:00:00Z',
         status: 'review',
         personaStatus: 'ready',
-        track: { filename: 'selene-arcade-encore-mix.wav', status: 'ready', durationS: 181 },
+        tracks: [
+          {
+            id: 'tr-demo-1',
+            filename: 'selene-arcade-encore-mix.wav',
+            status: 'ready',
+            durationS: 181,
+            rejectReason: null,
+          },
+        ],
         readyClips: 48,
         rejected: 3,
         probing: 1,
@@ -173,7 +183,15 @@ function seed(): State {
         startsAt: '2026-12-05T19:30:00Z',
         status: 'collecting',
         personaStatus: 'ready',
-        track: { filename: 'paper-lanterns-snowfall.wav', status: 'ready', durationS: 181 },
+        tracks: [
+          {
+            id: 'tr-demo-2',
+            filename: 'paper-lanterns-snowfall.wav',
+            status: 'ready',
+            durationS: 181,
+            rejectReason: null,
+          },
+        ],
         readyClips: 26,
         rejected: 2,
         probing: 0,
@@ -200,7 +218,15 @@ function seed(): State {
         startsAt: '2026-12-19T22:00:00Z',
         status: 'collecting',
         personaStatus: 'fallback',
-        track: { filename: 'midnight-ferry-tide.mp3', status: 'ready', durationS: 176 },
+        tracks: [
+          {
+            id: 'tr-demo-3',
+            filename: 'midnight-ferry-tide.mp3',
+            status: 'ready',
+            durationS: 176,
+            rejectReason: null,
+          },
+        ],
         readyClips: 9,
         rejected: 1,
         probing: 2,
@@ -219,7 +245,7 @@ function seed(): State {
         status: 'draft',
         personaStatus: 'none',
         links: { youtube: null, instagram: null, tiktok: null },
-        track: null,
+        tracks: [],
         readyClips: 0,
         rejected: 0,
         probing: 0,
@@ -328,10 +354,13 @@ function ev(id: string) {
  * A profile link containing "notfound" makes ingestion fail, so the retry state can be seen.
  */
 function advance(e: EventRow): EventRow {
-  if (e.track?.status === 'probing' && e.trackReadyAt && now() >= e.trackReadyAt) {
-    e.track = { ...e.track, status: 'ready', durationS: 180 };
-    e.trackReadyAt = undefined;
-    save();
+  for (const t of e.tracks) {
+    const at = e.trackReadyAt?.[t.id];
+    if (t.status === 'probing' && at && now() >= at) {
+      Object.assign(t, { status: 'ready', durationS: 180 });
+      delete e.trackReadyAt![t.id];
+      save();
+    }
   }
   if (e.personaStatus === 'pending' && e.personaReadyAt && now() >= e.personaReadyAt) {
     const links = Object.values(e.links ?? {})
@@ -559,7 +588,7 @@ function renderProgress(sim: RenderSim): RenderProgress {
         'snapshot',
         0,
         T.snapshot,
-        `${state.events.find((e) => e.id === sim.eventId)?.readyClips ?? 0} ready clips and the track`,
+        `${state.events.find((e) => e.id === sim.eventId)?.readyClips ?? 0} ready clips and the songs`,
       ),
       step('omnimix', T.snapshot, T.omnimix, `${received.length} of 8 candidates received`),
       step('analyze', T.omnimix, T.analyze, 'Cuts, sound, energy and beat sync'),
@@ -750,7 +779,7 @@ function summary(e: EventRow): EventDetail {
       submissions: Math.round(clips.filter((c) => c.source === 'fan').length * 0.7),
       contributors: Math.round(clips.filter((c) => c.source === 'fan').length * 0.68),
     },
-    track: e.track,
+    tracks: e.tracks,
     link: e.link ? { id: e.link.id, status: e.link.status } : null,
     latestRender,
     selectedCandidateId: e.selectedCandidateId,
@@ -785,6 +814,7 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
     | 'artistId'
     | 'userId'
     | 'invitationId'
+    | 'trackId'
     | 'submissionId',
     string
   >;
@@ -908,7 +938,7 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
       startsAt: d.startsAt,
       status: 'draft',
       personaStatus: 'none',
-      track: null,
+      tracks: [],
       readyClips: 0,
       rejected: 0,
       probing: 0,
@@ -941,29 +971,39 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
     save();
     return { id: r.artistId, name: e.artist, links: e.links };
   }
-  if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/track'))) {
+  if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/tracks'))) {
     const e = ev(r.eventId);
-    e.track = {
+    if (e.tracks.filter((t) => t.status !== 'rejected').length >= TRACK_UPLOAD_LIMITS.maxTracks)
+      fail(
+        409,
+        'too_many_tracks',
+        `An event takes up to ${TRACK_UPLOAD_LIMITS.maxTracks} songs. Remove one to add another.`,
+      );
+    const id = `tr-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    e.tracks.push({
+      id,
       filename: String(b.filename ?? 'song.wav'),
       status: 'pending_upload',
       durationS: null,
-    };
-    save();
-    return { trackId: `tr-${e.id}`, putUrl: 'fixture://track', headers: {} };
-  }
-  if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/track/complete'))) {
-    const e = ev(r.eventId);
-    if (!e.track) fail(404, 'not_found', 'Upload the song first.');
-    e.track = { ...e.track, status: 'probing' };
-    e.trackReadyAt = now() + 4000;
-    save();
-    return {
-      id: `tr-${e.id}`,
-      filename: e.track.filename,
-      status: 'probing',
-      durationS: null,
       rejectReason: null,
-    };
+    });
+    save();
+    return { trackId: id, putUrl: 'fixture://track', headers: {} };
+  }
+  if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/tracks/:trackId/complete'))) {
+    const e = ev(r.eventId);
+    const t = e.tracks.find((x) => x.id === r!.trackId);
+    if (!t) fail(404, 'not_found', 'This song does not exist.');
+    t.status = 'probing';
+    e.trackReadyAt = { ...e.trackReadyAt, [t.id]: now() + 4000 };
+    save();
+    return t;
+  }
+  if (method === 'DELETE' && (r = m('/orgs/:orgId/events/:eventId/tracks/:trackId'))) {
+    const e = ev(r.eventId);
+    e.tracks = e.tracks.filter((x) => x.id !== r!.trackId);
+    save();
+    return null;
   }
   if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/ingestion'))) {
     const e = ev(r.eventId);
@@ -1008,8 +1048,8 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
   }
   if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/links'))) {
     const e = ev(r.eventId);
-    if (!e.track || e.track.status === 'pending_upload' || e.track.status === 'rejected')
-      fail(422, 'track_required', 'Upload the song first. The link opens once the song is in.');
+    if (!e.tracks.some((t) => ['uploaded', 'probing', 'ready'].includes(t.status)))
+      fail(422, 'track_required', 'Upload a song first. The link opens once a song is in.');
     e.link = link(`ln-${Date.now()}`, Math.random().toString(36).slice(2, 14), 'active', 0);
     if (e.status === 'draft') e.status = 'collecting';
     save();

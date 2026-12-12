@@ -174,7 +174,7 @@ Run on the local stack against the real model: Postgres and RabbitMQ in docker, 
 | 6 | Public hostnames for admin, upload and the API: Cloudflare Pages + a tunnel, or Tailscale Funnel? (The site is already on `omnirecord.pages.dev`.) | Alexandru | M2 demo, M5 |
 | 7 | Consent text (legal wording, AI processing, credit and usage rights) | team | M2 |
 | 8 | Which LLM backend per role for the demo (quality vs speed, from the sanity set) | team | M4 |
-| 9 | One song per event is the POC rule. Is that enough for the demo story? | team | — |
+| 9 | ~~One song per event is the POC rule. Is that enough for the demo story?~~ Answered: up to 4 songs; OmniMix orders them and mixes the transitions (one mix per render, AI audio marked) | team | — |
 
 ## Risks
 

@@ -8,7 +8,9 @@ its source file stem. Times are seconds on the output timeline; ``srcIn``/``srcO
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Dict, List, Mapping, Optional, Sequence
+
+import numpy as np
 
 from omnimix.pipeline.common import FPS
 
@@ -17,8 +19,36 @@ def _src(shot: Mapping[str, Any], f: int) -> float:
     return shot["src_in_s"] + (f - shot["F0"]) / FPS * shot["speed"]
 
 
+def audio_v2(edl: Mapping[str, Any], beat_times: Sequence[Sequence[float]], track_ids: Sequence[str],
+             mix_rows: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
+    """The EDL v0.2 ``audio`` block: the song leading on each stretch of the output (its transition to the next song
+    included) with its source seconds, and every transition, ``generated`` only if ACE-Step rendered it.
+    ``beat_times[k]``: source beat times (s) of EDL track k; ``mix_rows``: ``render_mix`` debug ``transitions``."""
+    t = np.asarray(edl["beats"]["time_s"], np.float64)
+    owner, src_beat = list(edl["beats"]["track"]), list(edl["beats"]["src_beat"])
+    end_of = lambda j: float(t[j + 1]) if j + 1 < len(t) else float(edl["duration_s"])
+    tracks = []
+    for k, tid in enumerate(track_ids):
+        js = [j for j, x in enumerate(owner) if x == k]
+        if not js:
+            continue
+        j0, j1 = js[0], js[-1]
+        bt = np.asarray(beat_times[k], np.float64)
+        b1 = src_beat[j1] + 1
+        src_out = float(bt[b1]) if b1 < len(bt) else float(bt[src_beat[j1]]) + end_of(j1) - float(t[j1])
+        tracks.append({"trackId": tid, "start": round(float(t[j0]), 3), "end": round(end_of(j1), 3),
+                       "srcIn": round(float(bt[src_beat[j0]]), 3), "srcOut": round(src_out, 3)})
+    rendered = {r["index"]: str(r.get("rendered_as", "dsp")) for r in mix_rows}
+    transitions = [{"fromTrackId": track_ids[tr["from_track"]], "toTrackId": track_ids[tr["to_track"]],
+                    "start": round(float(tr["start_s"]), 3), "end": round(float(tr["end_s"]), 3),
+                    "technique": tr["technique"], "generated": rendered.get(tr["index"], "").startswith("ace")}
+                   for tr in edl["audio_transitions"]]
+    return {"tracks": tracks, "transitions": transitions}
+
+
 def to_contract(edl: Mapping[str, Any], tl: Mapping[str, Any], bridges: Mapping[int, Mapping[str, Any]],
-                track_offset_s: float, recipe: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+                audio: Mapping[str, Any], recipe: Optional[Mapping[str, str]] = None,
+                version: str = "0.1") -> Dict[str, Any]:
     generated = {c["index"]: c for c in tl["cuts"] if c["render"] == "generated" and "mp4" in bridges.get(c["index"], {})}
     shots: List[Dict[str, Any]] = []
 
@@ -42,13 +72,8 @@ def to_contract(edl: Mapping[str, Any], tl: Mapping[str, Any], bridges: Mapping[
             start_f = cut["C"] + cut["b"]
         else:
             start_f = sh["F1"]
-    out: Dict[str, Any] = {
-        "version": "0.1",
-        "durationS": round(float(edl["duration_s"]), 3),
-        "fps": FPS,
-        "audio": {"source": "track", "trackOffsetS": round(max(0.0, float(track_offset_s)), 3)},
-        "shots": shots,
-    }
+    out: Dict[str, Any] = {"version": version, "durationS": round(float(edl["duration_s"]), 3), "fps": FPS,
+                           "audio": dict(audio), "shots": shots}
     if recipe:
         out["recipe"] = dict(recipe)
     return out

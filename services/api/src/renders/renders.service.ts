@@ -6,7 +6,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import {
-  CONTRACT_VERSION,
+  OMNIMIX_CONTRACT_VERSION,
   OmniMixJobRequestSchema,
   type OmniMixWebhook,
   type RenderProgress,
@@ -91,8 +91,8 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
 
   async generate(orgId: string, eventId: string, userId: string): Promise<{ renderId: string }> {
     const event = await this.events.find(orgId, eventId);
-    const [track, clips, latest] = await Promise.all([
-      this.prisma.track.findUnique({ where: { eventId } }),
+    const [tracks, clips, latest] = await Promise.all([
+      this.prisma.track.findMany({ where: { eventId, orgId } }),
       this.prisma.clip.findMany({
         where: { orgId, eventId, status: 'ready', excluded: false },
         select: { id: true },
@@ -104,7 +104,7 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
     ]);
     const check = checkGenerate({
       eventStatus: event.status,
-      trackStatus: track?.status ?? null,
+      trackStatuses: tracks.map((t) => t.status),
       readyClips: clips.length,
       minReadyClips: this.env.MIN_READY_CLIPS,
       latestRender: latest?.status ?? null,
@@ -128,7 +128,7 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
           requestedCandidates: n,
           targetDurationS: Math.min(
             this.env.OMNIMIX_TARGET_DURATION_S,
-            track!.durationS ?? Infinity,
+            tracks.reduce((s, t) => s + (t.status === 'ready' ? (t.durationS ?? 0) : 0), 0),
           ),
           aspect: this.env.OMNIMIX_ASPECT,
           createdById: userId,
@@ -280,22 +280,21 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
     const r = await this.prisma.renderJob.findUnique({
       where: { id: renderId },
       include: {
-        event: { include: { artist: true, track: true } },
+        event: { include: { artist: true, tracks: { orderBy: { createdAt: 'asc' } } } },
         clips: { include: { clip: true } },
         candidates: { orderBy: { index: 'asc' } },
       },
     });
     if (!r) throw new NonRetryableJobError(`render ${renderId} does not exist`);
     if (r.status !== 'queued') return;
-    const track = r.event.track;
-    if (!track || track.status !== 'ready' || !track.durationS)
-      throw new NonRetryableJobError('the event has no ready song');
+    const songs = r.event.tracks.filter((t) => t.status === 'ready' && t.durationS);
+    if (!songs.length) throw new NonRetryableJobError('the event has no ready song');
     const omnimix = 'omnimix' as const;
     const clips = r.clips
       .map((x) => x.clip)
       .filter((c) => c.status === 'ready' && c.durationS && c.width && c.height);
     const parsed = OmniMixJobRequestSchema.safeParse({
-      contractVersion: CONTRACT_VERSION,
+      contractVersion: OMNIMIX_CONTRACT_VERSION,
       jobId: r.id,
       event: {
         id: r.event.id,
@@ -305,13 +304,16 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
         ...(r.event.city ? { city: r.event.city } : {}),
         ...(r.event.startsAt ? { date: r.event.startsAt.toISOString().slice(0, 10) } : {}),
       },
-      track: {
-        url: (await this.storage.presignGet(track.storageKey, omnimix)).url,
-        filename: track.filename,
-        mime: track.mime,
-        durationS: track.durationS,
-        ...(track.sha256 ? { sha256: track.sha256 } : {}),
-      },
+      tracks: await Promise.all(
+        songs.map(async (t) => ({
+          trackId: t.id,
+          url: (await this.storage.presignGet(t.storageKey, omnimix)).url,
+          filename: t.filename,
+          mime: t.mime,
+          durationS: t.durationS,
+          ...(t.sha256 ? { sha256: t.sha256 } : {}),
+        })),
+      ),
       clips: await Promise.all(
         clips.map(async (c) => ({
           clipId: c.id,
@@ -346,7 +348,13 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
     await this.omnimix.submit(parsed.data);
     await this.apply(renderId, { kind: 'submitted' });
     this.logger.info(
-      { renderId, eventId: r.eventId, clips: clips.length, candidates: r.candidates.length },
+      {
+        renderId,
+        eventId: r.eventId,
+        songs: songs.length,
+        clips: clips.length,
+        candidates: r.candidates.length,
+      },
       'render submitted to OmniMix-1',
     );
   }

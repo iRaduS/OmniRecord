@@ -56,6 +56,15 @@ def section_end(beats: Sequence[float], b0: int, target_s: float) -> int:
     return len(t) if not len(spans) else b0 + 1 + int(np.argmin(np.abs(spans - target_s)))
 
 
+def fit_end(beats: Sequence[float], b1: int, excess_s: float, min_b1: int) -> int:
+    """New exclusive end beat of the last song so the mix loses ``excess_s`` seconds (gains them when negative),
+    on the song's beat grid, never before ``min_b1``."""
+    t = np.asarray(beats, np.float64)
+    end = (t[b1] if b1 < len(t) else t[-1]) - excess_s
+    candidates = np.arange(max(1, min_b1), len(t))
+    return int(candidates[np.argmin(np.abs(t[candidates] - end))]) if len(candidates) else b1
+
+
 def shot_features(row: Mapping[str, Any]) -> Dict[str, float]:
     """Tag features of one shot row in [0, 1]: the Qwen3-VL tags when present, else the SigLIP fields."""
     tags: Dict[str, Any] = {}

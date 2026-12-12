@@ -57,6 +57,7 @@ interface World {
   eventB: string;
   linkA: string;
   clipA: string;
+  trackA: string;
   /** An organizer upload in event A, with one clip still on its way. */
   organizerSubA: string;
   organizerClipA: string;
@@ -146,8 +147,9 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ],
       ['GET', e],
       ['PATCH', e, { title: 'Hijacked' }],
-      ['POST', `${e}/track`, { filename: 'a.wav', mime: 'audio/wav', sizeBytes: 10 }],
-      ['POST', `${e}/track/complete`],
+      ['POST', `${e}/tracks`, { filename: 'a.wav', mime: 'audio/wav', sizeBytes: 10 }],
+      ['POST', `${e}/tracks/${w.trackA}/complete`],
+      ['DELETE', `${e}/tracks/${w.trackA}`],
       ['GET', `${e}/links`],
       ['POST', `${e}/links`, {}],
       ['GET', `${e}/links/${w.linkA}`],
@@ -200,8 +202,9 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ['PATCH', `${o}/artists/${w.artistA}`, { name: 'Hijacked' }],
       ['GET', e],
       ['PATCH', e, { title: 'Hijacked' }],
-      ['POST', `${e}/track`, { filename: 'a.wav', mime: 'audio/wav', sizeBytes: 10 }],
-      ['POST', `${e}/track/complete`],
+      ['POST', `${e}/tracks`, { filename: 'a.wav', mime: 'audio/wav', sizeBytes: 10 }],
+      ['POST', `${e}/tracks/${w.trackA}/complete`],
+      ['DELETE', `${e}/tracks/${w.trackA}`],
       ['GET', `${e}/links`],
       ['POST', `${e}/links`, {}],
       ['GET', `${e}/links/${w.linkA}`],
@@ -274,6 +277,7 @@ describe('tenancy and auth (integration)', { skip }, () => {
     assert.equal(members, 1);
     assert.equal(await prisma.ingestionRequest.count({ where: { eventId: w.eventA } }), 0);
     assert.equal(await prisma.renderJob.count({ where: { eventId: w.eventA } }), 1);
+    assert.equal(await prisma.track.count({ where: { eventId: w.eventA } }), 1, 'song kept');
     const render = await prisma.renderJob.findUniqueOrThrow({ where: { id: w.renderA } });
     assert.equal(render.status, 'failed', 'no retry from another org');
     const invites = await prisma.invitation.findMany({ where: { orgId: w.orgA } });
@@ -552,7 +556,7 @@ async function seed(prisma: PrismaClient): Promise<World> {
   const eventB = await prisma.event.create({
     data: { orgId: orgB.id, artistId: artistB.id, title: 'B', venue: 'V', city: 'C' },
   });
-  await prisma.track.create({
+  const trackA = await prisma.track.create({
     data: {
       orgId: orgA.id,
       eventId: eventA.id,
@@ -684,6 +688,7 @@ async function seed(prisma: PrismaClient): Promise<World> {
     eventB: eventB.id,
     linkA: linkA.id,
     clipA: clipA.id,
+    trackA: trackA.id,
     organizerSubA: organizerSub.id,
     organizerClipA: organizerSub.clips[0]!.id,
     renderA: render.id,

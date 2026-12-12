@@ -40,8 +40,10 @@ def _phrase_starts(z) -> np.ndarray:
 
 
 def choose_mix(masters: Sequence[Dict[str, Any]], minutes: float, seed: int, log: RunLog,
-               overlap_beats: Optional[Sequence[int]] = None, max_tracks: int = 5) -> Tuple[List[Any], Dict[str, Any]]:
-    """-> (TrackSpecs in mix order, debug). ``overlap_beats``: measured transition lengths of a first plan pass."""
+               overlap_beats: Optional[Sequence[int]] = None, max_tracks: int = 5,
+               n_tracks: Optional[int] = None) -> Tuple[List[Any], Dict[str, Any]]:
+    """-> (TrackSpecs in mix order, debug). ``overlap_beats``: measured transition lengths of a first plan pass.
+    ``n_tracks``: use exactly this many tracks (capped by the usable ones) instead of about one per 40 s."""
     from omnimix.plan import TrackSpec
     from omnimix.data.music_utils import camelot_distance
     rng = np.random.default_rng(seed)
@@ -51,6 +53,8 @@ def choose_mix(masters: Sequence[Dict[str, Any]], minutes: float, seed: int, log
     if not usable:
         raise ValueError("no master with >= 48 beats")
     n_tr = int(min(len(usable), max_tracks, max(1 if len(usable) == 1 else 2, round(target / 40.0))))
+    if n_tracks:
+        n_tr = int(min(len(usable), n_tracks))
     mean_e = {m["id"]: float(_energy(zs[m["id"]]).mean()) for m in usable}
     bpm = {m["id"]: track_bpm(zs[m["id"]]["beats"], m["bpm"]) for m in usable}   # T15: fitted, not 20 ms-quantised
 

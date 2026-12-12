@@ -2,7 +2,7 @@
 
 ## In OmniRecord
 
-This folder is a snapshot of the `omni_records` repo on dgx11 (`/cluster/vol1/radutv/omni_records`), branch `omnirecord-service` at `688644d`: the pipeline code (`src/omnimix`, with the OmniRecord service in `src/omnimix/service`), its scripts, tests, configs, environment files, docs and `SPEC.md`. The model runs on dgx11, and the platform reaches it with `yarn omnimix:tunnel` ([contract](../../docs/contracts/omnimix.md), [service](docs/SERVICE.md)).
+This folder is a snapshot of the `omni_records` repo on dgx11 (`/cluster/vol1/radutv/omni_records`), branch `omnirecord-service` at `0331cf8`: the pipeline code (`src/omnimix`, with the OmniRecord service in `src/omnimix/service`), its scripts, tests, configs, environment files, docs and `SPEC.md`. The model runs on dgx11, and the platform reaches it with `yarn omnimix:tunnel` ([contract](../../docs/contracts/omnimix.md), [service](docs/SERVICE.md)).
 
 Kept on dgx11, not here:
 

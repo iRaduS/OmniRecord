@@ -2,8 +2,9 @@ import { Button, Chip, Progress, Why, cn, fmtTime } from '@omnirecord/ui';
 import { Check, Circle, LoaderCircle } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { TRACK_UPLOAD_LIMITS, type Track } from '@omnirecord/contracts';
 import { useGenerate, useMe } from '../api/queries';
-import { useSongUpload } from '../components/useSongUpload';
+import { useSongUploads } from '../components/useSongUpload';
 import { useEventCtx } from './EventLayout';
 
 type ItemState = 'done' | 'waiting' | 'todo';
@@ -71,15 +72,29 @@ function Stat({ label, value, why }: { label: string; value: number; why: ReactN
   );
 }
 
+const SONG_NOTE: Record<Track['status'], string> = {
+  pending_upload: ' · didn’t arrive',
+  uploaded: ' · checking…',
+  probing: ' · checking…',
+  ready: '',
+  rejected: ' · couldn’t be read as audio',
+};
+
 export default function Overview() {
   const { orgId, eventId, event } = useEventCtx();
   const nav = useNavigate();
   const generate = useGenerate(orgId, eventId);
-  const song = useSongUpload(orgId, eventId);
+  const songs = useSongUploads(orgId, eventId);
   const songInput = useRef<HTMLInputElement>(null);
   const me = useMe();
   const role = me.data?.memberships.find((m) => m.orgId === orgId)?.role;
   const canEdit = role === 'owner' || role === 'admin';
+  const kept = event.tracks.filter((t) => t.status !== 'rejected');
+  const free = TRACK_UPLOAD_LIMITS.maxTracks - kept.length;
+  const eventBusy = event.status === 'rendering' || event.status === 'scoring';
+  const songsReady = kept.length > 0 && kept.every((t) => t.status === 'ready') && !songs.busy;
+  const songsWaiting =
+    songs.busy || kept.some((t) => t.status === 'uploaded' || t.status === 'probing');
   const min = event.rules.minReadyClips;
   const ready = event.counts.readyClips;
   const items: {
@@ -91,74 +106,80 @@ export default function Overview() {
     reason: string;
   }[] = [
     {
-      title: 'Artist and song',
-      ok: event.track?.status === 'ready',
-      state:
-        song.state.phase === 'uploading'
-          ? 'waiting'
-          : event.track?.status === 'ready'
-            ? 'done'
-            : event.track &&
-                event.track.status !== 'rejected' &&
-                event.track.status !== 'pending_upload'
-              ? 'waiting'
-              : 'todo',
+      title: 'Artist and songs',
+      ok: songsReady,
+      state: songsWaiting ? 'waiting' : songsReady ? 'done' : 'todo',
       detail:
-        song.state.phase === 'uploading' ? (
-          <span className="flex flex-col gap-2">
-            <span className="tabular">
-              Uploading {song.state.filename}, {Math.round(song.state.progress * 100)}%
-            </span>
-            <Progress
-              value={Math.round(song.state.progress * 100)}
-              label="Song upload"
-              className="max-w-[320px]"
-            />
-          </span>
-        ) : song.state.phase === 'error' ? (
-          song.state.message
-        ) : !event.track || event.track.status === 'pending_upload' ? (
-          'Upload the song the mashup is built on: WAV, FLAC, MP3 or M4A, up to 200 MB.'
-        ) : event.track.status === 'rejected' ? (
-          `${event.track.filename} couldn't be read as audio. Upload another file.`
-        ) : event.track.status === 'ready' ? (
-          `${event.artist.name}, ${event.track.filename}${event.track.durationS ? `, ${fmtTime(event.track.durationS)}` : ''}`
+        !event.tracks.length && !songs.busy ? (
+          `Upload the songs the mashup is built on: up to ${TRACK_UPLOAD_LIMITS.maxTracks}, WAV, FLAC, MP3 or M4A, up to 200 MB each.`
         ) : (
-          `Checking ${event.track.filename}…`
+          <span className="flex flex-col gap-2">
+            {event.tracks.map((t) => (
+              <span key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className={cn('tabular', t.status === 'ready' && 'text-foreground')}>
+                  {t.filename}
+                  {t.durationS ? `, ${fmtTime(t.durationS)}` : ''}
+                  {SONG_NOTE[t.status]}
+                </span>
+                {canEdit && !eventBusy ? (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    loading={songs.removing === t.id}
+                    loadingLabel={`Removing ${t.filename}`}
+                    onClick={() => void songs.remove(t.id, t.filename)}
+                  >
+                    Remove
+                  </Button>
+                ) : null}
+              </span>
+            ))}
+            {songs.uploads.map((u) => (
+              <span key={u.key} className="flex flex-col gap-1">
+                <span className="tabular">
+                  Uploading {u.filename}, {Math.round(u.progress * 100)}%
+                </span>
+                <Progress
+                  value={Math.round(u.progress * 100)}
+                  label={`Upload of ${u.filename}`}
+                  className="max-w-[320px]"
+                />
+              </span>
+            ))}
+            {kept.length > 1 ? (
+              <span>OmniMix-1 orders the songs and mixes the transitions.</span>
+            ) : null}
+          </span>
         ),
-      action: canEdit ? (
-        <>
-          <input
-            ref={songInput}
-            type="file"
-            accept="audio/wav,audio/x-wav,audio/flac,audio/mpeg,audio/mp4,audio/x-m4a,.wav,.flac,.mp3,.m4a"
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void song.start(file);
-              e.target.value = '';
-            }}
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            className="h-11"
-            loading={song.busy}
-            loadingLabel="Uploading the song"
-            onClick={() => songInput.current?.click()}
-          >
-            {event.track && event.track.status !== 'pending_upload'
-              ? 'Replace song'
-              : 'Upload song'}
-          </Button>
-        </>
-      ) : undefined,
-      reason:
-        song.state.phase === 'uploading' || event.track?.status === 'probing'
-          ? 'wait for the song check'
-          : 'upload the song',
+      action:
+        canEdit && !eventBusy ? (
+          <>
+            <input
+              ref={songInput}
+              type="file"
+              multiple
+              accept="audio/wav,audio/x-wav,audio/flac,audio/mpeg,audio/mp4,audio/x-m4a,.wav,.flac,.mp3,.m4a"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                if (files.length) void songs.add(files, free);
+                e.target.value = '';
+              }}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              className="h-11"
+              disabled={free - songs.uploads.length <= 0}
+              onClick={() => songInput.current?.click()}
+            >
+              {kept.length ? 'Add songs' : 'Upload songs'}
+            </Button>
+          </>
+        ) : undefined,
+      reason: songsWaiting ? 'wait for the song checks' : 'upload a song',
     },
     {
       title: 'Upload link live',
@@ -302,7 +323,7 @@ export default function Overview() {
         </div>
         <div className="flex flex-col justify-center gap-4 rounded-md bg-muted p-6">
           <p className="text-sm">
-            Generate sends the ready clips and the song to OmniMix-1. The Swarm then scores every
+            Generate sends the ready clips and the songs to OmniMix-1. The Swarm then scores every
             candidate; it takes a few minutes.
           </p>
           {running ? (
