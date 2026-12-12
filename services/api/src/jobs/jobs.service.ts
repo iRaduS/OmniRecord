@@ -3,6 +3,7 @@ import { type Job as JobDto, type JobType, JobTypeSchema } from '@omnirecord/con
 import type { Job, Prisma } from '@omnirecord/db';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { PrismaService } from '../prisma/prisma.service';
+import { LiveService } from '../live/live.service';
 import { QueueService } from '../queue/queue.service';
 import { SWEEP_AFTER_MS, applyJobSignal, type JobSignal } from './lifecycle';
 
@@ -33,6 +34,7 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly queue: QueueService,
+    private readonly live: LiveService,
     @InjectPinoLogger(JobsService.name) private readonly logger: PinoLogger,
   ) {}
 
@@ -67,6 +69,7 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
         5000,
       );
       await this.prisma.job.update({ where: { id: job.id }, data: { publishedAt: new Date() } });
+      this.live.emitForJob(job);
       return true;
     } catch (err) {
       this.logger.warn(
@@ -113,6 +116,7 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
       return this.applySignal(jobId, signal, tries + 1);
     }
     const updated = await this.prisma.job.findUniqueOrThrow({ where: { id: jobId } });
+    this.live.emitForJob(updated);
     this.logger.info(
       { jobId, type: row.type, correlationId: row.correlationId, status: updated.status },
       'job updated',

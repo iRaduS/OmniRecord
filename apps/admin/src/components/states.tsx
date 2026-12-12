@@ -51,3 +51,25 @@ export function SectionTitle({
     </div>
   );
 }
+
+/** Whether the screen is receiving pushed updates (useLiveEvent); nothing on demo data. */
+export function LiveBadge({ status }: { status: 'off' | 'connecting' | 'live' | 'reconnecting' }) {
+  if (status === 'off') return null;
+  const live = status === 'live';
+  return (
+    <span
+      className="inline-flex items-center gap-2 text-sm text-muted-foreground"
+      title={live ? 'New clips appear here as they arrive' : undefined}
+    >
+      <span className="relative flex size-2.5" aria-hidden>
+        {live ? (
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
+        ) : null}
+        <span
+          className={`relative inline-flex size-2.5 rounded-full ${live ? 'bg-success' : 'bg-warning'}`}
+        />
+      </span>
+      {live ? 'Live' : status === 'connecting' ? 'Connecting…' : 'Reconnecting…'}
+    </span>
+  );
+}

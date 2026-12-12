@@ -118,6 +118,55 @@ async function raw(
   return json;
 }
 
+/**
+ * Server-sent events over fetch, so the Bearer token travels in a header (EventSource can't send
+ * one). Calls `onEvent` for each event until the stream ends or `signal` aborts; refreshes the
+ * access token once on a 401.
+ */
+export async function streamEvents(
+  path: string,
+  onEvent: (event: string, data: unknown) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const open = () =>
+    fetch(`${API_URL}/v1${path}`, {
+      credentials: 'include',
+      headers: {
+        Accept: 'text/event-stream',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      signal,
+    });
+  let res = await open();
+  if (res.status === 401 && (await refreshAccessToken())) res = await open();
+  if (!res.ok || !res.body)
+    throw new ApiFailure(`The live stream answered ${res.status}.`, 'live', res.status, true);
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buffer += value.replace(/\r\n/g, '\n');
+    let cut: number;
+    while ((cut = buffer.indexOf('\n\n')) >= 0) {
+      const chunk = buffer.slice(0, cut);
+      buffer = buffer.slice(cut + 2);
+      let event = 'message';
+      let data = '';
+      for (const line of chunk.split('\n')) {
+        if (line.startsWith('event:')) event = line.slice(6).trim();
+        else if (line.startsWith('data:')) data += line.slice(5).trim();
+      }
+      if (!data) continue; // comments (pings) and retry hints
+      try {
+        onEvent(event, JSON.parse(data));
+      } catch {
+        /* a malformed message is skipped */
+      }
+    }
+  }
+}
+
 /** Every response is validated with its zod schema before it reaches a screen. */
 export async function api<S extends z.ZodType>(
   schema: S,

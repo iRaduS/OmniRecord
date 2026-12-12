@@ -69,6 +69,7 @@ The admin app keeps the access token in memory only. On load and on any `401` it
 | GET | `/orgs/:orgId/candidates/:candidateId/credits` | member | **M3+** contributors whose clips appear in this candidate (from the EDL) |
 | POST | `/orgs/:orgId/events/:eventId/selection` | admin | **M3+** `{ candidateId }` → event `completed`. The admin sends it only after its 6 s undo; there is no unselect endpoint. |
 | GET | `/orgs/:orgId/events/:eventId/jobs` | member | operations view of the event's jobs (rows with `correlation_id = event:<eventId>`, newest first) |
+| GET | `/orgs/:orgId/events/:eventId/live` | member | server-sent events: `event: change` with `{ topics }` (`clips`, `event`, `jobs`, `personas`, `links`) whenever something on the event changes; the dashboard reads it with fetch (Bearer header) and refetches those queries. In-process for the POC (one API instance). |
 
 Tenancy: `OrgGuard` resolves the org from the caller's membership. A member of another org gets `404` on every org-scoped route (never `403`), a signed-out caller `401`, and a member below the route's role `403`. `services/api/test/tenancy.int.test.ts` checks every route above.
 

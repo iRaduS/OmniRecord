@@ -79,3 +79,7 @@ export function needsRepublish(
 
 /** Correlation id shared by every job of one event (the Jobs tab filters on it). */
 export const eventCorrelation = (eventId: string) => `event:${eventId}`;
+
+/** The event id inside an `event:<id>` correlation id, or null for anything else. */
+export const parseEventCorrelation = (correlationId: string): string | null =>
+  correlationId.startsWith('event:') && correlationId.length > 6 ? correlationId.slice(6) : null;

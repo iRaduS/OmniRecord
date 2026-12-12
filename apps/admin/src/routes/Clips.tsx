@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useClipMedia, useClips, useToggleExclude } from '../api/queries';
 import type { Clip } from '@omnirecord/contracts';
-import { QueryError, SectionTitle } from '../components/states';
+import { LiveBadge, QueryError, SectionTitle } from '../components/states';
 import { useEventCtx } from './EventLayout';
 
 const REASON: Record<string, string> = {
@@ -24,7 +24,7 @@ const REASON: Record<string, string> = {
 };
 
 export default function ClipsPage() {
-  const { orgId, eventId } = useEventCtx();
+  const { orgId, eventId, live } = useEventCtx();
   const [status, setStatus] = useState('all');
   const [excluded, setExcluded] = useState('all');
   const clips = useClips(orgId, eventId, { status, excluded });
@@ -33,7 +33,14 @@ export default function ClipsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <SectionTitle aside={clips.data ? `${clips.data.total} shown` : undefined}>
+      <SectionTitle
+        aside={
+          <span className="inline-flex items-center gap-4">
+            <LiveBadge status={live} />
+            {clips.data ? <span>{clips.data.total} shown</span> : null}
+          </span>
+        }
+      >
         Clips
       </SectionTitle>
       <div className="flex flex-wrap gap-3">

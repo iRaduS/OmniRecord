@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { JobsService } from '../jobs/jobs.service';
+import { LiveService } from '../live/live.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { submissionSettled } from '../public/rules';
 import { StorageService } from '../storage/storage.service';
@@ -16,6 +17,7 @@ export class ProbeResultsService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly jobs: JobsService,
+    private readonly live: LiveService,
     @InjectPinoLogger(ProbeResultsService.name) private readonly logger: PinoLogger,
   ) {}
 
@@ -72,6 +74,7 @@ export class ProbeResultsService {
       { clipId: clip.id, eventId: clip.eventId, status: decision.status },
       'clip probed',
     );
+    this.live.emit(clip.orgId, clip.eventId, ['clips', 'event']);
   }
 
   private async applyTrack(facts: ProbeFacts): Promise<void> {
@@ -93,5 +96,6 @@ export class ProbeResultsService {
       { trackId: track.id, eventId: track.eventId, status: decision.status },
       'track probed',
     );
+    this.live.emit(track.orgId, track.eventId, ['event']);
   }
 }

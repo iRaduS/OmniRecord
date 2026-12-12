@@ -151,6 +151,7 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ['POST', `${e}/ingestion`],
       ['PATCH', `${o}/personas/${w.personaA}`, { enabled: false }],
       ['GET', `${e}/jobs`],
+      ['GET', `${e}/live`],
     ];
   };
 
@@ -194,6 +195,7 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ['POST', `${e}/ingestion`],
       ['PATCH', `${o}/personas/${w.personaA}`, { enabled: false }],
       ['GET', `${e}/jobs`],
+      ['GET', `${e}/live`],
       ['DELETE', `${o}/invitations/${w.inviteA}`],
       [
         'POST',

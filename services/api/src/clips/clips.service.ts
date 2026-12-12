@@ -4,6 +4,7 @@ import type { Prisma } from '@omnirecord/db';
 import type { z } from 'zod';
 import { notFound } from '../common/errors';
 import { EventsService } from '../events/events.service';
+import { LiveService } from '../live/live.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 
@@ -25,6 +26,7 @@ export class ClipsService {
     private readonly prisma: PrismaService,
     private readonly events: EventsService,
     private readonly storage: StorageService,
+    private readonly live: LiveService,
   ) {}
 
   async list(orgId: string, eventId: string, q: z.output<typeof ClipListQuerySchema>) {
@@ -103,6 +105,7 @@ export class ClipsService {
         ],
       },
     });
+    this.live.emit(orgId, clip.eventId, ['clips', 'event']);
     return this.toDto(updated, position);
   }
 

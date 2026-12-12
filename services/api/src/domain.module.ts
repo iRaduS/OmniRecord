@@ -10,6 +10,8 @@ import { StaffController } from './events/staff.controller';
 import { JobsService } from './jobs/jobs.service';
 import { OrchestratorConsumer } from './jobs/orchestrator.consumer';
 import { LinksService } from './links/links.service';
+import { LiveController } from './live/live.controller';
+import { LiveService } from './live/live.service';
 import { TrackService } from './media/track.service';
 import { InvitationsController } from './orgs/invitations.controller';
 import { InvitationsService } from './orgs/invitations.service';
@@ -28,10 +30,12 @@ import { ProbeResultsService } from './results/probe.service';
     InvitationsController,
     StaffController,
     PublicController,
+    LiveController,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ApiErrorFilter },
     RateLimitService,
+    LiveService,
     AuthService,
     InvitationsService,
     EventsService,

@@ -19,6 +19,7 @@ import { eventCorrelation } from '../jobs/lifecycle';
 import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { storageKeys } from '../storage/keys';
+import { LiveService } from '../live/live.service';
 import { StorageService } from '../storage/storage.service';
 import { SUBMISSION_TTL_MS, checkLinkOpen, checkUploadedObject, planExpiry } from './rules';
 
@@ -45,6 +46,7 @@ export class SubmissionsService implements OnApplicationBootstrap, OnModuleDestr
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly jobs: JobsService,
+    private readonly live: LiveService,
     @InjectPinoLogger(SubmissionsService.name) private readonly logger: PinoLogger,
   ) {}
 
@@ -158,6 +160,7 @@ export class SubmissionsService implements OnApplicationBootstrap, OnModuleDestr
       { eventId, submissionId, clips: clips.length, correlationId: eventCorrelation(eventId) },
       'submission created',
     );
+    this.live.emit(orgId, eventId, ['clips', 'event']);
     return { submissionId, submissionToken, uploads };
   }
 
@@ -214,6 +217,7 @@ export class SubmissionsService implements OnApplicationBootstrap, OnModuleDestr
       if (job) jobs.push(job);
     }
     for (const job of jobs) await this.jobs.publish(job);
+    if (pending.length) this.live.emit(sub.orgId, sub.eventId, ['clips', 'event']);
     if (jobs.length)
       this.logger.info({ submissionId: sub.id, probes: jobs.length }, 'submission clips received');
     return this.status(id, token);
@@ -251,6 +255,7 @@ export class SubmissionsService implements OnApplicationBootstrap, OnModuleDestr
     if (key !== clip.storageKey)
       await this.storage.remove([clip.storageKey]).catch(() => undefined);
     const put = await this.storage.presignPut(key, mime);
+    this.live.emit(sub.orgId, sub.eventId, ['clips']);
     return { clipId: clip.id, putUrl: put.url, headers: put.headers };
   }
 

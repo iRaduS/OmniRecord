@@ -21,6 +21,7 @@ import { conflict, notFound, unprocessable } from '../common/errors';
 import { displayPersonaStatus, readSwarmConfig } from '../events/events.service';
 import { eventCorrelation } from '../jobs/lifecycle';
 import { JobsService } from '../jobs/jobs.service';
+import { LiveService } from '../live/live.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   INGESTION_IN_FLIGHT,
@@ -37,6 +38,7 @@ export class PersonasService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jobs: JobsService,
+    private readonly live: LiveService,
     @InjectPinoLogger(PersonasService.name) private readonly logger: PinoLogger,
   ) {}
 
@@ -232,6 +234,7 @@ export class PersonasService implements OnModuleInit {
         { eventId: req.eventId, requestId: req.id, personas: outcome.personas.length, isLatest },
         'personas received',
       );
+      this.live.emit(req.orgId, req.eventId, ['personas', 'event']);
     }
     await this.jobs.finish(outcome.jobId, { ok: true }, outcome.attempt);
   }
@@ -278,6 +281,7 @@ export class PersonasService implements OnModuleInit {
       { eventId: req.eventId, requestId, code: error.code, action: decision.action },
       'ingestion failed',
     );
+    this.live.emit(req.orgId, req.eventId, ['personas', 'event']);
   }
 
   private latestRequest(orgId: string, eventId: string) {
