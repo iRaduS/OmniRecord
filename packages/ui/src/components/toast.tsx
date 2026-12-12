@@ -6,7 +6,9 @@ import { useEffect, useState } from 'react';
  * Toasts live in an aria-live region; an undo toast lasts 6 s (use toastUndo).
  */
 export function Toaster() {
-  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches);
+  const [wide, setWide] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches,
+  );
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 640px)');
     const on = () => setWide(mq.matches);
@@ -29,7 +31,8 @@ export function Toaster() {
           error: '[&_[data-icon]]:text-destructive',
           actionButton:
             'ml-auto inline-flex h-11 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover',
-          cancelButton: 'ml-auto inline-flex h-11 items-center rounded-full px-3 text-sm font-semibold text-link',
+          cancelButton:
+            'ml-auto inline-flex h-11 items-center rounded-full px-3 text-sm font-semibold text-link',
         },
       }}
     />

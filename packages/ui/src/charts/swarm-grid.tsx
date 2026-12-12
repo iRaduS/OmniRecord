@@ -65,7 +65,10 @@ export function SwarmGrid({
       table={
         <DataTable
           caption={summary}
-          columns={[{ key: 'p', label: 'Persona' }, ...candidates.map((c) => ({ key: c.id, label: c.label, numeric: true }))]}
+          columns={[
+            { key: 'p', label: 'Persona' },
+            ...candidates.map((c) => ({ key: c.id, label: c.label, numeric: true })),
+          ]}
           rows={personas.map((p) => ({
             p: `${p.name} (${pct(p.weight)})`,
             ...Object.fromEntries(
@@ -75,7 +78,11 @@ export function SwarmGrid({
                   c.id,
                   cell
                     ? cell.repeats
-                        .map((r) => (r.state === 'done' || r.state === 'anomaly') && r.score != null ? `${r.score}` : STATE_WORD[r.state])
+                        .map((r) =>
+                          (r.state === 'done' || r.state === 'anomaly') && r.score != null
+                            ? `${r.score}`
+                            : STATE_WORD[r.state],
+                        )
                         .join(', ')
                     : 'queued',
                 ];
@@ -94,7 +101,11 @@ export function SwarmGrid({
                 <span className="sr-only">Persona</span>
               </th>
               {candidates.map((c) => (
-                <th key={c.id} scope="col" className="min-w-11 text-center text-xs font-semibold text-muted-foreground">
+                <th
+                  key={c.id}
+                  scope="col"
+                  className="min-w-11 text-center text-xs font-semibold text-muted-foreground"
+                >
                   <span aria-hidden>{c.label.split(' ').pop()}</span>
                   <span className="sr-only">{c.label}</span>
                 </th>
@@ -116,7 +127,12 @@ export function SwarmGrid({
                   const repeats = cell?.repeats ?? [{ state: 'queued' as const }];
                   return (
                     <td key={c.id} className="p-0">
-                      <Cell persona={p} candidate={c.label} repeats={repeats} onRetry={onRetry ? () => onRetry(p.key, c.id) : undefined} />
+                      <Cell
+                        persona={p}
+                        candidate={c.label}
+                        repeats={repeats}
+                        onRetry={onRetry ? () => onRetry(p.key, c.id) : undefined}
+                      />
                     </td>
                   );
                 })}
@@ -144,7 +160,10 @@ function Cell({
   const describe = repeats
     .map((r, i) => {
       const n = repeats.length > 1 ? `Repeat ${i + 1}: ` : '';
-      const score = (r.state === 'done' || r.state === 'anomaly') && r.score != null ? `, persona score ${r.score}` : '';
+      const score =
+        (r.state === 'done' || r.state === 'anomaly') && r.score != null
+          ? `, persona score ${r.score}`
+          : '';
       const err = r.state === 'failed' && r.error ? `, ${r.error}` : '';
       return `${n}${STATE_WORD[r.state]}${score}${err}`;
     })
@@ -158,15 +177,26 @@ function Cell({
           className={cn(
             'relative min-h-0 flex-1 rounded-xs',
             r.state === 'queued' && 'bg-muted shadow-[inset_0_0_0_1px_var(--border)]',
-            r.state === 'running' && 'animate-breathe bg-link-soft shadow-[inset_0_0_0_1.5px_var(--link)]',
+            r.state === 'running' &&
+              'animate-breathe bg-link-soft shadow-[inset_0_0_0_1.5px_var(--link)]',
             (r.state === 'done' || r.state === 'anomaly') && 'animate-pop-in',
-            r.state === 'failed' && 'grid place-items-center bg-card shadow-[inset_0_0_0_1.5px_var(--destructive)]',
+            r.state === 'failed' &&
+              'grid place-items-center bg-card shadow-[inset_0_0_0_1.5px_var(--destructive)]',
           )}
-          style={r.state === 'done' || r.state === 'anomaly' ? { background: personaColor(persona.slot) } : undefined}
+          style={
+            r.state === 'done' || r.state === 'anomaly'
+              ? { background: personaColor(persona.slot) }
+              : undefined
+          }
         >
-          {r.state === 'failed' && i === 0 ? <X className="size-4 text-destructive" strokeWidth={2.5} aria-hidden /> : null}
+          {r.state === 'failed' && i === 0 ? (
+            <X className="size-4 text-destructive" strokeWidth={2.5} aria-hidden />
+          ) : null}
           {r.state === 'anomaly' ? (
-            <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-warning ring-2 ring-card" aria-hidden />
+            <span
+              className="absolute -right-1 -top-1 size-2.5 rounded-full bg-warning ring-2 ring-card"
+              aria-hidden
+            />
           ) : null}
         </span>
       ))}
@@ -175,7 +205,12 @@ function Cell({
   if (failed && onRetry) {
     return (
       <Tooltip content={`${label}. Retry this verdict.`}>
-        <button type="button" onClick={onRetry} aria-label={`${label}. Retry`} className="group relative block w-full rounded-xs">
+        <button
+          type="button"
+          onClick={onRetry}
+          aria-label={`${label}. Retry`}
+          className="group relative block w-full rounded-xs"
+        >
           {box}
           <span className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-card text-destructive shadow-e2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
             <RotateCw className="size-3" aria-hidden />
@@ -194,7 +229,15 @@ function Cell({
 }
 
 /** "31 of 40", with the quorum marker at 80%. */
-export function QuorumMeter({ done, total, quorum }: { done: number; total: number; quorum: number }) {
+export function QuorumMeter({
+  done,
+  total,
+  quorum,
+}: {
+  done: number;
+  total: number;
+  quorum: number;
+}) {
   const v = total ? done / total : 0;
   return (
     <span
@@ -206,7 +249,10 @@ export function QuorumMeter({ done, total, quorum }: { done: number; total: numb
       aria-valuetext={`${done} of ${total} verdicts`}
       className="relative block h-2 w-full min-w-[160px] max-w-[320px] rounded-full bg-muted"
     >
-      <span className="block h-full rounded-full bg-link transition-[width] duration-(--duration-base) ease-out" style={{ width: `${v * 100}%` }} />
+      <span
+        className="block h-full rounded-full bg-link transition-[width] duration-(--duration-base) ease-out"
+        style={{ width: `${v * 100}%` }}
+      />
       <span
         aria-hidden
         className="absolute -top-1 h-4 w-0.5 rounded-full bg-foreground"

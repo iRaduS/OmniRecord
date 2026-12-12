@@ -14,11 +14,34 @@ export function PageSkeleton() {
   );
 }
 
-export function QueryError({ what, error, onRetry, retrying }: { what: string; error: unknown; onRetry: () => void; retrying?: boolean }) {
-  return <ErrorState title={`Couldn't load ${what}.`} reason={errorMessage(error)} onRetry={onRetry} retrying={retrying} />;
+export function QueryError({
+  what,
+  error,
+  onRetry,
+  retrying,
+}: {
+  what: string;
+  error: unknown;
+  onRetry: () => void;
+  retrying?: boolean;
+}) {
+  return (
+    <ErrorState
+      title={`Couldn't load ${what}.`}
+      reason={errorMessage(error)}
+      onRetry={onRetry}
+      retrying={retrying}
+    />
+  );
 }
 
-export function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
+export function SectionTitle({
+  children,
+  aside,
+}: {
+  children: React.ReactNode;
+  aside?: React.ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <h2 className="font-display text-display-md font-extrabold tracking-[-0.025em] [font-stretch:115%] [font-variation-settings:'wdth'_115]">

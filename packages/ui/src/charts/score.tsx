@@ -22,7 +22,11 @@ export function feoContributions(parts: FeoParts, weights: FeoParts = FEO_WEIGHT
 }
 
 /** Round the three contributions so they add up to the FEO score exactly (largest remainder). */
-export function roundedContributions(feo: number, parts: FeoParts, weights: FeoParts = FEO_WEIGHTS_DEFAULT): FeoParts {
+export function roundedContributions(
+  feo: number,
+  parts: FeoParts,
+  weights: FeoParts = FEO_WEIGHTS_DEFAULT,
+): FeoParts {
   const c = feoContributions(parts, weights);
   const keys = ['absolute', 'relative', 'craft'] as const;
   const floors = keys.map((k) => Math.floor(c[k]));
@@ -54,7 +58,12 @@ export interface FEOScoreProps {
   className?: string;
 }
 
-const NUM_SIZE = { xl: 'text-score-xl', lg: 'text-score-lg', md: 'text-score-md', sm: 'text-score-sm' } as const;
+const NUM_SIZE = {
+  xl: 'text-score-xl',
+  lg: 'text-score-lg',
+  md: 'text-score-md',
+  sm: 'text-score-sm',
+} as const;
 
 /**
  * The FEO score (DESIGN §9): rank 1 gets the sunset disc with the number in its left piece;
@@ -73,7 +82,8 @@ export function FEOScore({
   const gid = useId();
   const disc = rank === 1;
   const s = size ?? (disc ? 'lg' : 'md');
-  const label = value === null ? `FEO score for ${candidateLabel}: scoring` : `FEO score ${value} out of 100`;
+  const label =
+    value === null ? `FEO score for ${candidateLabel}: scoring` : `FEO score ${value} out of 100`;
 
   if (value === null) {
     return (
@@ -88,13 +98,20 @@ export function FEOScore({
     <NumberRoll
       value={value}
       animateOnMount={animate}
-      className={cn('font-display font-tall font-black leading-[0.85]', disc ? 'text-[78px]' : NUM_SIZE[s])}
+      className={cn(
+        'font-display font-tall font-black leading-[0.85]',
+        disc ? 'text-[78px]' : NUM_SIZE[s],
+      )}
     />
   );
 
   const visual = disc ? (
     <span className="relative grid size-[168px] shrink-0 place-items-center">
-      <svg viewBox="0 0 100 100" aria-hidden className={cn('absolute inset-0 size-full', animate && 'animate-pop')}>
+      <svg
+        viewBox="0 0 100 100"
+        aria-hidden
+        className={cn('absolute inset-0 size-full', animate && 'animate-pop')}
+      >
         <SunsetGradientDef id={gid} />
         <path fillRule="evenodd" fill={`url(#${CSS.escape(gid)})`} d={MARK_PATH} />
       </svg>
@@ -124,8 +141,9 @@ export function FEOScore({
     >
       <Formula>{feoFormula(value, parts, weights)}</Formula>
       <p>
-        Absolute appeal ({parts.absolute}) is the weighted mean of the persona scores. Relative ({parts.relative}) ranks it
-        against the other candidates of this render. Craft ({parts.craft}) is the editor's score.
+        Absolute appeal ({parts.absolute}) is the weighted mean of the persona scores. Relative (
+        {parts.relative}) ranks it against the other candidates of this render. Craft ({parts.craft}
+        ) is the editor's score.
       </p>
       <p className="tabular">
         Contributions: {r.absolute} + {r.relative} + {r.craft} = {value}.
@@ -156,9 +174,33 @@ export function ScoreBreakdownBar({
   const c = feoContributions(parts, weights);
   const r = roundedContributions(feo, parts, weights);
   const segs = [
-    { key: 'absolute', label: 'Absolute', value: c.absolute, shown: r.absolute, raw: parts.absolute, w: weights.absolute, cls: 'bg-primary' },
-    { key: 'relative', label: 'Relative', value: c.relative, shown: r.relative, raw: parts.relative, w: weights.relative, cls: 'bg-link' },
-    { key: 'craft', label: 'Craft', value: c.craft, shown: r.craft, raw: parts.craft, w: weights.craft, cls: 'bg-violet-200 dark:bg-violet-100' },
+    {
+      key: 'absolute',
+      label: 'Absolute',
+      value: c.absolute,
+      shown: r.absolute,
+      raw: parts.absolute,
+      w: weights.absolute,
+      cls: 'bg-primary',
+    },
+    {
+      key: 'relative',
+      label: 'Relative',
+      value: c.relative,
+      shown: r.relative,
+      raw: parts.relative,
+      w: weights.relative,
+      cls: 'bg-link',
+    },
+    {
+      key: 'craft',
+      label: 'Craft',
+      value: c.craft,
+      shown: r.craft,
+      raw: parts.craft,
+      w: weights.craft,
+      cls: 'bg-violet-200 dark:bg-violet-100',
+    },
   ];
   const summary = `${candidateLabel}'s FEO score ${feo} = absolute ${r.absolute} + relative ${r.relative} + craft ${r.craft}.`;
   return (
@@ -175,7 +217,12 @@ export function ScoreBreakdownBar({
             { key: 'weight', label: 'Weight', numeric: true },
             { key: 'contribution', label: 'Contribution', numeric: true },
           ]}
-          rows={segs.map((s) => ({ part: s.label, score: s.raw, weight: s.w, contribution: s.value.toFixed(1) }))}
+          rows={segs.map((s) => ({
+            part: s.label,
+            score: s.raw,
+            weight: s.w,
+            contribution: s.value.toFixed(1),
+          }))}
         />
       }
     >
@@ -185,7 +232,10 @@ export function ScoreBreakdownBar({
             <div
               key={s.key}
               className={cn('h-3 rounded-[6px] origin-left', s.cls, animate && 'animate-grow')}
-              style={{ flex: `${s.value} 1 0`, animationDelay: animate ? `${i * 60}ms` : undefined }}
+              style={{
+                flex: `${s.value} 1 0`,
+                animationDelay: animate ? `${i * 60}ms` : undefined,
+              }}
             />
           ))}
         </div>

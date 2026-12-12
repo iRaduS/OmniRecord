@@ -7,7 +7,10 @@ export function Card({
   interactive = false,
   className,
   ...props
-}: HTMLAttributes<HTMLDivElement> & { variant?: 'default' | 'winner' | 'sunken' | 'hero'; interactive?: boolean }) {
+}: HTMLAttributes<HTMLDivElement> & {
+  variant?: 'default' | 'winner' | 'sunken' | 'hero';
+  interactive?: boolean;
+}) {
   return (
     <div
       className={cn(
@@ -28,7 +31,10 @@ export function Card({
 export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('font-display text-display-sm font-extrabold font-wider tracking-[-0.02em]', className)}
+      className={cn(
+        'font-display text-display-sm font-extrabold font-wider tracking-[-0.02em]',
+        className,
+      )}
       {...props}
     />
   );

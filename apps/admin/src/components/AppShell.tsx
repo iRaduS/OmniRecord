@@ -8,10 +8,14 @@ import { useMe } from '../api/queries';
 export function AppShell({ orgId, children }: { orgId: string; children: ReactNode }) {
   const me = useMe();
   const nav = useNavigate();
-  const orgs = me.data?.memberships.map((m) => ({ id: m.orgId, name: m.orgName, role: m.role })) ?? [];
+  const orgs =
+    me.data?.memberships.map((m) => ({ id: m.orgId, name: m.orgName, role: m.role })) ?? [];
   return (
     <div className="min-h-dvh">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-card focus:px-4 focus:py-3 focus:shadow-e2">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-card focus:px-4 focus:py-3 focus:shadow-e2"
+      >
         Skip to content
       </a>
       <TopBar
@@ -32,10 +36,19 @@ export function AppShell({ orgId, children }: { orgId: string; children: ReactNo
             />
           ) : null
         }
-        right={USE_FIXTURES ? <Chip tone="outline" className="hidden sm:inline-flex">Demo data</Chip> : null}
+        right={
+          USE_FIXTURES ? (
+            <Chip tone="outline" className="hidden sm:inline-flex">
+              Demo data
+            </Chip>
+          ) : null
+        }
         user={me.data ? { name: me.data.user.displayName } : undefined}
       />
-      <main id="main" className="mx-auto flex max-w-[1360px] flex-col gap-[30px] px-5 pb-20 pt-3 md:px-8 xl:px-10">
+      <main
+        id="main"
+        className="mx-auto flex max-w-[1360px] flex-col gap-[30px] px-5 pb-20 pt-3 md:px-8 xl:px-10"
+      >
         {children}
       </main>
     </div>

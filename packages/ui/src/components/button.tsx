@@ -38,8 +38,7 @@ export const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   loading?: boolean;
   /** Announced while loading, e.g. "Picking Video A". */
@@ -47,7 +46,17 @@ export interface ButtonProps
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { className, variant, size, asChild, loading = false, loadingLabel, children, disabled, ...props },
+  {
+    className,
+    variant,
+    size,
+    asChild,
+    loading = false,
+    loadingLabel,
+    children,
+    disabled,
+    ...props
+  },
   ref,
 ) {
   if (asChild) {

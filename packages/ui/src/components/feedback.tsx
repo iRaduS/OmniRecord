@@ -80,7 +80,13 @@ export function ErrorState({
         {jobId ? <p className="text-xs text-muted-foreground tabular">Job {jobId}</p> : null}
       </div>
       {onRetry ? (
-        <Button variant="secondary" size="md" onClick={onRetry} loading={retrying} loadingLabel="Retrying">
+        <Button
+          variant="secondary"
+          size="md"
+          onClick={onRetry}
+          loading={retrying}
+          loadingLabel="Retrying"
+        >
           Retry
         </Button>
       ) : null}
@@ -111,7 +117,10 @@ export function Progress({
       className={cn('h-2 w-full overflow-hidden rounded-full bg-muted', className)}
     >
       <div
-        className={cn('h-full rounded-full bg-link transition-[width] duration-(--duration-base) ease-out', pctValue === null && 'w-1/3 animate-breathe')}
+        className={cn(
+          'h-full rounded-full bg-link transition-[width] duration-(--duration-base) ease-out',
+          pctValue === null && 'w-1/3 animate-breathe',
+        )}
         style={pctValue === null ? undefined : { width: `${pctValue}%` }}
       />
     </div>
@@ -120,7 +129,10 @@ export function Progress({
 
 export function Spinner({ className, label }: { className?: string; label?: string }) {
   return (
-    <span role={label ? 'status' : undefined} className={cn('inline-flex items-center gap-2', className)}>
+    <span
+      role={label ? 'status' : undefined}
+      className={cn('inline-flex items-center gap-2', className)}
+    >
       <LoaderCircle className="size-5 animate-spin text-link" aria-hidden />
       {label ? <span className="text-sm text-muted-foreground">{label}</span> : null}
     </span>

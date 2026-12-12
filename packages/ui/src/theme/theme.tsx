@@ -21,7 +21,9 @@ export function useTheme() {
     return v === 'light' || v === 'dark' ? v : 'system';
   });
   const [resolved, setResolved] = useState<'light' | 'dark'>(() =>
-    typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+    typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark'
+      ? 'dark'
+      : 'light',
   );
 
   useEffect(() => {

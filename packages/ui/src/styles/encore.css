@@ -12,31 +12,124 @@
   --animate-spin: spin 0.9s linear infinite;
   --animate-grow: grow 420ms var(--ease-out) both;
   --animate-drift: drift 900ms var(--ease-spring) both;
-  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-  @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+  @keyframes shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-2px);
+    }
+    75% {
+      transform: translateX(2px);
+    }
+  }
   /* Swarm cell and ✓ badge pop: .7 → 1.06 → 1 (DESIGN §6.2). */
-  @keyframes pop-in { 0% { opacity: 0; transform: scale(0.7); } 60% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
-  @keyframes draw { from { stroke-dashoffset: var(--draw-length, 24); } to { stroke-dashoffset: 0; } }
-  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.7);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: var(--draw-length, 24);
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
   /* Hero clip frames drift up from the centre outwards (DESIGN §6.1). */
-  @keyframes drift { from { opacity: 0; transform: translateY(40px) scale(0.9); } to { opacity: 1; transform: none; } }
-  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes drift {
+    from {
+      opacity: 0;
+      transform: translateY(40px) scale(0.9);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
 }
 
 @layer base {
-  body { font-size: var(--text-base); line-height: var(--text-base--line-height); }
-  h1, h2, h3 { text-wrap: balance; }
-  p { text-wrap: pretty; }
+  body {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
   /* Sticky bars never cover a focused element (WCAG 2.4.11). */
-  :where(a, button, input, select, textarea, [tabindex]) { scroll-margin-top: 96px; scroll-margin-bottom: 24px; }
-  button:not(:disabled), [role='button']:not([aria-disabled='true']) { cursor: pointer; }
+  :where(a, button, input, select, textarea, [tabindex]) {
+    scroll-margin-top: 96px;
+    scroll-margin-bottom: 24px;
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
 }
 
 /* Skeleton shimmer: soft, and off under reduced motion (the global rule in theme.css freezes it). */
 @utility skeleton-shimmer {
-  background-image: linear-gradient(90deg, transparent 0%, color-mix(in oklab, var(--card) 55%, transparent) 50%, transparent 100%);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--card) 55%, transparent) 50%,
+    transparent 100%
+  );
   background-size: 200% 100%;
 }
 
@@ -57,9 +150,16 @@
 }
 @media (prefers-reduced-motion: reduce) {
   /* Dimming stays, but appears instantly and without blur or scale. */
-  .stage-dimmed { filter: saturate(0.5); transform: none; }
-  .stage-subject { transform: none; }
+  .stage-dimmed {
+    filter: saturate(0.5);
+    transform: none;
+  }
+  .stage-subject {
+    transform: none;
+  }
 }
 
 /* Numbers in tables and charts. */
-@utility tabular { font-variant-numeric: tabular-nums; }
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}

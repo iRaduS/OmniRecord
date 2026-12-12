@@ -1,12 +1,36 @@
 import { Mark, cx } from '@omnirecord/ui/upload';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ApiFailure, completeSubmission, createSubmission, getLink, getSubmission, putFile, retryClip } from './api';
+import {
+  ApiFailure,
+  completeSubmission,
+  createSubmission,
+  getLink,
+  getSubmission,
+  putFile,
+  retryClip,
+} from './api';
 import { readDuration, readThumb } from './duration';
-import { CreateSubmissionBodySchema, UPLOAD_LIMITS, type LinkInfo, type PresignedPut, type SubmissionStatus } from './schemas';
+import {
+  CreateSubmissionBodySchema,
+  UPLOAD_LIMITS,
+  type LinkInfo,
+  type PresignedPut,
+  type SubmissionStatus,
+} from './schemas';
 
 /* ---------------- Model ---------------- */
 
-type Phase = 'picked' | 'invalid' | 'queued' | 'uploading' | 'retrying' | 'failed' | 'checking' | 'ready' | 'rejected' | 'lost';
+type Phase =
+  | 'picked'
+  | 'invalid'
+  | 'queued'
+  | 'uploading'
+  | 'retrying'
+  | 'failed'
+  | 'checking'
+  | 'ready'
+  | 'rejected'
+  | 'lost';
 interface Clip {
   id: string;
   file: File | null;
@@ -52,14 +76,27 @@ const nextId = () => `c${++uid}`;
 
 /* ---------------- Small parts (CSS only) ---------------- */
 
-function Shell({ children, action, top }: { children: ReactNode; action?: ReactNode; top?: ReactNode }) {
+function Shell({
+  children,
+  action,
+  top,
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+  top?: ReactNode;
+}) {
   return (
     <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute -right-[170px] -top-[150px] w-[400px] opacity-90">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-[170px] -top-[150px] w-[400px] opacity-90"
+      >
         <Mark size="100%" />
       </div>
       {top}
-      <main className="relative flex flex-1 flex-col gap-[22px] px-5 pb-6 pt-[60px]">{children}</main>
+      <main className="relative flex flex-1 flex-col gap-[22px] px-5 pb-6 pt-[60px]">
+        {children}
+      </main>
       {action ? (
         <div className="sticky bottom-0 z-10 flex flex-col gap-2.5 bg-gradient-to-t from-background from-70% to-transparent px-5 pb-[max(34px,env(safe-area-inset-bottom))] pt-5">
           {action}
@@ -101,7 +138,11 @@ function Secondary({ children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElem
 
 function Title({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <h1 id={id} tabIndex={-1} className="max-w-[11ch] font-display text-[40px] font-black leading-[0.95] tracking-[-0.03em] outline-none [font-stretch:125%] [font-variation-settings:'wdth'_125]">
+    <h1
+      id={id}
+      tabIndex={-1}
+      className="max-w-[11ch] font-display text-[40px] font-black leading-[0.95] tracking-[-0.03em] outline-none [font-stretch:125%] [font-variation-settings:'wdth'_125]"
+    >
       {children}
     </h1>
   );
@@ -126,7 +167,8 @@ function TextField({
   autoComplete?: string;
   id: string;
 }) {
-  const describedBy = [hint ? `${id}-h` : '', error ? `${id}-e` : ''].filter(Boolean).join(' ') || undefined;
+  const describedBy =
+    [hint ? `${id}-h` : '', error ? `${id}-e` : ''].filter(Boolean).join(' ') || undefined;
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold">
@@ -158,7 +200,12 @@ function TextField({
 
 /** The disc ring around the thumbnail: a conic fill of the upload progress (DESIGN §8). */
 function DiscRing({ clip }: { clip: Clip }) {
-  const p = clip.phase === 'ready' || clip.phase === 'checking' ? 1 : clip.phase === 'uploading' || clip.phase === 'retrying' ? clip.progress : 0;
+  const p =
+    clip.phase === 'ready' || clip.phase === 'checking'
+      ? 1
+      : clip.phase === 'uploading' || clip.phase === 'retrying'
+        ? clip.progress
+        : 0;
   const filled = clip.phase === 'ready';
   return (
     <div
@@ -168,21 +215,56 @@ function DiscRing({ clip }: { clip: Clip }) {
       aria-valuemin={clip.phase === 'uploading' ? 0 : undefined}
       aria-valuemax={clip.phase === 'uploading' ? 100 : undefined}
       className="relative grid size-16 shrink-0 place-items-center rounded-full"
-      style={{ background: filled ? 'var(--primary)' : `conic-gradient(var(--primary) ${p * 360}deg, var(--popover) ${p * 360}deg)` }}
+      style={{
+        background: filled
+          ? 'var(--primary)'
+          : `conic-gradient(var(--primary) ${p * 360}deg, var(--popover) ${p * 360}deg)`,
+      }}
     >
-      <div className={cx('size-[54px] overflow-hidden rounded-full bg-wine-800', (clip.phase === 'rejected' || clip.phase === 'invalid') && 'opacity-50')}>
-        {clip.thumb ? <img src={clip.thumb} alt="" className="size-full object-cover" /> : <Mark size="100%" variant="current" className="text-wine-600" />}
+      <div
+        className={cx(
+          'size-[54px] overflow-hidden rounded-full bg-wine-800',
+          (clip.phase === 'rejected' || clip.phase === 'invalid') && 'opacity-50',
+        )}
+      >
+        {clip.thumb ? (
+          <img src={clip.thumb} alt="" className="size-full object-cover" />
+        ) : (
+          <Mark size="100%" variant="current" className="text-wine-600" />
+        )}
       </div>
       {clip.phase === 'ready' ? (
         <span className="absolute -bottom-1 -right-1 grid size-[26px] animate-pop-in place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_0_0_3px_var(--card)]">
-          <svg viewBox="0 0 24 24" className="size-4" aria-hidden fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={24} strokeDasharray={24} className="animate-draw" />
+          <svg
+            viewBox="0 0 24 24"
+            className="size-4"
+            aria-hidden
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path
+              d="M5 12.5l4.5 4.5L19 7.5"
+              pathLength={24}
+              strokeDasharray={24}
+              className="animate-draw"
+            />
           </svg>
         </span>
       ) : null}
       {clip.phase === 'rejected' || clip.phase === 'invalid' || clip.phase === 'failed' ? (
         <span className="absolute -bottom-1 -right-1 grid size-[26px] animate-pop-in place-items-center rounded-full bg-destructive text-destructive-foreground shadow-[0_0_0_3px_var(--card)]">
-          <svg viewBox="0 0 24 24" className="size-4" aria-hidden fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round">
+          <svg
+            viewBox="0 0 24 24"
+            className="size-4"
+            aria-hidden
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={3}
+            strokeLinecap="round"
+          >
             <path d="M7 7l10 10M17 7L7 17" />
           </svg>
         </span>
@@ -200,7 +282,10 @@ function statusLine(c: Clip): { text: string; tone: 'muted' | 'ok' | 'bad' } {
     case 'uploading':
       return { text: `Sending, ${Math.round(c.progress * 100)}%`, tone: 'muted' };
     case 'retrying':
-      return { text: c.retryIn ? `Connection dropped. Trying again in ${c.retryIn} s` : 'Trying again…', tone: 'muted' };
+      return {
+        text: c.retryIn ? `Connection dropped. Trying again in ${c.retryIn} s` : 'Trying again…',
+        tone: 'muted',
+      };
     case 'failed':
       return { text: c.reason ?? "Didn't upload.", tone: 'bad' };
     case 'checking':
@@ -218,12 +303,26 @@ function UploadRow({ c, index, actions }: { c: Clip; index: number; actions?: Re
   const s = statusLine(c);
   const label = `Clip ${index}${c.durationS ? `, ${secs(c.durationS)} seconds` : ''}`;
   return (
-    <li className={cx('flex flex-col gap-3.5 rounded-[30px] bg-card p-4', (c.phase === 'rejected' || c.phase === 'invalid') && 'animate-shake')}>
+    <li
+      className={cx(
+        'flex flex-col gap-3.5 rounded-[30px] bg-card p-4',
+        (c.phase === 'rejected' || c.phase === 'invalid') && 'animate-shake',
+      )}
+    >
       <div className="flex items-center gap-4">
         <DiscRing clip={c} />
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-base font-semibold">{label}</span>
-          <span className={cx('text-sm', s.tone === 'ok' && 'text-primary', s.tone === 'bad' && 'text-destructive', s.tone === 'muted' && 'text-muted-foreground')}>{s.text}</span>
+          <span
+            className={cx(
+              'text-sm',
+              s.tone === 'ok' && 'text-primary',
+              s.tone === 'bad' && 'text-destructive',
+              s.tone === 'muted' && 'text-muted-foreground',
+            )}
+          >
+            {s.text}
+          </span>
         </div>
       </div>
       {actions ? <div className="flex gap-2.5">{actions}</div> : null}
@@ -245,7 +344,11 @@ function OfflineBanner() {
   }, []);
   return (
     <div role="status" aria-live="polite" className={cx('sticky top-0 z-20', online && 'sr-only')}>
-      {online ? null : <p className="bg-warning px-5 py-3 text-sm font-semibold text-wine-950">No connection. Your clips will continue when it's back.</p>}
+      {online ? null : (
+        <p className="bg-warning px-5 py-3 text-sm font-semibold text-wine-950">
+          No connection. Your clips will continue when it's back.
+        </p>
+      )}
     </div>
   );
 }
@@ -255,14 +358,25 @@ function OfflineBanner() {
 interface Saved {
   people: Person[];
   consented: boolean;
-  submission?: { id: string; token: string; clips: { serverId: string; name: string; durationS: number | null }[] };
+  submission?: {
+    id: string;
+    token: string;
+    clips: { serverId: string; name: string; durationS: number | null }[];
+  };
 }
 
 export function App() {
   const [step, setStep] = useState<Step>(token ? 'loading' : 'closed');
   const [info, setInfo] = useState<LinkInfo | null>(null);
-  const [closedReason, setClosedReason] = useState('Scan the QR code at the venue to add your clips.');
-  const saved = useRef<Saved>(JSON.parse(sessionStorage.getItem(storeKey) ?? 'null') ?? { people: [{ name: '', email: '' }], consented: false });
+  const [closedReason, setClosedReason] = useState(
+    'Scan the QR code at the venue to add your clips.',
+  );
+  const saved = useRef<Saved>(
+    JSON.parse(sessionStorage.getItem(storeKey) ?? 'null') ?? {
+      people: [{ name: '', email: '' }],
+      consented: false,
+    },
+  );
   const [people, setPeople] = useState<Person[]>(saved.current.people);
   const [peopleErr, setPeopleErr] = useState<Record<string, string>>({});
   const [consented, setConsented] = useState(false);
@@ -279,7 +393,8 @@ export function App() {
     saved.current = { ...saved.current, ...patch };
     sessionStorage.setItem(storeKey, JSON.stringify(saved.current));
   }, []);
-  const patchClip = (id: string, p: Partial<Clip>) => setClips((cs) => cs.map((c) => (c.id === id ? { ...c, ...p } : c)));
+  const patchClip = (id: string, p: Partial<Clip>) =>
+    setClips((cs) => cs.map((c) => (c.id === id ? { ...c, ...p } : c)));
 
   // Move focus to each new screen's heading so screen readers hear the step change.
   useEffect(() => {
@@ -296,12 +411,25 @@ export function App() {
         setInfo(d);
         if (sub.current) {
           // A reload during an upload: show the server's view of what arrived.
-          setClips(sub.current.clips.map((c) => ({ id: nextId(), file: null, name: c.name, durationS: c.durationS, thumb: null, phase: 'checking', progress: 1, serverId: c.serverId })));
+          setClips(
+            sub.current.clips.map((c) => ({
+              id: nextId(),
+              file: null,
+              name: c.name,
+              durationS: c.durationS,
+              thumb: null,
+              phase: 'checking',
+              progress: 1,
+              serverId: c.serverId,
+            })),
+          );
           setStep('sending');
         } else setStep('event');
       })
       .catch((e: unknown) => {
-        setClosedReason(e instanceof ApiFailure ? e.message : 'This upload link could not be opened.');
+        setClosedReason(
+          e instanceof ApiFailure ? e.message : 'This upload link could not be opened.',
+        );
         setStep('closed');
       });
   }, []);
@@ -311,7 +439,15 @@ export function App() {
     if (!files?.length || !info) return;
     const room = info.limits.maxClips - clips.filter((c) => c.phase !== 'invalid').length;
     const list = Array.from(files).slice(0, Math.max(0, room));
-    const fresh: Clip[] = list.map((f) => ({ id: nextId(), file: f, name: f.name, durationS: null, thumb: null, phase: 'picked', progress: 0 }));
+    const fresh: Clip[] = list.map((f) => ({
+      id: nextId(),
+      file: f,
+      name: f.name,
+      durationS: null,
+      thumb: null,
+      phase: 'picked',
+      progress: 0,
+    }));
     setClips((cs) => [...cs, ...fresh]);
     await Promise.all(
       fresh.map(async (c) => {
@@ -338,7 +474,10 @@ export function App() {
   };
 
   /* ----- upload engine ----- */
-  const waitOnline = () => (navigator.onLine ? Promise.resolve() : new Promise<void>((r) => addEventListener('online', () => r(), { once: true })));
+  const waitOnline = () =>
+    navigator.onLine
+      ? Promise.resolve()
+      : new Promise<void>((r) => addEventListener('online', () => r(), { once: true }));
 
   const uploadOne = async (c: Clip, target: PresignedPut, s: NonNullable<Saved['submission']>) => {
     let t = target;
@@ -352,7 +491,10 @@ export function App() {
       } catch (e) {
         const retryable = !(e instanceof ApiFailure) || e.retryable;
         if (!retryable || attempt >= 3) {
-          patchClip(c.id, { phase: 'failed', reason: "Didn't upload. Check your connection and send it again." });
+          patchClip(c.id, {
+            phase: 'failed',
+            reason: "Didn't upload. Check your connection and send it again.",
+          });
           return false;
         }
         const delay = 2 ** attempt * 2;
@@ -384,20 +526,33 @@ export function App() {
       setClips((cs) =>
         cs.map((c) => {
           const srv = st.clips.find((x) => x.clipId === c.serverId);
-          if (!srv || c.phase === 'uploading' || c.phase === 'retrying' || c.phase === 'failed') return c;
-          if (srv.status === 'ready') return { ...c, phase: 'ready', durationS: srv.durationS ?? c.durationS };
-          if (srv.status === 'rejected') return { ...c, phase: 'rejected', reason: rejectText(srv.rejectReason, srv.durationS ?? c.durationS) };
+          if (!srv || c.phase === 'uploading' || c.phase === 'retrying' || c.phase === 'failed')
+            return c;
+          if (srv.status === 'ready')
+            return { ...c, phase: 'ready', durationS: srv.durationS ?? c.durationS };
+          if (srv.status === 'rejected')
+            return {
+              ...c,
+              phase: 'rejected',
+              reason: rejectText(srv.rejectReason, srv.durationS ?? c.durationS),
+            };
           if (srv.status === 'pending_upload' && !c.file) return { ...c, phase: 'lost' };
           return c;
         }),
       );
-      if (st.clips.every((x) => x.status === 'ready' || x.status === 'rejected' || x.status === 'pending_upload')) return;
+      if (
+        st.clips.every(
+          (x) => x.status === 'ready' || x.status === 'rejected' || x.status === 'pending_upload',
+        )
+      )
+        return;
       await new Promise((r) => setTimeout(r, 2000));
     }
   }, []);
 
   useEffect(() => {
-    if (step === 'sending' && sub.current && clips.every((c) => c.phase === 'checking')) void poll();
+    if (step === 'sending' && sub.current && clips.every((c) => c.phase === 'checking'))
+      void poll();
     // Only on entering the screen after a reload.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
@@ -406,9 +561,18 @@ export function App() {
     if (!info) return;
     const good = clips.filter((c) => c.phase === 'picked');
     const body = {
-      contributors: people.map((p, i) => ({ name: p.name.trim(), email: p.email.trim(), isPrimary: i === 0 })),
+      contributors: people.map((p, i) => ({
+        name: p.name.trim(),
+        email: p.email.trim(),
+        isPrimary: i === 0,
+      })),
       consent: { version: info.consent.version, accepted: true as const },
-      files: good.map((c) => ({ filename: c.name, mime: c.file!.type, sizeBytes: c.file!.size, clientDurationS: Math.round((c.durationS ?? 0) * 100) / 100 })),
+      files: good.map((c) => ({
+        filename: c.name,
+        mime: c.file!.type,
+        sizeBytes: c.file!.size,
+        clientDurationS: Math.round((c.durationS ?? 0) * 100) / 100,
+      })),
     };
     const parsed = CreateSubmissionBodySchema.safeParse(body);
     if (!parsed.success) {
@@ -416,7 +580,9 @@ export function App() {
       return;
     }
     setSendErr('');
-    setClips((cs) => cs.filter((c) => c.phase !== 'invalid').map((c) => ({ ...c, phase: 'queued' })));
+    setClips((cs) =>
+      cs.filter((c) => c.phase !== 'invalid').map((c) => ({ ...c, phase: 'queued' })),
+    );
     setStep('sending');
     let created;
     try {
@@ -430,12 +596,21 @@ export function App() {
     const s = {
       id: created.submissionId,
       token: created.submissionToken,
-      clips: good.map((c, i) => ({ serverId: created.uploads[i]!.clipId, name: c.name, durationS: c.durationS })),
+      clips: good.map((c, i) => ({
+        serverId: created.uploads[i]!.clipId,
+        name: c.name,
+        durationS: c.durationS,
+      })),
     };
     sub.current = s;
     persist({ submission: s });
-    const pairs = good.map((c, i) => ({ c: { ...c, serverId: created.uploads[i]!.clipId }, t: created.uploads[i]! }));
-    setClips((cs) => cs.map((c) => ({ ...c, serverId: pairs.find((p) => p.c.id === c.id)?.c.serverId })));
+    const pairs = good.map((c, i) => ({
+      c: { ...c, serverId: created.uploads[i]!.clipId },
+      t: created.uploads[i]!,
+    }));
+    setClips((cs) =>
+      cs.map((c) => ({ ...c, serverId: pairs.find((p) => p.c.id === c.id)?.c.serverId })),
+    );
     // Two at a time: fast on good Wi-Fi, gentle on a crowded venue network.
     const results: boolean[] = [];
     const queue = [...pairs];
@@ -463,11 +638,22 @@ export function App() {
     if (!f) return;
     const d = file ? await readDuration(file) : c.durationS;
     if (d !== null && d > MAX) {
-      patchClip(c.id, { phase: 'invalid', durationS: d, reason: rejectText('too_long', d), file: f });
+      patchClip(c.id, {
+        phase: 'invalid',
+        durationS: d,
+        reason: rejectText('too_long', d),
+        file: f,
+      });
       return;
     }
     const clip = { ...c, file: f, durationS: d };
-    patchClip(c.id, { file: f, durationS: d, phase: 'queued', reason: undefined, thumb: file ? await readThumb(file) : c.thumb });
+    patchClip(c.id, {
+      file: f,
+      durationS: d,
+      phase: 'queued',
+      reason: undefined,
+      thumb: file ? await readThumb(file) : c.thumb,
+    });
     try {
       const t = await retryClip(s.id, s.token, c.serverId);
       if (await uploadOne(clip, t, s)) {
@@ -475,7 +661,10 @@ export function App() {
         void poll();
       }
     } catch (e) {
-      patchClip(c.id, { phase: 'failed', reason: e instanceof ApiFailure ? e.message : "Didn't upload. Send it again." });
+      patchClip(c.id, {
+        phase: 'failed',
+        reason: e instanceof ApiFailure ? e.message : "Didn't upload. Send it again.",
+      });
     }
   };
 
@@ -518,8 +707,14 @@ export function App() {
   if (step === 'loading')
     return (
       <Shell>
-        <div className="h-4 w-48 animate-shimmer rounded-sm bg-muted skeleton-shimmer" aria-hidden />
-        <div className="h-24 w-64 animate-shimmer rounded-sm bg-muted skeleton-shimmer" aria-hidden />
+        <div
+          className="h-4 w-48 animate-shimmer rounded-sm bg-muted skeleton-shimmer"
+          aria-hidden
+        />
+        <div
+          className="h-24 w-64 animate-shimmer rounded-sm bg-muted skeleton-shimmer"
+          aria-hidden
+        />
         <p role="status" className="sr-only">
           Opening the upload page
         </p>
@@ -540,12 +735,19 @@ export function App() {
         <span className="text-sm text-muted-foreground">{when}</span>
         <Title id="screen-title">You filmed {info.event.artist}</Title>
         <p className="text-base text-muted-foreground">
-          Add up to {info.limits.maxClips} clips of {MAX} seconds. Your clips may end up in the artist's next post, credited to you.
+          Add up to {info.limits.maxClips} clips of {MAX} seconds. Your clips may end up in the
+          artist's next post, credited to you.
         </p>
         <ul className="m-0 flex list-none flex-col gap-3 p-0 text-sm">
-          {['Add who filmed with you', 'Agree how your clips are used', 'Pick your clips and send'].map((t, i) => (
+          {[
+            'Add who filmed with you',
+            'Agree how your clips are used',
+            'Pick your clips and send',
+          ].map((t, i) => (
             <li key={t} className="flex items-center gap-3">
-              <span className="grid size-8 place-items-center rounded-full bg-card font-display font-black font-tall tabular">{i + 1}</span>
+              <span className="grid size-8 place-items-center rounded-full bg-card font-display font-black font-tall tabular">
+                {i + 1}
+              </span>
               {t}
             </li>
           ))}
@@ -557,7 +759,11 @@ export function App() {
     const submitWho = () => {
       const errs: Record<string, string> = {};
       people.forEach((p, i) => {
-        if (!p.name.trim()) errs[`n${i}`] = i === 0 ? 'Add your name so we can credit you.' : 'Add their name so we can credit them.';
+        if (!p.name.trim())
+          errs[`n${i}`] =
+            i === 0
+              ? 'Add your name so we can credit you.'
+              : 'Add their name so we can credit them.';
         if (!emailOk(p.email)) errs[`e${i}`] = 'Add an email like name@example.com.';
       });
       setPeopleErr(errs);
@@ -574,7 +780,9 @@ export function App() {
           <>
             {Object.keys(peopleErr).length ? (
               <p className="text-sm font-medium text-destructive" role="alert">
-                {Object.keys(peopleErr).length === 1 ? 'One field needs a fix.' : `${Object.keys(peopleErr).length} fields need a fix.`}
+                {Object.keys(peopleErr).length === 1
+                  ? 'One field needs a fix.'
+                  : `${Object.keys(peopleErr).length} fields need a fix.`}
               </p>
             ) : null}
             <Primary onClick={submitWho}>Continue</Primary>
@@ -582,33 +790,57 @@ export function App() {
         }
       >
         <Title id="screen-title">Who's filming?</Title>
-        <p className="text-base text-muted-foreground">Everyone you add is credited on every clip.</p>
+        <p className="text-base text-muted-foreground">
+          Everyone you add is credited on every clip.
+        </p>
         {people.map((p, i) => (
           <fieldset key={i} className="m-0 flex flex-col gap-4 rounded-[30px] border-0 bg-card p-4">
             <legend className="sr-only">{i === 0 ? 'You' : `Friend ${i}`}</legend>
             {i > 0 ? (
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-muted-foreground">Friend {i}</span>
-                <button type="button" onClick={() => setPeople((ps) => ps.filter((_, j) => j !== i))} className="min-h-11 rounded-full px-3 text-sm font-semibold text-link">
+                <button
+                  type="button"
+                  onClick={() => setPeople((ps) => ps.filter((_, j) => j !== i))}
+                  className="min-h-11 rounded-full px-3 text-sm font-semibold text-link"
+                >
                   Remove
                 </button>
               </div>
             ) : null}
-            <TextField id={`n${i}`} label={i === 0 ? 'Your name' : 'Their name'} value={p.name} autoComplete={i === 0 ? 'name' : 'off'} error={peopleErr[`n${i}`]} onChange={(v) => setPeople((ps) => ps.map((x, j) => (j === i ? { ...x, name: v } : x)))} />
+            <TextField
+              id={`n${i}`}
+              label={i === 0 ? 'Your name' : 'Their name'}
+              value={p.name}
+              autoComplete={i === 0 ? 'name' : 'off'}
+              error={peopleErr[`n${i}`]}
+              onChange={(v) =>
+                setPeople((ps) => ps.map((x, j) => (j === i ? { ...x, name: v } : x)))
+              }
+            />
             <TextField
               id={`e${i}`}
               type="email"
               label={i === 0 ? 'Your email' : 'Their email'}
               value={p.email}
               autoComplete={i === 0 ? 'email' : 'off'}
-              hint={i === 0 ? 'Only to credit you and reach you about your clips. Never shown publicly.' : undefined}
+              hint={
+                i === 0
+                  ? 'Only to credit you and reach you about your clips. Never shown publicly.'
+                  : undefined
+              }
               error={peopleErr[`e${i}`]}
-              onChange={(v) => setPeople((ps) => ps.map((x, j) => (j === i ? { ...x, email: v } : x)))}
+              onChange={(v) =>
+                setPeople((ps) => ps.map((x, j) => (j === i ? { ...x, email: v } : x)))
+              }
             />
           </fieldset>
         ))}
         {people.length < UPLOAD_LIMITS.maxContributorsPerSubmission ? (
-          <Secondary className="flex-none" onClick={() => setPeople((ps) => [...ps, { name: '', email: '' }])}>
+          <Secondary
+            className="flex-none"
+            onClick={() => setPeople((ps) => [...ps, { name: '', email: '' }])}
+          >
             Add a friend
           </Secondary>
         ) : null}
@@ -621,7 +853,10 @@ export function App() {
       <Shell
         action={
           <>
-            <label htmlFor="consent" className="flex min-h-11 cursor-pointer items-start gap-3 py-2.5 text-sm font-medium">
+            <label
+              htmlFor="consent"
+              className="flex min-h-11 cursor-pointer items-start gap-3 py-2.5 text-sm font-medium"
+            >
               <input
                 id="consent"
                 type="checkbox"
@@ -634,7 +869,9 @@ export function App() {
                 aria-describedby={consentErr ? 'consent-e' : undefined}
                 className="mt-[-1px] size-6 shrink-0 cursor-pointer appearance-none rounded-xs border-[1.5px] border-input bg-card bg-center bg-no-repeat checked:border-primary checked:bg-primary checked:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%231C0B16%22%20stroke-width=%223%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E')]"
               />
-              <span>I agree that {info.event.artist}'s team may use my clips as described above.</span>
+              <span>
+                I agree that {info.event.artist}'s team may use my clips as described above.
+              </span>
             </label>
             {consentErr ? (
               <p id="consent-e" className="text-sm font-medium text-destructive" role="alert">
@@ -644,7 +881,9 @@ export function App() {
             <Primary
               onClick={() => {
                 if (!consented) {
-                  setConsentErr('Tick the box to agree. Your clips are only used with your consent.');
+                  setConsentErr(
+                    'Tick the box to agree. Your clips are only used with your consent.',
+                  );
                   document.getElementById('consent')?.focus();
                   return;
                 }
@@ -658,7 +897,11 @@ export function App() {
         }
       >
         <Title id="screen-title">Your clips, your call</Title>
-        <section aria-label="Consent text" className="flex max-h-[44dvh] flex-col gap-3 overflow-y-auto rounded-[30px] bg-card p-5" tabIndex={0}>
+        <section
+          aria-label="Consent text"
+          className="flex max-h-[44dvh] flex-col gap-3 overflow-y-auto rounded-[30px] bg-card p-5"
+          tabIndex={0}
+        >
           <p className="text-base leading-relaxed">{info.consent.text}</p>
           <p className="text-xs text-muted-foreground">Version {info.consent.version}</p>
         </section>
@@ -687,19 +930,32 @@ export function App() {
         {fileField}
         <div className="flex items-end justify-between gap-4">
           <Title id="screen-title">Add your clips</Title>
-          <span className="font-display text-[44px] font-black leading-none font-tall tabular" aria-label={`${count} of ${info.limits.maxClips} clips`}>
+          <span
+            className="font-display text-[44px] font-black leading-none font-tall tabular"
+            aria-label={`${count} of ${info.limits.maxClips} clips`}
+          >
             {count}
             <span className="text-muted-foreground">/{info.limits.maxClips}</span>
           </span>
         </div>
-        <p className="text-base text-muted-foreground">Up to {MAX} seconds each. Longer clips are caught here, before anything uploads.</p>
+        <p className="text-base text-muted-foreground">
+          Up to {MAX} seconds each. Longer clips are caught here, before anything uploads.
+        </p>
         {count < info.limits.maxClips ? (
           <button
             type="button"
             onClick={() => fileInput.current?.click()}
             className="flex h-[120px] w-full flex-col items-center justify-center gap-2 rounded-[30px] border-2 border-dashed border-border-strong bg-card text-base font-semibold transition-colors duration-(--duration-fast) hover:border-primary"
           >
-            <svg viewBox="0 0 24 24" className="size-7 text-primary" aria-hidden fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+            <svg
+              viewBox="0 0 24 24"
+              className="size-7 text-primary"
+              aria-hidden
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+            >
               <path d="M12 5v14M5 12h14" />
             </svg>
             Choose clips
@@ -713,7 +969,9 @@ export function App() {
               index={i + 1}
               actions={
                 c.phase === 'invalid' || c.phase === 'picked' ? (
-                  <Secondary onClick={() => setClips((cs) => cs.filter((x) => x.id !== c.id))}>Remove</Secondary>
+                  <Secondary onClick={() => setClips((cs) => cs.filter((x) => x.id !== c.id))}>
+                    Remove
+                  </Secondary>
                 ) : undefined
               }
             />
@@ -724,14 +982,18 @@ export function App() {
   }
 
   if (step === 'sending') {
-    const busy = clips.some((c) => ['queued', 'uploading', 'retrying', 'checking'].includes(c.phase));
+    const busy = clips.some((c) =>
+      ['queued', 'uploading', 'retrying', 'checking'].includes(c.phase),
+    );
     const ready = clips.filter((c) => c.phase === 'ready').length;
     return (
       <Shell
         top={<OfflineBanner />}
         action={
           busy ? (
-            <p className="text-center text-sm text-muted-foreground">Keep this page open while it uploads.</p>
+            <p className="text-center text-sm text-muted-foreground">
+              Keep this page open while it uploads.
+            </p>
           ) : (
             <Primary
               onClick={() => {
@@ -749,7 +1011,13 @@ export function App() {
       >
         {fileField}
         <span className="text-sm text-muted-foreground">{when}</span>
-        <Title id="screen-title">{busy ? 'Sending your clips' : ready ? `${ready} ${ready === 1 ? 'clip is' : 'clips are'} in` : 'Your clips need a fix'}</Title>
+        <Title id="screen-title">
+          {busy
+            ? 'Sending your clips'
+            : ready
+              ? `${ready} ${ready === 1 ? 'clip is' : 'clips are'} in`
+              : 'Your clips need a fix'}
+        </Title>
         <span className="text-sm text-muted-foreground">{credited}</span>
         <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-live="polite">
           {clips.map((c, i) => (
@@ -768,7 +1036,9 @@ export function App() {
                     >
                       Replace clip
                     </Secondary>
-                    <Secondary onClick={() => setClips((cs) => cs.filter((x) => x.id !== c.id))}>Remove</Secondary>
+                    <Secondary onClick={() => setClips((cs) => cs.filter((x) => x.id !== c.id))}>
+                      Remove
+                    </Secondary>
                   </>
                 ) : c.phase === 'failed' ? (
                   <Secondary onClick={() => void resend(c)}>Send it again</Secondary>
@@ -798,7 +1068,9 @@ export function App() {
     >
       <Title id="screen-title">You filmed {info.event.artist}.</Title>
       <p className="text-lg">Your clips may end up in the artist's next post.</p>
-      <p className="text-base text-muted-foreground">{credited} We'll write to you if your clips are picked.</p>
+      <p className="text-base text-muted-foreground">
+        {credited} We'll write to you if your clips are picked.
+      </p>
     </Shell>
   );
 }

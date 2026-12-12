@@ -117,9 +117,17 @@ export function QRCard({
   return (
     <section
       aria-label="Upload link"
-      className={cn('grid gap-7 rounded-xl bg-card p-[26px] shadow-e1 md:grid-cols-[minmax(0,340px)_1fr]', className)}
+      className={cn(
+        'grid gap-7 rounded-xl bg-card p-[26px] shadow-e1 md:grid-cols-[minmax(0,340px)_1fr]',
+        className,
+      )}
     >
-      <div className={cn('relative transition-opacity duration-(--duration-fast)', state !== 'active' && 'opacity-40')}>
+      <div
+        className={cn(
+          'relative transition-opacity duration-(--duration-fast)',
+          state !== 'active' && 'opacity-40',
+        )}
+      >
         <svg
           role="img"
           aria-label={`QR code for ${short}`}
@@ -128,9 +136,24 @@ export function QRCard({
           className="block aspect-square w-full rounded-md bg-white"
         >
           <path fill={INK} d={model.d} />
-          <svg x={model.h0 + 0.5} y={model.h0 + 0.5} width={m} height={m} viewBox="0 0 100 100" shapeRendering="geometricPrecision" aria-hidden>
+          <svg
+            x={model.h0 + 0.5}
+            y={model.h0 + 0.5}
+            width={m}
+            height={m}
+            viewBox="0 0 100 100"
+            shapeRendering="geometricPrecision"
+            aria-hidden
+          >
             <defs>
-              <linearGradient id="qr-mark" x1="10" y1="8" x2="92" y2="94" gradientUnits="userSpaceOnUse">
+              <linearGradient
+                id="qr-mark"
+                x1="10"
+                y1="8"
+                x2="92"
+                y2="94"
+                gradientUnits="userSpaceOnUse"
+              >
                 {SUNSET_STOPS.map(([o, c]) => (
                   <stop key={o} offset={o} stopColor={c} />
                 ))}
@@ -140,35 +163,72 @@ export function QRCard({
           </svg>
         </svg>
         {state === 'revoked' && (
-          <span aria-hidden className="absolute left-[-4%] top-1/2 h-1 w-[108%] -rotate-[22deg] rounded-full bg-destructive" />
+          <span
+            aria-hidden
+            className="absolute left-[-4%] top-1/2 h-1 w-[108%] -rotate-[22deg] rounded-full bg-destructive"
+          />
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
           {state === 'active' && <Chip tone="success">Live</Chip>}
-          {state === 'paused' && <Chip tone="warning" icon={<Pause aria-hidden />}>Paused</Chip>}
+          {state === 'paused' && (
+            <Chip tone="warning" icon={<Pause aria-hidden />}>
+              Paused
+            </Chip>
+          )}
           {state === 'revoked' && <Chip tone="danger">Revoked</Chip>}
           {windowText ? <span className="text-sm text-muted-foreground">{windowText}</span> : null}
         </div>
         <div className="flex flex-col gap-2">
           <span className="text-sm text-muted-foreground">Fans scan the code or open</span>
-          <span className={cn('break-all font-display text-display-xs font-bold font-wider', state === 'revoked' && 'line-through decoration-destructive decoration-2')}>
+          <span
+            className={cn(
+              'break-all font-display text-display-xs font-bold font-wider',
+              state === 'revoked' && 'line-through decoration-destructive decoration-2',
+            )}
+          >
             {short}
           </span>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <Button variant="secondary" onClick={copy} disabled={state === 'revoked'} aria-live="polite">
+          <Button
+            variant="secondary"
+            onClick={copy}
+            disabled={state === 'revoked'}
+            aria-live="polite"
+          >
             <span className="relative grid size-5 place-items-center">
-              <Copy aria-hidden className={cn('absolute transition-[opacity,filter,transform] duration-[180ms]', copied && 'scale-[.6] opacity-0 blur-[6px]')} />
-              <Check aria-hidden className={cn('absolute text-success transition-[opacity,filter,transform] duration-[180ms]', !copied && 'scale-[.6] opacity-0 blur-[6px]')} />
+              <Copy
+                aria-hidden
+                className={cn(
+                  'absolute transition-[opacity,filter,transform] duration-[180ms]',
+                  copied && 'scale-[.6] opacity-0 blur-[6px]',
+                )}
+              />
+              <Check
+                aria-hidden
+                className={cn(
+                  'absolute text-success transition-[opacity,filter,transform] duration-[180ms]',
+                  !copied && 'scale-[.6] opacity-0 blur-[6px]',
+                )}
+              />
             </span>
             {copied ? 'Link copied' : 'Copy link'}
           </Button>
-          <Button variant="secondary" onClick={() => downloadQrSvg(url)} disabled={state === 'revoked'}>
+          <Button
+            variant="secondary"
+            onClick={() => downloadQrSvg(url)}
+            disabled={state === 'revoked'}
+          >
             <Download aria-hidden />
             Download SVG
           </Button>
-          <Button variant="secondary" onClick={() => void downloadQrPng(url)} disabled={state === 'revoked'}>
+          <Button
+            variant="secondary"
+            onClick={() => void downloadQrPng(url)}
+            disabled={state === 'revoked'}
+          >
             <Download aria-hidden />
             Download PNG
           </Button>
@@ -176,25 +236,45 @@ export function QRCard({
         {canEdit && (
           <div className="mt-auto flex flex-wrap gap-2.5 border-t border-border pt-4">
             {state === 'active' && onPause && (
-              <Button variant="ghost" onClick={onPause} loading={busy === 'pause'} loadingLabel="Pausing link">
+              <Button
+                variant="ghost"
+                onClick={onPause}
+                loading={busy === 'pause'}
+                loadingLabel="Pausing link"
+              >
                 <Pause aria-hidden />
                 Pause link
               </Button>
             )}
             {state === 'paused' && onResume && (
-              <Button variant="primary" onClick={onResume} loading={busy === 'resume'} loadingLabel="Resuming link">
+              <Button
+                variant="primary"
+                onClick={onResume}
+                loading={busy === 'resume'}
+                loadingLabel="Resuming link"
+              >
                 <Play aria-hidden />
                 Resume link
               </Button>
             )}
             {state !== 'revoked' && onRevoke && (
-              <Button variant="ghost" className="text-destructive hover:bg-muted" onClick={onRevoke} loading={busy === 'revoke'} loadingLabel="Revoking link">
+              <Button
+                variant="ghost"
+                className="text-destructive hover:bg-muted"
+                onClick={onRevoke}
+                loading={busy === 'revoke'}
+                loadingLabel="Revoking link"
+              >
                 <Ban aria-hidden />
                 Revoke link
               </Button>
             )}
             {state === 'revoked' && onNewLink && (
-              <Button onClick={onNewLink} loading={busy === 'new'} loadingLabel="Creating a new link">
+              <Button
+                onClick={onNewLink}
+                loading={busy === 'new'}
+                loadingLabel="Creating a new link"
+              >
                 Create a new link
               </Button>
             )}

@@ -17,11 +17,19 @@ export const LinkInfoSchema = z.object({
     coverUrl: z.string().nullable(),
   }),
   consent: z.object({ version: z.string(), text: z.string() }),
-  limits: z.object({ maxClipSeconds: z.number(), maxClipBytes: z.number(), maxClips: z.number().int() }),
+  limits: z.object({
+    maxClipSeconds: z.number(),
+    maxClipBytes: z.number(),
+    maxClips: z.number().int(),
+  }),
 });
 export type LinkInfo = z.infer<typeof LinkInfoSchema>;
 
-const PresignedPut = z.object({ clipId: z.string(), putUrl: z.string(), headers: z.record(z.string(), z.string()) });
+const PresignedPut = z.object({
+  clipId: z.string(),
+  putUrl: z.string(),
+  headers: z.record(z.string(), z.string()),
+});
 export type PresignedPut = z.infer<typeof PresignedPut>;
 
 export const CreatedSubmissionSchema = z.object({
@@ -36,7 +44,16 @@ export const SubmissionStatusSchema = z.object({
     z.object({
       clipId: z.string(),
       status: z.enum(['pending_upload', 'uploaded', 'probing', 'ready', 'rejected']),
-      rejectReason: z.enum(['too_long', 'too_large', 'unreadable', 'no_video_stream', 'upload_missing', 'size_mismatch']).nullable(),
+      rejectReason: z
+        .enum([
+          'too_long',
+          'too_large',
+          'unreadable',
+          'no_video_stream',
+          'upload_missing',
+          'size_mismatch',
+        ])
+        .nullable(),
       durationS: z.number().nullable(),
     }),
   ),

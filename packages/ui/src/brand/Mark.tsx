@@ -21,7 +21,13 @@ export interface MarkProps {
 }
 
 /** The sliced disc (DESIGN §2). Under 32 px it switches to the favicon cut with the wider gap. */
-export function Mark({ size = 32, variant = 'gradient', label = null, className, style }: MarkProps) {
+export function Mark({
+  size = 32,
+  variant = 'gradient',
+  label = null,
+  className,
+  style,
+}: MarkProps) {
   const gid = useId();
   const px = typeof size === 'number' ? size : 64;
   const d = px < 32 ? MARK_PATH_SMALL : MARK_PATH;
@@ -35,12 +41,28 @@ export function Mark({ size = 32, variant = 'gradient', label = null, className,
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
     >
       {variant === 'gradient' && <SunsetGradientDef id={gid} />}
-      <path fillRule="evenodd" fill={variant === 'gradient' ? `url(#${CSS.escape(gid)})` : FILL[variant]} d={d} />
+      <path
+        fillRule="evenodd"
+        fill={variant === 'gradient' ? `url(#${CSS.escape(gid)})` : FILL[variant]}
+        d={d}
+      />
     </svg>
   );
 }
 
-export function SunsetGradientDef({ id, x1 = 10, y1 = 8, x2 = 92, y2 = 94 }: { id: string; x1?: number; y1?: number; x2?: number; y2?: number }) {
+export function SunsetGradientDef({
+  id,
+  x1 = 10,
+  y1 = 8,
+  x2 = 92,
+  y2 = 94,
+}: {
+  id: string;
+  x1?: number;
+  y1?: number;
+  x2?: number;
+  y2?: number;
+}) {
   return (
     <defs>
       <linearGradient id={id} x1={x1} y1={y1} x2={x2} y2={y2} gradientUnits="userSpaceOnUse">

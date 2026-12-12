@@ -31,7 +31,10 @@ export async function refreshAccessToken(): Promise<boolean> {
   if (USE_FIXTURES) return true;
   refreshing ??= (async () => {
     try {
-      const res = await fetch(`${API_URL}/v1/auth/refresh`, { method: 'POST', credentials: 'include' });
+      const res = await fetch(`${API_URL}/v1/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+      });
       if (!res.ok) return false;
       const parsed = AuthTokenSchema.safeParse(await res.json());
       if (!parsed.success) return false;
@@ -48,7 +51,12 @@ export async function refreshAccessToken(): Promise<boolean> {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
-async function raw(method: Method, path: string, body?: unknown, retried = false): Promise<unknown> {
+async function raw(
+  method: Method,
+  path: string,
+  body?: unknown,
+  retried = false,
+): Promise<unknown> {
   if (USE_FIXTURES) {
     const { fixtureFetch } = await import('../fixtures/server');
     return fixtureFetch(method, path, body);
@@ -65,7 +73,12 @@ async function raw(method: Method, path: string, body?: unknown, retried = false
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiFailure(`Can't reach the API at ${API_URL}. Check your connection and try again.`, 'network', 0, true);
+    throw new ApiFailure(
+      `Can't reach the API at ${API_URL}. Check your connection and try again.`,
+      'network',
+      0,
+      true,
+    );
   }
   if (res.status === 401 && !retried && !path.startsWith('/auth/')) {
     if (await refreshAccessToken()) return raw(method, path, body, true);
@@ -74,19 +87,40 @@ async function raw(method: Method, path: string, body?: unknown, retried = false
   const json: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const err = ApiErrorSchema.safeParse(json);
-    if (err.success) throw new ApiFailure(err.data.error.message, err.data.error.code, res.status, err.data.error.retryable);
-    throw new ApiFailure(`The API answered ${res.status} for ${path}.`, 'http_error', res.status, res.status >= 500);
+    if (err.success)
+      throw new ApiFailure(
+        err.data.error.message,
+        err.data.error.code,
+        res.status,
+        err.data.error.retryable,
+      );
+    throw new ApiFailure(
+      `The API answered ${res.status} for ${path}.`,
+      'http_error',
+      res.status,
+      res.status >= 500,
+    );
   }
   return json;
 }
 
 /** Every response is validated with its zod schema before it reaches a screen. */
-export async function api<S extends z.ZodType>(schema: S, method: Method, path: string, body?: unknown): Promise<z.infer<S>> {
+export async function api<S extends z.ZodType>(
+  schema: S,
+  method: Method,
+  path: string,
+  body?: unknown,
+): Promise<z.infer<S>> {
   const json = await raw(method, path, body);
   const parsed = schema.safeParse(json);
   if (!parsed.success) {
     console.error('Unexpected API response', path, parsed.error.issues);
-    throw new ApiFailure(`The API sent an unexpected response for ${path}.`, 'invalid_response', 200, false);
+    throw new ApiFailure(
+      `The API sent an unexpected response for ${path}.`,
+      'invalid_response',
+      200,
+      false,
+    );
   }
   return parsed.data;
 }

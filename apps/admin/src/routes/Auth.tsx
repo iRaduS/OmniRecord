@@ -1,12 +1,21 @@
 import { Button, Field, Input, Lockup, ErrorState } from '@omnirecord/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { USE_FIXTURES, api, errorMessage, hasAccessToken, refreshAccessToken, setAccessToken } from '../api/client';
+import {
+  USE_FIXTURES,
+  api,
+  errorMessage,
+  hasAccessToken,
+  refreshAccessToken,
+  setAccessToken,
+} from '../api/client';
 import { AuthTokenSchema } from '../api/schemas';
 
 /** On load, ask for a fresh access token once (refresh cookie); without one, go to sign-in. */
 export function AuthGate() {
-  const [state, setState] = useState<'checking' | 'in' | 'out'>(USE_FIXTURES || hasAccessToken() ? 'in' : 'checking');
+  const [state, setState] = useState<'checking' | 'in' | 'out'>(
+    USE_FIXTURES || hasAccessToken() ? 'in' : 'checking',
+  );
   const loc = useLocation();
   useEffect(() => {
     if (state !== 'checking') return;
@@ -29,14 +38,18 @@ export function Login() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const next: typeof errors = {};
-    if (!/^\S+@\S+\.\S+$/.test(email)) next.email = 'Enter the email you signed up with, like name@label.com.';
+    if (!/^\S+@\S+\.\S+$/.test(email))
+      next.email = 'Enter the email you signed up with, like name@label.com.';
     if (password.length < 8) next.password = 'Passwords have at least 8 characters.';
     setErrors(next);
     if (Object.keys(next).length) return;
     setBusy(true);
     setFailure(null);
     try {
-      const { accessToken } = await api(AuthTokenSchema, 'POST', '/auth/login', { email, password });
+      const { accessToken } = await api(AuthTokenSchema, 'POST', '/auth/login', {
+        email,
+        password,
+      });
       setAccessToken(accessToken);
       nav((loc.state as { from?: string } | null)?.from ?? '/', { replace: true });
     } catch (err) {
@@ -50,14 +63,32 @@ export function Login() {
     <main className="grid min-h-dvh place-items-center px-5 py-10">
       <div className="flex w-full max-w-[420px] flex-col gap-8">
         <Lockup size={24} />
-        <form onSubmit={submit} noValidate className="flex flex-col gap-5 rounded-xl bg-card p-[26px] shadow-e1">
-          <h1 className="font-display text-display-sm font-extrabold font-wider tracking-[-0.02em]">Sign in</h1>
+        <form
+          onSubmit={submit}
+          noValidate
+          className="flex flex-col gap-5 rounded-xl bg-card p-[26px] shadow-e1"
+        >
+          <h1 className="font-display text-display-sm font-extrabold font-wider tracking-[-0.02em]">
+            Sign in
+          </h1>
           {failure ? <ErrorState compact title="Sign-in failed." reason={failure} /> : null}
           <Field label="Email" error={errors.email}>
-            <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
           </Field>
           <Field label="Password" error={errors.password}>
-            <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <Input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
           </Field>
           <Button type="submit" size="lg" loading={busy} loadingLabel="Signing in">
             Sign in

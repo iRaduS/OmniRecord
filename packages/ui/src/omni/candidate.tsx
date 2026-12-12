@@ -26,14 +26,34 @@ export interface CandidateData {
   retention?: number[];
   drops?: DropEvent[];
   editorNote?: string;
-  polarizing?: { spread: number; high: { name: string; score: number }; low: { name: string; score: number } };
+  polarizing?: {
+    spread: number;
+    high: { name: string; score: number };
+    low: { name: string; score: number };
+  };
   posterUrl?: string | null;
   seed?: number;
 }
 
-function Poster({ c, className, small = false, onPlay }: { c: CandidateData; className?: string; small?: boolean; onPlay?: () => void }) {
+function Poster({
+  c,
+  className,
+  small = false,
+  onPlay,
+}: {
+  c: CandidateData;
+  className?: string;
+  small?: boolean;
+  onPlay?: () => void;
+}) {
   return (
-    <div className={cn('relative overflow-hidden bg-wine-950', small ? 'rounded-md' : 'rounded-[30px]', className)}>
+    <div
+      className={cn(
+        'relative overflow-hidden bg-wine-950',
+        small ? 'rounded-md' : 'rounded-[30px]',
+        className,
+      )}
+    >
       {c.posterUrl ? (
         <img src={c.posterUrl} alt="" className="absolute inset-0 size-full object-cover" />
       ) : (
@@ -48,10 +68,15 @@ function Poster({ c, className, small = false, onPlay }: { c: CandidateData; cla
           small ? 'size-12' : 'size-[76px]',
         )}
       >
-        <Play className={cn('translate-x-[2px] fill-current', small ? 'size-5' : 'size-7')} aria-hidden />
+        <Play
+          className={cn('translate-x-[2px] fill-current', small ? 'size-5' : 'size-7')}
+          aria-hidden
+        />
       </button>
       {!small && (
-        <span className="absolute bottom-4 right-4 rounded-full bg-wine-950/70 px-3.5 py-[7px] text-sm text-white tabular">{fmtTime(c.durationS)}</span>
+        <span className="absolute bottom-4 right-4 rounded-full bg-wine-950/70 px-3.5 py-[7px] text-sm text-white tabular">
+          {fmtTime(c.durationS)}
+        </span>
       )}
     </div>
   );
@@ -67,9 +92,7 @@ export function PolarizingChip({ c }: { c: CandidateData }) {
       trigger={<Chip tone="soft">Polarizing</Chip>}
       className="rounded-full hover:no-underline"
     >
-      <p>
-        Personas disagree by {p.spread} points (over 20 counts as polarizing).
-      </p>
+      <p>Personas disagree by {p.spread} points (over 20 counts as polarizing).</p>
       <Formula>
         {p.high.name} {p.high.score} · {p.low.name} {p.low.score}
       </Formula>
@@ -119,15 +142,29 @@ export function WinnerCard({
         </div>
         {c.criteria ? (
           <div className="flex justify-center pt-[18px]">
-            <CriteriaRadar values={c.criteria} candidateLabel={`Video ${c.letter}`} size={250} title="What the personas rate" className="w-full max-w-[362px]" />
+            <CriteriaRadar
+              values={c.criteria}
+              candidateLabel={`Video ${c.letter}`}
+              size={250}
+              title="What the personas rate"
+              className="w-full max-w-[362px]"
+            />
           </div>
         ) : null}
       </div>
       <div className="flex min-w-0 flex-col gap-[22px]">
         <div className="flex flex-wrap items-center gap-5 sm:flex-nowrap">
-          <FEOScore value={c.feo} rank={1} candidateLabel={`Video ${c.letter}`} parts={c.parts} animate={animateScore} />
+          <FEOScore
+            value={c.feo}
+            rank={1}
+            candidateLabel={`Video ${c.letter}`}
+            parts={c.parts}
+            animate={animateScore}
+          />
           <div className="flex min-w-0 flex-col gap-1.5">
-            <span className="font-display text-display-sm font-extrabold font-wide tracking-[-0.02em]">FEO score</span>
+            <span className="font-display text-display-sm font-extrabold font-wide tracking-[-0.02em]">
+              FEO score
+            </span>
             {c.shareIntent != null && c.watchThrough != null ? (
               <span className="text-sm text-muted-foreground tabular">
                 <Why
@@ -135,14 +172,20 @@ export function WinnerCard({
                   title="Share intent"
                   trigger={<>{Math.round(c.shareIntent)}% would share.</>}
                 >
-                  <p>The weighted mean of each persona's "would share" score (0–100), weighted by share of fans.</p>
+                  <p>
+                    The weighted mean of each persona's "would share" score (0–100), weighted by
+                    share of fans.
+                  </p>
                 </Why>{' '}
                 <Why
                   label={`${Math.round(c.watchThrough)}% watch to the end. Why?`}
                   title="Watch-through"
                   trigger={<>{Math.round(c.watchThrough)}% watch to the end.</>}
                 >
-                  <p>The retention curve's value at the last second: the weighted share of personas still watching at {fmtTime(c.durationS)}.</p>
+                  <p>
+                    The retention curve's value at the last second: the weighted share of personas
+                    still watching at {fmtTime(c.durationS)}.
+                  </p>
                 </Why>
               </span>
             ) : null}
@@ -150,7 +193,12 @@ export function WinnerCard({
           </div>
         </div>
         {c.feo != null && c.parts ? (
-          <ScoreBreakdownBar feo={c.feo} parts={c.parts} candidateLabel={`Video ${c.letter}`} animate={animateScore} />
+          <ScoreBreakdownBar
+            feo={c.feo}
+            parts={c.parts}
+            candidateLabel={`Video ${c.letter}`}
+            animate={animateScore}
+          />
         ) : null}
         {c.retention ? (
           <RetentionCurve
@@ -198,7 +246,10 @@ export function RunnerUpCard({
   return (
     <article
       aria-label={`Rank ${c.rank}, Video ${c.letter}`}
-      className={cn('grid min-w-0 grid-cols-[minmax(96px,132px)_1fr] gap-[18px] rounded-[32px] bg-card p-[18px] shadow-e1', className)}
+      className={cn(
+        'grid min-w-0 grid-cols-[minmax(96px,132px)_1fr] gap-[18px] rounded-[32px] bg-card p-[18px] shadow-e1',
+        className,
+      )}
     >
       <Poster c={c} small className="h-[234px]" onPlay={onPlay} />
       <div className="flex min-w-0 flex-col gap-2.5">
@@ -209,7 +260,13 @@ export function RunnerUpCard({
           <PolarizingChip c={c} />
         </div>
         <div className="flex items-baseline gap-2">
-          <FEOScore value={c.feo} rank={c.rank} size="md" candidateLabel={`Video ${c.letter}`} parts={c.parts} />
+          <FEOScore
+            value={c.feo}
+            rank={c.rank}
+            size="md"
+            candidateLabel={`Video ${c.letter}`}
+            parts={c.parts}
+          />
           <span className="text-sm text-muted-foreground">FEO</span>
         </div>
         {c.retention ? (
@@ -223,7 +280,9 @@ export function RunnerUpCard({
             candidateLabel={`Video ${c.letter}`}
           />
         ) : null}
-        {c.editorNote ? <p className="text-xs text-muted-foreground">{c.editorNote.split(/(?<=\.)\s/)[0]}</p> : null}
+        {c.editorNote ? (
+          <p className="text-xs text-muted-foreground">{c.editorNote.split(/(?<=\.)\s/)[0]}</p>
+        ) : null}
         {footer}
         {onPick ? (
           <Button variant="secondary" className="mt-auto w-full" onClick={onPick} disabled={picked}>
@@ -263,7 +322,15 @@ export function CreditsBand({
 }
 
 /** After a pick: "Video A it is. Time to thank 33 fans." with its actions. It rises in once. */
-export function PickedBanner({ letter, fans, actions }: { letter: string; fans: number; actions: ReactNode }) {
+export function PickedBanner({
+  letter,
+  fans,
+  actions,
+}: {
+  letter: string;
+  fans: number;
+  actions: ReactNode;
+}) {
   return (
     <div
       role="status"

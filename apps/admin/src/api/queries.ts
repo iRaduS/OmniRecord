@@ -36,30 +36,47 @@ export const qk = {
   jobs: (org: string, ev: string) => ['orgs', org, 'events', ev, 'jobs'] as const,
 };
 
-export const useMe = () => useQuery({ queryKey: qk.me, queryFn: () => api(MeSchema, 'GET', '/me'), staleTime: 60_000 });
+export const useMe = () =>
+  useQuery({ queryKey: qk.me, queryFn: () => api(MeSchema, 'GET', '/me'), staleTime: 60_000 });
 
 export const useEvents = (org: string) =>
-  useQuery({ queryKey: qk.events(org), queryFn: () => api(EventListSchema, 'GET', `/orgs/${org}/events`), enabled: !!org });
+  useQuery({
+    queryKey: qk.events(org),
+    queryFn: () => api(EventListSchema, 'GET', `/orgs/${org}/events`),
+    enabled: !!org,
+  });
 
 export const useEvent = (org: string, ev: string, live = false) =>
   useQuery({
     queryKey: qk.event(org, ev),
     queryFn: () => api(EventDetailSchema, 'GET', `/orgs/${org}/events/${ev}`),
-    refetchInterval: (q) => (live || ['rendering', 'scoring'].includes(q.state.data?.status ?? '') ? 4000 : false),
+    refetchInterval: (q) =>
+      live || ['rendering', 'scoring'].includes(q.state.data?.status ?? '') ? 4000 : false,
   });
 
 export const useLinks = (org: string, ev: string) =>
-  useQuery({ queryKey: qk.links(org, ev), queryFn: () => api(UploadLinkListSchema, 'GET', `/orgs/${org}/events/${ev}/links`) });
+  useQuery({
+    queryKey: qk.links(org, ev),
+    queryFn: () => api(UploadLinkListSchema, 'GET', `/orgs/${org}/events/${ev}/links`),
+  });
 
 export function useLinkAction(org: string, ev: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { linkId: string; action: 'pause' | 'resume' | 'revoke' }) =>
-      api(UploadLinkSchema, 'PATCH', `/orgs/${org}/events/${ev}/links/${v.linkId}`, { action: v.action }),
+      api(UploadLinkSchema, 'PATCH', `/orgs/${org}/events/${ev}/links/${v.linkId}`, {
+        action: v.action,
+      }),
     onSuccess: (link, v) => {
       void qc.invalidateQueries({ queryKey: qk.links(org, ev) });
       void qc.invalidateQueries({ queryKey: qk.event(org, ev) });
-      toast.success(v.action === 'pause' ? 'Link paused' : v.action === 'resume' ? 'Link live again' : 'Link revoked');
+      toast.success(
+        v.action === 'pause'
+          ? 'Link paused'
+          : v.action === 'resume'
+            ? 'Link live again'
+            : 'Link revoked',
+      );
       return link;
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -88,7 +105,10 @@ export const useClips = (org: string, ev: string, filter: { status: string; excl
       if (filter.excluded !== 'all') p.set('excluded', filter.excluded);
       return api(ClipPageSchema, 'GET', `/orgs/${org}/events/${ev}/clips?${p}`);
     },
-    refetchInterval: (q) => (q.state.data?.items.some((c) => c.status === 'probing' || c.status === 'uploaded') ? 5000 : false),
+    refetchInterval: (q) =>
+      q.state.data?.items.some((c) => c.status === 'probing' || c.status === 'uploaded')
+        ? 5000
+        : false,
   });
 
 /** Exclude is optimistic (Doherty threshold): the tile dims at once and rolls back with a toast on error. */
@@ -96,13 +116,19 @@ export function useToggleExclude(org: string, ev: string) {
   const qc = useQueryClient();
   const prefix: QueryKey = ['orgs', org, 'events', ev, 'clips'];
   return useMutation({
-    mutationFn: (v: { clipId: string; excluded: boolean }) => api(ClipSchema, 'PATCH', `/orgs/${org}/clips/${v.clipId}`, { excluded: v.excluded }),
+    mutationFn: (v: { clipId: string; excluded: boolean }) =>
+      api(ClipSchema, 'PATCH', `/orgs/${org}/clips/${v.clipId}`, { excluded: v.excluded }),
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: prefix });
       const snapshots = qc.getQueriesData<z.infer<typeof ClipPageSchema>>({ queryKey: prefix });
       snapshots.forEach(([key, data]) => {
         if (data)
-          qc.setQueryData(key, { ...data, items: data.items.map((c: Clip) => (c.id === v.clipId ? { ...c, excluded: v.excluded } : c)) });
+          qc.setQueryData(key, {
+            ...data,
+            items: data.items.map((c: Clip) =>
+              c.id === v.clipId ? { ...c, excluded: v.excluded } : c,
+            ),
+          });
       });
       return { snapshots };
     },
@@ -130,7 +156,10 @@ export function useUpdatePersona(org: string, ev: string) {
   const key = qk.personas(org, ev);
   return useMutation({
     mutationFn: (v: { personaId: string; enabled?: boolean; weight?: number }) =>
-      api(PersonaSchema, 'PATCH', `/orgs/${org}/personas/${v.personaId}`, { enabled: v.enabled, weight: v.weight }),
+      api(PersonaSchema, 'PATCH', `/orgs/${org}/personas/${v.personaId}`, {
+        enabled: v.enabled,
+        weight: v.weight,
+      }),
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: key });
       const prev = qc.getQueryData<PersonasResponse>(key);
@@ -138,7 +167,13 @@ export function useUpdatePersona(org: string, ev: string) {
         qc.setQueryData<PersonasResponse>(key, {
           ...prev,
           personas: prev.personas.map((p) =>
-            p.id === v.personaId ? { ...p, ...(v.enabled !== undefined ? { enabled: v.enabled } : {}), ...(v.weight !== undefined ? { weight: v.weight } : {}) } : p,
+            p.id === v.personaId
+              ? {
+                  ...p,
+                  ...(v.enabled !== undefined ? { enabled: v.enabled } : {}),
+                  ...(v.weight !== undefined ? { weight: v.weight } : {}),
+                }
+              : p,
           ),
         });
       return { prev };
@@ -147,23 +182,41 @@ export function useUpdatePersona(org: string, ev: string) {
       if (ctx?.prev) qc.setQueryData(key, ctx.prev);
       toast.error(`Couldn't save the persona. ${errorMessage(e)}`);
     },
-    onSuccess: (_d, v) => toast.success(v.weight !== undefined ? 'Weight saved' : v.enabled ? 'Persona included' : 'Persona left out'),
+    onSuccess: (_d, v) =>
+      toast.success(
+        v.weight !== undefined
+          ? 'Weight saved'
+          : v.enabled
+            ? 'Persona included'
+            : 'Persona left out',
+      ),
     onSettled: () => void qc.invalidateQueries({ queryKey: key }),
   });
 }
 
 export const useRenders = (org: string, ev: string) =>
-  useQuery({ queryKey: qk.renders(org, ev), queryFn: () => api(RenderListSchema, 'GET', `/orgs/${org}/events/${ev}/renders`) });
+  useQuery({
+    queryKey: qk.renders(org, ev),
+    queryFn: () => api(RenderListSchema, 'GET', `/orgs/${org}/events/${ev}/renders`),
+  });
 
 /** DESIGN §10: every 2 s while rendering or scoring, every 10 s on results, never once completed. */
-export const useRender = (org: string, id: string | null | undefined, mode: 'progress' | 'results' = 'progress') =>
+export const useRender = (
+  org: string,
+  id: string | null | undefined,
+  mode: 'progress' | 'results' = 'progress',
+) =>
   useQuery({
     queryKey: qk.render(org, id ?? 'none'),
     queryFn: () => api(RenderProgressSchema, 'GET', `/orgs/${org}/renders/${id}`),
     enabled: !!id,
     refetchInterval: (q) => {
       const s = q.state.data?.status;
-      if (s === 'completed' && !q.state.data?.swarm.running && !q.state.data?.swarm.cells.some((c) => c.repeats.some((r) => r.status === 'queued')))
+      if (
+        s === 'completed' &&
+        !q.state.data?.swarm.running &&
+        !q.state.data?.swarm.cells.some((c) => c.repeats.some((r) => r.status === 'queued'))
+      )
         return mode === 'results' ? 10_000 : false;
       if (s === 'failed' || s === 'cancelled') return false;
       return mode === 'results' ? 10_000 : 2000;
@@ -194,7 +247,12 @@ export function useRetryRender(org: string, renderId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { evaluation?: string } = {}) =>
-      api(RenderProgressSchema, 'POST', `/orgs/${org}/renders/${renderId}/retry`, v.evaluation ? { cell: v.evaluation } : {}),
+      api(
+        RenderProgressSchema,
+        'POST',
+        `/orgs/${org}/renders/${renderId}/retry`,
+        v.evaluation ? { cell: v.evaluation } : {},
+      ),
     onSuccess: (data) => {
       qc.setQueryData(qk.render(org, renderId), data);
       void qc.invalidateQueries({ queryKey: qk.candidates(org, renderId) });
@@ -207,7 +265,8 @@ export function useRetryRender(org: string, renderId: string) {
 export function useSelect(org: string, ev: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (candidateId: string) => api(SelectionSchema, 'POST', `/orgs/${org}/events/${ev}/selection`, { candidateId }),
+    mutationFn: (candidateId: string) =>
+      api(SelectionSchema, 'POST', `/orgs/${org}/events/${ev}/selection`, { candidateId }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.event(org, ev) });
       void qc.invalidateQueries({ queryKey: qk.events(org) });
@@ -222,5 +281,8 @@ export const useJobs = (org: string, ev: string) =>
   useQuery({
     queryKey: qk.jobs(org, ev),
     queryFn: () => api(JobListSchema, 'GET', `/orgs/${org}/events/${ev}/jobs`),
-    refetchInterval: (q) => (q.state.data?.items.some((j) => j.status === 'running' || j.status === 'queued') ? 3000 : false),
+    refetchInterval: (q) =>
+      q.state.data?.items.some((j) => j.status === 'running' || j.status === 'queued')
+        ? 3000
+        : false,
   });

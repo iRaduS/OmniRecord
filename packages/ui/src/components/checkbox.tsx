@@ -3,7 +3,10 @@ import { Checkbox as CheckboxPrimitive } from 'radix-ui';
 import { useId, type ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
-export function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+export function Checkbox({
+  className,
+  ...props
+}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
   return (
     <CheckboxPrimitive.Root
       className={cn(

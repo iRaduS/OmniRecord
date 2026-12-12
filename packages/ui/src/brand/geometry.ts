@@ -130,7 +130,8 @@ export function radarGeometry(
   const R = size / 2 - (withLabels ? 30 : 6);
   const n = CRITERIA_ORDER.length;
   const ang = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
-  const pt = (i: number, f: number) => [cx + R * f * Math.cos(ang(i)), cy + R * f * Math.sin(ang(i))] as const;
+  const pt = (i: number, f: number) =>
+    [cx + R * f * Math.cos(ang(i)), cy + R * f * Math.sin(ang(i))] as const;
   const rings = [0.25, 0.5, 0.75, 1].map((f) =>
     CRITERIA_ORDER.map((_, i) => pt(i, f).map(fmt).join(',')).join(' '),
   );
@@ -150,7 +151,8 @@ export function radarGeometry(
       key,
       x: cx + (R + 15) * c,
       y: cy + (R + 15) * Math.sin(ang(i)) + 4,
-      anchor: (Math.abs(c) < 0.3 ? 'middle' : c > 0 ? 'start' : 'end') as 'start' | 'middle' | 'end',
+      anchor: (Math.abs(c) < 0.3 ? 'middle' : c > 0 ? 'start' : 'end') as
+        'start' | 'middle' | 'end',
     };
   });
   return { rings, spokes, polygon, points, labels };

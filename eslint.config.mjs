@@ -40,4 +40,9 @@ export default defineConfig(
     files: ['services/**/*.ts', 'packages/**/*.ts', 'scripts/**/*.mjs', '**/*.config.{ts,mjs}'],
     languageOptions: { globals: globals.node },
   },
+  {
+    // Design scripts run in Node and evaluate code in a headless browser page.
+    files: ['design/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
 );

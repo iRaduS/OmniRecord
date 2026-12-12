@@ -61,8 +61,15 @@ export function PersonaCard({
 }) {
   const p = persona;
   return (
-    <article className={cn('flex min-w-0 flex-col gap-4 rounded-lg bg-card p-[22px] shadow-e1', className)}>
-      <div className={cn('flex items-start gap-3 transition-opacity duration-(--duration-fast)', !p.enabled && 'opacity-50')}>
+    <article
+      className={cn('flex min-w-0 flex-col gap-4 rounded-lg bg-card p-[22px] shadow-e1', className)}
+    >
+      <div
+        className={cn(
+          'flex items-start gap-3 transition-opacity duration-(--duration-fast)',
+          !p.enabled && 'opacity-50',
+        )}
+      >
         <PersonaSigil personaKey={p.key} slot={p.slot} size={40} />
         <div className="flex min-w-0 flex-1 flex-col">
           <h3 className="font-display text-display-xs font-bold font-wider">{p.name}</h3>
@@ -76,12 +83,19 @@ export function PersonaCard({
         <List title="Scrolls away when" items={p.scrollAwayTriggers} />
       </div>
       {p.voiceSamples[0] ? (
-        <blockquote className={cn('m-0 rounded-md bg-muted px-4 py-3 font-display text-[17px] font-bold leading-snug [font-stretch:105%] [font-variation-settings:"wdth"_105]', !p.enabled && 'opacity-50')}>
+        <blockquote
+          className={cn(
+            'm-0 rounded-md bg-muted px-4 py-3 font-display text-[17px] font-bold leading-snug [font-stretch:105%] [font-variation-settings:"wdth"_105]',
+            !p.enabled && 'opacity-50',
+          )}
+        >
           “{p.voiceSamples[0]}”
         </blockquote>
       ) : null}
       {p.evidence?.length ? (
-        <p className={cn('text-xs text-muted-foreground', !p.enabled && 'opacity-50')}>Evidence: {p.evidence.slice(0, 2).join('; ')}</p>
+        <p className={cn('text-xs text-muted-foreground', !p.enabled && 'opacity-50')}>
+          Evidence: {p.evidence.slice(0, 2).join('; ')}
+        </p>
       ) : null}
       {canEdit && (
         <div className="mt-auto flex flex-col gap-2 border-t border-border pt-3">
@@ -103,7 +117,9 @@ export function PersonaCard({
               key={Math.round(p.weight * 100)}
               onValueCommit={(v) => onWeightCommit?.((v[0] ?? 0) / 100)}
             />
-            <span className="w-10 text-right text-sm font-semibold tabular">{Math.round(p.weight * 100)}%</span>
+            <span className="w-10 text-right text-sm font-semibold tabular">
+              {Math.round(p.weight * 100)}%
+            </span>
           </div>
         </div>
       )}
@@ -190,14 +206,26 @@ export function VerdictCard({
           <Why
             label={`${v.persona.name} persona score ${v.score.score}${candidateLabel ? ` for ${candidateLabel}` : ''}. Why?`}
             title={`${v.persona.name}: persona score ${v.score.score}`}
-            trigger={<span className="font-display text-[28px] font-black leading-none font-tall tabular text-foreground">{v.score.score}</span>}
+            trigger={
+              <span className="font-display text-[28px] font-black leading-none font-tall tabular text-foreground">
+                {v.score.score}
+              </span>
+            }
           >
             <Formula>
-              {v.score.score} = 0.5 × {v.score.taste} taste + 0.3 × {v.score.watch} watch + 0.2 × {v.score.share} share
+              {v.score.score} = 0.5 × {v.score.taste} taste + 0.3 × {v.score.watch} watch + 0.2 ×{' '}
+              {v.score.share} share
             </Formula>
-            <p>Taste is the weighted mean of the eight criteria; watch is the share of the video watched; share is how likely they would send it.</p>
+            <p>
+              Taste is the weighted mean of the eight criteria; watch is the share of the video
+              watched; share is how likely they would send it.
+            </p>
             {v.score.criteria ? (
-              <p className="tabular">{CRITERIA_ORDER.map((k) => `${CRITERIA_LABEL[k]} ${v.score!.criteria![k]}`).join(', ')}</p>
+              <p className="tabular">
+                {CRITERIA_ORDER.map((k) => `${CRITERIA_LABEL[k]} ${v.score!.criteria![k]}`).join(
+                  ', ',
+                )}
+              </p>
             ) : null}
           </Why>
         ) : null}
@@ -213,7 +241,14 @@ export function VerdictCard({
           <Chip tone="danger">Verdict failed</Chip>
           {v.error ? <span className="text-xs text-muted-foreground">{v.error}</span> : null}
           {onRetry ? (
-            <Button variant="secondary" size="sm" className="ml-auto h-11" onClick={onRetry} loading={retrying} loadingLabel="Retrying verdict">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="ml-auto h-11"
+              onClick={onRetry}
+              loading={retrying}
+              loadingLabel="Retrying verdict"
+            >
               <RotateCw aria-hidden />
               Retry
             </Button>
@@ -223,7 +258,10 @@ export function VerdictCard({
       {(v.state === 'done' || v.state === 'anomaly') && (
         <>
           {v.comment ? (
-            <p className="font-display text-display-xs font-bold tracking-[-0.01em] [font-stretch:105%] [font-variation-settings:'wdth'_105] text-foreground" style={{ lineHeight: 1.25 }}>
+            <p
+              className="font-display text-display-xs font-bold tracking-[-0.01em] [font-stretch:105%] [font-variation-settings:'wdth'_105] text-foreground"
+              style={{ lineHeight: 1.25 }}
+            >
               “{v.comment}”
             </p>
           ) : null}

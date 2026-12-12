@@ -29,14 +29,29 @@ const PERSONAS: PersonaInfo[] = [
 ];
 
 /** One section per screen at 1440 × 900 (DESIGN §11). */
-function Screen({ id, children, className, labelledBy }: { id?: string; children: ReactNode; className?: string; labelledBy: string }) {
+function Screen({
+  id,
+  children,
+  className,
+  labelledBy,
+}: {
+  id?: string;
+  children: ReactNode;
+  className?: string;
+  labelledBy: string;
+}) {
   return (
     <section
       id={id}
       aria-labelledby={labelledBy}
-      className={cn('flex scroll-mt-4 flex-col justify-center py-16 lg:min-h-svh lg:py-20', className)}
+      className={cn(
+        'flex scroll-mt-4 flex-col justify-center py-16 lg:min-h-svh lg:py-20',
+        className,
+      )}
     >
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 px-5 md:px-8 xl:px-10">{children}</div>
+      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 px-5 md:px-8 xl:px-10">
+        {children}
+      </div>
     </section>
   );
 }
@@ -84,7 +99,10 @@ function Hero() {
                 ['#who', 'Who it is for'],
               ].map(([href, label]) => (
                 <li key={href}>
-                  <a href={href} className="inline-flex min-h-11 items-center rounded-full text-sm text-foreground underline-offset-[6px] hover:underline">
+                  <a
+                    href={href}
+                    className="inline-flex min-h-11 items-center rounded-full text-sm text-foreground underline-offset-[6px] hover:underline"
+                  >
                     {label}
                   </a>
                 </li>
@@ -96,7 +114,11 @@ function Hero() {
             </Button>
           </div>
         </nav>
-        <section id="top" aria-labelledby="hero-h1" className="flex flex-col gap-[26px] pt-6 lg:pt-[30px]">
+        <section
+          id="top"
+          aria-labelledby="hero-h1"
+          className="flex flex-col gap-[26px] pt-6 lg:pt-[30px]"
+        >
           <h1
             id="hero-h1"
             className="max-w-[14ch] animate-swell font-display text-[clamp(44px,6vw,92px)] font-black leading-[0.92] tracking-[-0.03em] [font-stretch:125%]"
@@ -114,8 +136,9 @@ function Hero() {
             </div>
             <div className="flex max-w-[440px] flex-col gap-[22px] xl:max-w-[420px]">
               <p className="text-lg text-muted-foreground">
-                Fans upload clips from a QR code at the show. OmniMix-1 edits them into candidates, and AI personas built from your
-                real fan base score each one, so you post the edit they will actually watch.
+                Fans upload clips from a QR code at the show. OmniMix-1 edits them into candidates,
+                and AI personas built from your real fan base score each one, so you post the edit
+                they will actually watch.
               </p>
               <div className="flex flex-wrap gap-3">
                 <a href={ADMIN_URL} className={ctaPrimary}>
@@ -126,16 +149,28 @@ function Hero() {
                 </a>
               </div>
               <p className="text-sm text-muted-foreground">
-                Our answer to the hackstage.ai jackpot challenge: <span className="font-semibold text-foreground">automated content for artists.</span>
+                Our answer to the hackstage.ai jackpot challenge:{' '}
+                <span className="font-semibold text-foreground">
+                  automated content for artists.
+                </span>
               </p>
             </div>
-            <ol aria-label="Fan clips" tabIndex={0} className="-mx-5 my-0 flex w-[calc(100%+40px)] list-none snap-x snap-mandatory items-end gap-3.5 overflow-x-auto px-5 pb-2 sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0">
+            <ol
+              aria-label="Fan clips"
+              tabIndex={0}
+              className="-mx-5 my-0 flex w-[calc(100%+40px)] list-none snap-x snap-mandatory items-end gap-3.5 overflow-x-auto px-5 pb-2 sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0"
+            >
               {FRAMES.map((f, i) => (
                 <li
                   key={f.seed}
                   aria-hidden
                   className="shrink-0 snap-center overflow-hidden rounded-lg shadow-[0_30px_60px_-30px_rgb(29_16_38/0.6)] animate-drift"
-                  style={{ width: f.w, height: f.h, marginBottom: f.mb, animationDelay: `${f.delay}ms` }}
+                  style={{
+                    width: f.w,
+                    height: f.h,
+                    marginBottom: f.mb,
+                    animationDelay: `${f.delay}ms`,
+                  }}
                 >
                   <ConcertFrame seed={f.seed + i} w={f.w * 2} h={f.h * 2} />
                 </li>
@@ -168,11 +203,15 @@ function Problem() {
             “Send us your videos.”
           </h2>
           <p className="max-w-[46ch] text-lg text-muted-foreground">
-            After every concert, artists beg in the comments. What comes back is a pile of DMs nobody can use.
+            After every concert, artists beg in the comments. What comes back is a pile of DMs
+            nobody can use.
           </p>
           <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-3">
             {[
-              ['Random quality', 'Portrait, landscape, four minutes long, half of it the back of a head.'],
+              [
+                'Random quality',
+                'Portrait, landscape, four minutes long, half of it the back of a head.',
+              ],
               ['No consent', 'Nobody asked who filmed it, or whether the artist may post it.'],
               ['No idea what works', 'Which of ten possible edits will the fans actually watch?'],
             ].map(([t, d]) => (
@@ -190,17 +229,30 @@ function Problem() {
           {COMMENTS.map((c, i) => (
             <div
               key={c.text}
-              className={cn('flex items-center gap-3 rounded-lg bg-background p-4 shadow-e1', i % 2 === 1 && 'lg:ml-10')}
+              className={cn(
+                'flex items-center gap-3 rounded-lg bg-background p-4 shadow-e1',
+                i % 2 === 1 && 'lg:ml-10',
+              )}
             >
-              <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold">
+              <span
+                aria-hidden
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold"
+              >
                 {c.who}
               </span>
               <span className="text-base">{c.text}</span>
             </div>
           ))}
           <div className="flex items-center gap-3 rounded-lg bg-background p-4 shadow-e1 lg:ml-10">
-            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold">DM</span>
-            <span className="text-base text-muted-foreground">IMG_4411.MOV · 3:58 · video unavailable</span>
+            <span
+              aria-hidden
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold"
+            >
+              DM
+            </span>
+            <span className="text-base text-muted-foreground">
+              IMG_4411.MOV · 3:58 · video unavailable
+            </span>
           </div>
         </div>
       </div>
@@ -211,7 +263,12 @@ function Problem() {
 function MiniQr() {
   const { d, total } = qrModel('https://omnirecord.example/u/k7Q2sV9x');
   return (
-    <svg viewBox={`0 0 ${total} ${total}`} aria-hidden shapeRendering="crispEdges" className="size-28 rounded-sm bg-white">
+    <svg
+      viewBox={`0 0 ${total} ${total}`}
+      aria-hidden
+      shapeRendering="crispEdges"
+      className="size-28 rounded-sm bg-white"
+    >
       <path d={d} fill="var(--color-lilac-900)" />
     </svg>
   );
@@ -246,9 +303,15 @@ const STEPS: { title: string; text: string; icon: ReactNode; visual: ReactNode }
     visual: (
       <div className="flex items-end gap-2">
         {['A', 'B', 'C'].map((l, i) => (
-          <span key={l} className="relative block overflow-hidden rounded-sm" style={{ width: 44, height: 78 }}>
+          <span
+            key={l}
+            className="relative block overflow-hidden rounded-sm"
+            style={{ width: 44, height: 78 }}
+          >
             <ConcertFrame seed={21 + i} w={88} h={156} phones={1} />
-            <span className="absolute bottom-1 left-1 rounded-full bg-white px-1.5 text-xs font-semibold text-lilac-900">{l}</span>
+            <span className="absolute bottom-1 left-1 rounded-full bg-white px-1.5 text-xs font-semibold text-lilac-900">
+              {l}
+            </span>
           </span>
         ))}
       </div>
@@ -271,7 +334,9 @@ const STEPS: { title: string; text: string; icon: ReactNode; visual: ReactNode }
     text: 'You compare the top 3, pick one and credit every fan who filmed it.',
     icon: <Trophy aria-hidden />,
     visual: (
-      <span className="inline-flex h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Pick Video A</span>
+      <span className="inline-flex h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">
+        Pick Video A
+      </span>
     ),
   },
 ];
@@ -285,12 +350,21 @@ function How() {
       </div>
       <ol className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))]">
         {STEPS.map((s, i) => (
-          <li key={s.title} className="flex min-w-0 flex-col gap-4 rounded-lg bg-card p-[22px] shadow-e1">
+          <li
+            key={s.title}
+            className="flex min-w-0 flex-col gap-4 rounded-lg bg-card p-[22px] shadow-e1"
+          >
             <div className="flex items-center justify-between">
-              <span className="font-display text-[44px] font-black leading-none font-tall tabular text-primary">{i + 1}</span>
-              <span className="grid size-11 place-items-center rounded-full bg-muted text-foreground [&_svg]:size-5">{s.icon}</span>
+              <span className="font-display text-[44px] font-black leading-none font-tall tabular text-primary">
+                {i + 1}
+              </span>
+              <span className="grid size-11 place-items-center rounded-full bg-muted text-foreground [&_svg]:size-5">
+                {s.icon}
+              </span>
             </div>
-            <div className="grid h-[140px] place-items-center overflow-hidden rounded-md bg-muted p-3">{s.visual}</div>
+            <div className="grid h-[140px] place-items-center overflow-hidden rounded-md bg-muted p-3">
+              {s.visual}
+            </div>
             <h3 className="font-display text-display-xs font-bold font-wider">{s.title}</h3>
             <p className="text-sm text-muted-foreground">{s.text}</p>
           </li>
@@ -312,16 +386,36 @@ function Feo() {
           <div className="flex flex-wrap items-center gap-5">
             <FEOScore value={84} rank={1} candidateLabel="Video A" />
             <div className="flex flex-col gap-1.5">
-              <span className="font-display text-display-sm font-extrabold font-wide tracking-[-0.02em]">Video A</span>
-              <span className="text-sm text-muted-foreground tabular">71% would share. 66% watch to the end.</span>
+              <span className="font-display text-display-sm font-extrabold font-wide tracking-[-0.02em]">
+                Video A
+              </span>
+              <span className="text-sm text-muted-foreground tabular">
+                71% would share. 66% watch to the end.
+              </span>
             </div>
           </div>
-          <ScoreBreakdownBar feo={84} parts={{ absolute: 81, relative: 88, craft: 85 }} candidateLabel="Video A" />
+          <ScoreBreakdownBar
+            feo={84}
+            parts={{ absolute: 81, relative: 88, craft: 85 }}
+            candidateLabel="Video A"
+          />
           <dl className="m-0 grid gap-4 sm:grid-cols-3">
             {[
-              ['Absolute appeal × 0.5', 'How much each persona likes it, weighted by its share of the fan base.', 'bg-primary'],
-              ['Relative rank × 0.3', 'How it ranks against the other candidates of the same night.', 'bg-link'],
-              ['Craft × 0.2', "The editor's score for cuts, sound and steady shots.", 'bg-violet-200 dark:bg-violet-100'],
+              [
+                'Absolute appeal × 0.5',
+                'How much each persona likes it, weighted by its share of the fan base.',
+                'bg-primary',
+              ],
+              [
+                'Relative rank × 0.3',
+                'How it ranks against the other candidates of the same night.',
+                'bg-link',
+              ],
+              [
+                'Craft × 0.2',
+                "The editor's score for cuts, sound and steady shots.",
+                'bg-violet-200 dark:bg-violet-100',
+              ],
             ].map(([t, d, c]) => (
               <div key={t} className="flex flex-col gap-1.5">
                 <dt className="flex items-center gap-2 text-sm font-semibold">
@@ -346,12 +440,14 @@ function Feo() {
             {PERSONAS.map((p) => (
               <li key={p.key} className="flex items-center gap-2 text-sm">
                 <PersonaSigil personaKey={p.key} slot={p.slot} size={22} />
-                {p.name} <span className="text-muted-foreground tabular">{Math.round(p.weight * 100)}%</span>
+                {p.name}{' '}
+                <span className="text-muted-foreground tabular">{Math.round(p.weight * 100)}%</span>
               </li>
             ))}
           </ul>
           <p className="text-sm text-muted-foreground">
-            Every number opens: the formula, each persona's verdict, and where Casual Scroller scrolls away.
+            Every number opens: the formula, each persona's verdict, and where Casual Scroller
+            scrolls away.
           </p>
         </div>
       </div>
@@ -360,9 +456,21 @@ function Feo() {
 }
 
 const WHO = [
-  { t: 'Record labels', d: 'Turn every show on the roster into a post the fan base has already approved.', seed: 31 },
-  { t: 'Festival and concert organizers', d: 'One QR code per stage. Consent, credits and the best edit, collected for you.', seed: 32 },
-  { t: 'Artist teams', d: 'Stop begging for clips in the comments. Thank the fans who filmed by name.', seed: 33 },
+  {
+    t: 'Record labels',
+    d: 'Turn every show on the roster into a post the fan base has already approved.',
+    seed: 31,
+  },
+  {
+    t: 'Festival and concert organizers',
+    d: 'One QR code per stage. Consent, credits and the best edit, collected for you.',
+    seed: 32,
+  },
+  {
+    t: 'Artist teams',
+    d: 'Stop begging for clips in the comments. Thank the fans who filmed by name.',
+    seed: 33,
+  },
 ];
 
 function Who() {
@@ -374,12 +482,23 @@ function Who() {
       </div>
       <ul className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))]">
         {WHO.map((w) => (
-          <li key={w.t} className="flex min-w-0 flex-col gap-4 rounded-[32px] bg-card p-[18px] shadow-e1">
+          <li
+            key={w.t}
+            className="flex min-w-0 flex-col gap-4 rounded-[32px] bg-card p-[18px] shadow-e1"
+          >
             <div className="h-[220px] overflow-hidden rounded-md lg:h-[300px]">
-              <ConcertFrame seed={w.seed} w={420} h={300} phones={4} className="transition-transform duration-(--duration-slow) ease-out hover:scale-[1.03]" />
+              <ConcertFrame
+                seed={w.seed}
+                w={420}
+                h={300}
+                phones={4}
+                className="transition-transform duration-(--duration-slow) ease-out hover:scale-[1.03]"
+              />
             </div>
             <div className="flex flex-col gap-2.5 px-2 pb-2">
-              <h3 className="font-display text-[24px] font-extrabold leading-tight tracking-[-0.02em] [font-stretch:110%] [font-variation-settings:'wdth'_110]">{w.t}</h3>
+              <h3 className="font-display text-[24px] font-extrabold leading-tight tracking-[-0.02em] [font-stretch:110%] [font-variation-settings:'wdth'_110]">
+                {w.t}
+              </h3>
               <p className="text-base text-muted-foreground">{w.d}</p>
             </div>
           </li>
@@ -392,7 +511,10 @@ function Who() {
 function Close() {
   return (
     <footer className="flex flex-col lg:min-h-svh">
-      <section aria-labelledby="close-h2" className="flex flex-1 flex-col justify-center bg-burgundy-700 py-20 text-white">
+      <section
+        aria-labelledby="close-h2"
+        className="flex flex-1 flex-col justify-center bg-burgundy-700 py-20 text-white"
+      >
         <div className="mx-auto flex w-full max-w-[1280px] flex-col items-start gap-8 px-5 md:px-8 xl:px-10">
           <Mark size={64} variant="white" />
           <h2
@@ -402,8 +524,8 @@ function Close() {
             Your fans already filmed it. Let them pick the edit.
           </h2>
           <p className="max-w-[52ch] text-lg text-burgundy-100">
-            OmniRecord is our answer to the hackstage.ai jackpot challenge, automated content for artists: the crowd's footage in, a
-            scored, credited post out.
+            OmniRecord is our answer to the hackstage.ai jackpot challenge, automated content for
+            artists: the crowd's footage in, a scored, credited post out.
           </p>
           <a
             href={ADMIN_URL}
@@ -415,7 +537,9 @@ function Close() {
       </section>
       <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted-foreground md:px-8 xl:px-10">
         <Lockup size={16} />
-        <span>hackstage.ai, December 2026. The artist, organisation and fans in the demo are fictional.</span>
+        <span>
+          hackstage.ai, December 2026. The artist, organisation and fans in the demo are fictional.
+        </span>
         <span className="flex items-center gap-1.5">
           <Check className="size-4 text-success" aria-hidden />
           Fonts self-hosted, no trackers
@@ -428,7 +552,10 @@ function Close() {
 export function App() {
   return (
     <>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-card focus:px-4 focus:py-3 focus:shadow-e2">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-card focus:px-4 focus:py-3 focus:shadow-e2"
+      >
         Skip to content
       </a>
       <Hero />

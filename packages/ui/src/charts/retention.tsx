@@ -73,7 +73,10 @@ export function RetentionCurve({
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
       setFocusDrop((i) => {
-        const n = i === null ? 0 : (i + (e.key === 'ArrowRight' ? 1 : -1) + sortedDrops.length) % sortedDrops.length;
+        const n =
+          i === null
+            ? 0
+            : (i + (e.key === 'ArrowRight' ? 1 : -1) + sortedDrops.length) % sortedDrops.length;
         setHoverT(sortedDrops[n]!.t);
         return n;
       });
@@ -86,7 +89,10 @@ export function RetentionCurve({
     }
   };
 
-  const hoverDrop = hoverT === null ? undefined : sortedDrops.find((dr) => Math.abs(dr.t - hoverT) <= Math.max(1, D / 90));
+  const hoverDrop =
+    hoverT === null
+      ? undefined
+      : sortedDrops.find((dr) => Math.abs(dr.t - hoverT) <= Math.max(1, D / 90));
   const live =
     focusDrop !== null && sortedDrops[focusDrop]
       ? `${byKey.get(sortedDrops[focusDrop]!.key)?.name ?? 'A persona'} scrolls away at ${fmtTime(sortedDrops[focusDrop]!.t)}, ${pct(rAt(sortedDrops[focusDrop]!.t))} still watching`
@@ -98,7 +104,13 @@ export function RetentionCurve({
       summary={summary}
       className={className}
       hideToggle={compact && !title}
-      footer={compact ? null : <span className="text-xs text-muted-foreground">Dots mark where a persona scrolls away.</span>}
+      footer={
+        compact ? null : (
+          <span className="text-xs text-muted-foreground">
+            Dots mark where a persona scrolls away.
+          </span>
+        )
+      }
       table={
         <DataTable
           caption={summary}
@@ -123,17 +135,36 @@ export function RetentionCurve({
           setFocusDrop(null);
           setHoverT(null);
         }}
-        aria-label={sortedDrops.length ? `${summary} Use the arrow keys to step through where personas leave.` : summary}
+        aria-label={
+          sortedDrops.length
+            ? `${summary} Use the arrow keys to step through where personas leave.`
+            : summary
+        }
         role="img"
       >
-        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block overflow-visible" aria-hidden>
+        <svg
+          width={W}
+          height={H}
+          viewBox={`0 0 ${W} ${H}`}
+          className="block overflow-visible"
+          aria-hidden
+        >
           <defs>
             <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor={line} stopOpacity={tone === 'primary' ? 0.22 : 0.18} />
               <stop offset="1" stopColor={line} stopOpacity={0} />
             </linearGradient>
           </defs>
-          <line x1={0} x2={W} y1={Y(0.5)} y2={Y(0.5)} stroke="var(--border-strong)" strokeOpacity={0.6} strokeWidth={1} strokeDasharray="3 4" />
+          <line
+            x1={0}
+            x2={W}
+            y1={Y(0.5)}
+            y2={Y(0.5)}
+            stroke="var(--border-strong)"
+            strokeOpacity={0.6}
+            strokeWidth={1}
+            strokeDasharray="3 4"
+          />
           {ticks.map((t) => (
             <text
               key={t}
@@ -151,12 +182,24 @@ export function RetentionCurve({
           {!compact && (
             <>
               <circle cx={X(3)} cy={Y(hook)} r={3} fill={line} />
-              <text x={X(3) + 8} y={Math.min(H - 24, Y(hook) + 18)} fontSize={13} className="fill-muted-foreground tabular">
+              <text
+                x={X(3) + 8}
+                y={Math.min(H - 24, Y(hook) + 18)}
+                fontSize={13}
+                className="fill-muted-foreground tabular"
+              >
                 {pct(hook)} at 0:03
               </text>
               {half !== null && (
                 <>
-                  <line x1={X(half)} x2={X(half)} y1={Y(0.5) - 8} y2={Y(0.5) + 8} stroke="var(--foreground)" strokeWidth={1.5} />
+                  <line
+                    x1={X(half)}
+                    x2={X(half)}
+                    y1={Y(0.5) - 8}
+                    y2={Y(0.5) + 8}
+                    stroke="var(--foreground)"
+                    strokeWidth={1.5}
+                  />
                   <text
                     x={X(half) > 150 ? X(half) - 8 : X(half) + 8}
                     y={Y(0.5) + 20}
@@ -171,7 +214,15 @@ export function RetentionCurve({
             </>
           )}
           {hoverT !== null && (
-            <line x1={X(hoverT)} x2={X(hoverT)} y1={0} y2={H - 16} stroke="var(--foreground)" strokeOpacity={0.35} strokeWidth={1} />
+            <line
+              x1={X(hoverT)}
+              x2={X(hoverT)}
+              y1={0}
+              y2={H - 16}
+              stroke="var(--foreground)"
+              strokeOpacity={0.35}
+              strokeWidth={1}
+            />
           )}
           {sortedDrops.map((dr, i) => {
             const p = byKey.get(dr.key);

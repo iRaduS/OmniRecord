@@ -65,7 +65,7 @@ export function ConcertFrame({
     const s = h * 0.075;
     const base = h * 0.8;
     const heads: { x: number; y: number; r: number }[] = [];
-    for (let x = -10; x < w + 10; ) {
+    for (let x = -10; x < w + 10;) {
       const rr = u(h * 0.032, h * 0.05);
       heads.push({ x, y: base + u(-h * 0.03, h * 0.03), r: rr });
       x += rr * u(1.7, 2.3);
@@ -80,7 +80,14 @@ export function ConcertFrame({
   const { sy, glow, beams, ax, s, base, heads, ph } = scene;
 
   return (
-    <svg aria-hidden viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid slice" className={className} width="100%" height="100%">
+    <svg
+      aria-hidden
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="xMidYMid slice"
+      className={className}
+      width="100%"
+      height="100%"
+    >
       <defs>
         <linearGradient id={`${uid}bg`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#07040D" />
@@ -122,15 +129,44 @@ export function ConcertFrame({
         {heads.map((hd, i) => (
           <g key={i}>
             <circle cx={hd.x} cy={hd.y} r={hd.r} />
-            <rect x={hd.x - hd.r * 1.5} y={hd.y + hd.r * 0.6} width={hd.r * 3} height={h} rx={hd.r} />
+            <rect
+              x={hd.x - hd.r * 1.5}
+              y={hd.y + hd.r * 0.6}
+              width={hd.r * 3}
+              height={h}
+              rx={hd.r}
+            />
           </g>
         ))}
       </g>
       {ph.map((p, i) => (
         <g key={i}>
-          <line x1={p.px} y1={p.py + p.pw * 1.6} x2={p.px + p.lean} y2={base + 6} stroke="#030208" strokeWidth={p.pw * 0.45} strokeLinecap="round" />
-          <rect x={p.px - p.pw / 2} y={p.py} width={p.pw} height={p.pw * 1.7} rx={p.pw * 0.18} fill="#030208" />
-          <rect x={p.px - p.pw * 0.4} y={p.py + p.pw * 0.12} width={p.pw * 0.8} height={p.pw * 1.46} rx={p.pw * 0.1} fill={h3} opacity={0.9} />
+          <line
+            x1={p.px}
+            y1={p.py + p.pw * 1.6}
+            x2={p.px + p.lean}
+            y2={base + 6}
+            stroke="#030208"
+            strokeWidth={p.pw * 0.45}
+            strokeLinecap="round"
+          />
+          <rect
+            x={p.px - p.pw / 2}
+            y={p.py}
+            width={p.pw}
+            height={p.pw * 1.7}
+            rx={p.pw * 0.18}
+            fill="#030208"
+          />
+          <rect
+            x={p.px - p.pw * 0.4}
+            y={p.py + p.pw * 0.12}
+            width={p.pw * 0.8}
+            height={p.pw * 1.46}
+            rx={p.pw * 0.1}
+            fill={h3}
+            opacity={0.9}
+          />
         </g>
       ))}
     </svg>

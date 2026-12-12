@@ -1,4 +1,12 @@
-import { LazyMotion, MotionConfig, animate, domAnimation, m, useReducedMotion, type Transition } from 'motion/react';
+import {
+  LazyMotion,
+  MotionConfig,
+  animate,
+  domAnimation,
+  m,
+  useReducedMotion,
+  type Transition,
+} from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
@@ -81,7 +89,15 @@ export function NumberRoll({
 }
 
 /** Pops in once (scale .82 → 1 with the pop spring). */
-export function PopIn({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+export function PopIn({
+  children,
+  className,
+  delay = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+}) {
   const t = useSpring('pop');
   return (
     <m.div

@@ -20,9 +20,16 @@ export function Switch({ className, ...props }: React.ComponentProps<typeof SW.R
 }
 
 /* ---------- Slider: persona weight. Arrow keys step it (non-drag alternative, 2.5.7). ---------- */
-export function Slider({ className, label, ...props }: React.ComponentProps<typeof SL.Root> & { label: string }) {
+export function Slider({
+  className,
+  label,
+  ...props
+}: React.ComponentProps<typeof SL.Root> & { label: string }) {
   return (
-    <SL.Root className={cn('relative flex h-11 w-full touch-none select-none items-center', className)} {...props}>
+    <SL.Root
+      className={cn('relative flex h-11 w-full touch-none select-none items-center', className)}
+      {...props}
+    >
       <SL.Track className="relative h-1.5 grow overflow-hidden rounded-full bg-muted shadow-[inset_0_0_0_1px_var(--border-strong)]">
         <SL.Range className="absolute h-full bg-primary" />
       </SL.Track>
@@ -45,7 +52,9 @@ export const pillTabClass = cn(
 export const Tabs = TB.Root;
 export const TabsContent = TB.Content;
 export function TabsList({ className, ...props }: React.ComponentProps<typeof TB.List>) {
-  return <TB.List className={cn('-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1', className)} {...props} />;
+  return (
+    <TB.List className={cn('-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1', className)} {...props} />
+  );
 }
 export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TB.Trigger>) {
   return <TB.Trigger className={cn(pillTabClass, className)} {...props} />;
@@ -66,7 +75,11 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn('inline-flex gap-1 rounded-full bg-muted p-1', className)}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn('inline-flex gap-1 rounded-full bg-muted p-1', className)}
+    >
       {options.map((o) => (
         <button
           key={o.value}
@@ -76,12 +89,20 @@ export function Segmented<T extends string>({
           onClick={() => onValueChange(o.value)}
           onKeyDown={(e) => {
             const i = options.findIndex((x) => x.value === value);
-            const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+            const step =
+              e.key === 'ArrowRight' || e.key === 'ArrowDown'
+                ? 1
+                : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+                  ? -1
+                  : 0;
             if (!step) return;
             e.preventDefault();
             const next = options[(i + step + options.length) % options.length]!;
             onValueChange(next.value);
-            (e.currentTarget.parentElement?.querySelectorAll('button')[options.indexOf(next)] as HTMLButtonElement | undefined)?.focus();
+            (
+              e.currentTarget.parentElement?.querySelectorAll('button')[options.indexOf(next)] as
+                HTMLButtonElement | undefined
+            )?.focus();
           }}
           tabIndex={value === o.value ? 0 : -1}
           className={cn(
@@ -154,7 +175,11 @@ export function Select({
 /* ---------- Dropdown menu (org switcher, row actions) ---------- */
 export const Menu = M.Root;
 export const MenuTrigger = M.Trigger;
-export function MenuContent({ className, align = 'start', ...props }: React.ComponentProps<typeof M.Content>) {
+export function MenuContent({
+  className,
+  align = 'start',
+  ...props
+}: React.ComponentProps<typeof M.Content>) {
   return (
     <M.Portal>
       <M.Content
@@ -181,11 +206,17 @@ export function MenuItem({ className, ...props }: React.ComponentProps<typeof M.
   );
 }
 export function MenuLabel({ className, ...props }: React.ComponentProps<typeof M.Label>) {
-  return <M.Label className={cn('px-3 pb-1 pt-2 text-xs text-muted-foreground', className)} {...props} />;
+  return (
+    <M.Label className={cn('px-3 pb-1 pt-2 text-xs text-muted-foreground', className)} {...props} />
+  );
 }
 export const MenuSeparator = () => <M.Separator className="my-1 h-px bg-border" />;
 export const MenuRadioGroup = M.RadioGroup;
-export function MenuRadioItem({ className, children, ...props }: React.ComponentProps<typeof M.RadioItem>) {
+export function MenuRadioItem({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof M.RadioItem>) {
   return (
     <M.RadioItem
       className={cn(

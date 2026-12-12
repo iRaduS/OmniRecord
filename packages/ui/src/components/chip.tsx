@@ -32,14 +32,21 @@ const ICON: Partial<Record<NonNullable<VariantProps<typeof chipVariants>['tone']
   warning: <TriangleAlert aria-hidden />,
 };
 
-export interface ChipProps extends HTMLAttributes<HTMLSpanElement>, VariantProps<typeof chipVariants> {
+export interface ChipProps
+  extends HTMLAttributes<HTMLSpanElement>, VariantProps<typeof chipVariants> {
   icon?: ReactNode | false;
 }
 
 export function Chip({ tone, icon, className, children, ...props }: ChipProps) {
   const glyph =
-    icon === false ? null : (icon ??
-    (tone === 'live' ? <span aria-hidden className="size-2 rounded-full bg-link animate-breathe" /> : ICON[tone ?? 'neutral']));
+    icon === false
+      ? null
+      : (icon ??
+        (tone === 'live' ? (
+          <span aria-hidden className="size-2 rounded-full bg-link animate-breathe" />
+        ) : (
+          ICON[tone ?? 'neutral']
+        )));
   return (
     <span className={cn(chipVariants({ tone }), className)} {...props}>
       {glyph}

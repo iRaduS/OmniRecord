@@ -18,12 +18,35 @@ import { z } from 'zod';
 
 export { ApiErrorSchema };
 
-export const EventStatus = z.enum(['draft', 'collecting', 'rendering', 'scoring', 'review', 'completed', 'failed']);
+export const EventStatus = z.enum([
+  'draft',
+  'collecting',
+  'rendering',
+  'scoring',
+  'review',
+  'completed',
+  'failed',
+]);
 export const PersonaStatus = z.enum(['pending', 'ready', 'fallback', 'failed']);
 export const LinkStatus = z.enum(['active', 'paused', 'revoked']);
 export const MediaStatus = z.enum(['pending_upload', 'uploaded', 'probing', 'ready', 'rejected']);
-export const RenderStatus = z.enum(['queued', 'submitted', 'running', 'completed', 'failed', 'cancelled']);
-export const CandidateStatus = z.enum(['expected', 'received', 'analyzing', 'perceiving', 'scoring', 'scored', 'failed']);
+export const RenderStatus = z.enum([
+  'queued',
+  'submitted',
+  'running',
+  'completed',
+  'failed',
+  'cancelled',
+]);
+export const CandidateStatus = z.enum([
+  'expected',
+  'received',
+  'analyzing',
+  'perceiving',
+  'scoring',
+  'scored',
+  'failed',
+]);
 export const EvaluationStatus = z.enum(['queued', 'running', 'done', 'failed']);
 export const JobStatus = z.enum(['queued', 'running', 'done', 'failed']);
 export const Role = z.enum(['owner', 'admin', 'member']);
@@ -56,7 +79,9 @@ export const EventSummarySchema = z.object({
     submissions: z.number().int(),
     contributors: z.number().int(),
   }),
-  track: z.object({ filename: z.string(), status: MediaStatus, durationS: z.number().nullable() }).nullable(),
+  track: z
+    .object({ filename: z.string(), status: MediaStatus, durationS: z.number().nullable() })
+    .nullable(),
   link: z.object({ id: z.string(), status: LinkStatus }).nullable(),
   latestRender: z.object({ id: z.string(), status: RenderStatus }).nullable(),
   selectedCandidateId: z.string().nullable(),
@@ -109,7 +134,11 @@ export const ClipPageSchema = z.object({
   nextCursor: z.string().nullable(),
 });
 
-export const ClipMediaSchema = z.object({ url: z.string(), thumbUrl: z.string().nullable(), expiresAt: iso });
+export const ClipMediaSchema = z.object({
+  url: z.string(),
+  thumbUrl: z.string().nullable(),
+  expiresAt: iso,
+});
 
 export const PersonaSchema = PersonaCardSchema.extend({ id: z.string(), enabled: z.boolean() });
 export type Persona = z.infer<typeof PersonaSchema>;
@@ -139,7 +168,12 @@ export const RenderProgressSchema = z.object({
     }),
   ),
   candidates: z.array(
-    z.object({ id: z.string(), letter: z.string(), status: CandidateStatus, durationS: z.number().nullable() }),
+    z.object({
+      id: z.string(),
+      letter: z.string(),
+      status: CandidateStatus,
+      durationS: z.number().nullable(),
+    }),
   ),
   personas: z.array(z.object({ key: z.string(), name: z.string(), weight: z.number() })),
   swarm: z.object({
@@ -181,7 +215,9 @@ export const RenderProgressSchema = z.object({
 });
 export type RenderProgress = z.infer<typeof RenderProgressSchema>;
 export const RenderListSchema = z.object({
-  items: z.array(z.object({ id: z.string(), status: RenderStatus, createdAt: iso, completedAt: iso.nullable() })),
+  items: z.array(
+    z.object({ id: z.string(), status: RenderStatus, createdAt: iso, completedAt: iso.nullable() }),
+  ),
 });
 
 export const PersonaVerdictSchema = z.object({
@@ -241,7 +277,11 @@ export const CreditsSchema = z.object({
   fans: z.array(z.object({ name: z.string(), clipCount: z.number().int() })),
 });
 
-export const SelectionSchema = z.object({ eventId: z.string(), candidateId: z.string(), selectedAt: iso });
+export const SelectionSchema = z.object({
+  eventId: z.string(),
+  candidateId: z.string(),
+  selectedAt: iso,
+});
 
 export const JobSchema = z.object({
   id: z.string(),

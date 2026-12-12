@@ -1,5 +1,12 @@
 import { CircleAlert } from 'lucide-react';
-import { createContext, forwardRef, useContext, useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react';
 import { cn } from '../lib/cn';
 
 interface FieldCtx {
@@ -32,7 +39,13 @@ export function Field({
 }) {
   const auto = useId();
   const id = idProp ?? auto;
-  const ctx: FieldCtx = { id, hintId: `${id}-hint`, errorId: `${id}-error`, invalid: !!error, hasHint: !!hint };
+  const ctx: FieldCtx = {
+    id,
+    hintId: `${id}-hint`,
+    errorId: `${id}-error`,
+    invalid: !!error,
+    hasHint: !!hint,
+  };
   return (
     <FieldContext.Provider value={ctx}>
       <div className={cn('flex flex-col gap-1.5', className)}>
@@ -46,7 +59,10 @@ export function Field({
           </p>
         ) : null}
         {error ? (
-          <p id={ctx.errorId} className="flex items-start gap-1.5 text-xs font-medium text-destructive">
+          <p
+            id={ctx.errorId}
+            className="flex items-start gap-1.5 text-xs font-medium text-destructive"
+          >
             <CircleAlert className="mt-px size-4 shrink-0" aria-hidden />
             <span>{error}</span>
           </p>
@@ -59,25 +75,28 @@ export function Field({
 export const inputClass =
   'h-[46px] w-full min-w-0 rounded-sm border-[1.5px] border-input bg-card px-3.5 text-sm text-foreground placeholder:text-muted-foreground transition-colors duration-(--duration-fast) focus-visible:border-ring disabled:opacity-40 aria-invalid:border-destructive';
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
-  { className, ...props },
-  ref,
-) {
-  const f = useContext(FieldContext);
-  const describedBy = [f?.hasHint ? f.hintId : null, f?.invalid ? f.errorId : null, props['aria-describedby']]
-    .filter(Boolean)
-    .join(' ');
-  return (
-    <input
-      ref={ref}
-      id={f?.id ?? props.id}
-      aria-invalid={f?.invalid || props['aria-invalid'] || undefined}
-      aria-describedby={describedBy || undefined}
-      className={cn(inputClass, className)}
-      {...props}
-    />
-  );
-});
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function Input({ className, ...props }, ref) {
+    const f = useContext(FieldContext);
+    const describedBy = [
+      f?.hasHint ? f.hintId : null,
+      f?.invalid ? f.errorId : null,
+      props['aria-describedby'],
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return (
+      <input
+        ref={ref}
+        id={f?.id ?? props.id}
+        aria-invalid={f?.invalid || props['aria-invalid'] || undefined}
+        aria-describedby={describedBy || undefined}
+        className={cn(inputClass, className)}
+        {...props}
+      />
+    );
+  },
+);
 
 /** Plain label for controls outside a Field. */
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {

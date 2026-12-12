@@ -3,9 +3,21 @@ import { cn } from '../lib/cn';
 import { Mark, type MarkVariant } from './Mark';
 
 /** "OmniRecord" in Anybody 800, width 112, tracking −0.02em. Never below 14 px. */
-export function Wordmark({ className, style }: { className?: string; style?: React.CSSProperties }) {
+export function Wordmark({
+  className,
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
-    <span className={cn('font-display font-wider font-extrabold tracking-[-0.02em] text-foreground', className)} style={style}>
+    <span
+      className={cn(
+        'font-display font-wider font-extrabold tracking-[-0.02em] text-foreground',
+        className,
+      )}
+      style={style}
+    >
       OmniRecord
     </span>
   );
@@ -29,7 +41,10 @@ export function Lockup({
   const capHeight = size * 0.72;
   const mark = Math.round(capHeight * 1.5 * 1.25);
   return (
-    <span className={cn('inline-flex items-center', className)} style={{ gap: Math.round(mark * 0.3) }}>
+    <span
+      className={cn('inline-flex items-center', className)}
+      style={{ gap: Math.round(mark * 0.3) }}
+    >
       <Mark size={mark} variant={variant} />
       <Wordmark className={wordmarkClassName} style={{ fontSize: size }} />
     </span>

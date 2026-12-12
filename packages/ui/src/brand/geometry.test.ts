@@ -25,7 +25,14 @@ test('mark path matches the Python reference', () => {
 
 test('sigil cuts: canvas personas keep their cut, others hash away from the logo angle', () => {
   assert.deepEqual(sigilCut('casual-scroller'), { angle: 90, offset: 0.45 });
-  for (const key of ['night-owl', 'tiktok-dancer', 'vinyl-collector', 'x', 'a-b-c', 'festival-family']) {
+  for (const key of [
+    'night-owl',
+    'tiktok-dancer',
+    'vinyl-collector',
+    'x',
+    'a-b-c',
+    'festival-family',
+  ]) {
     const { angle, offset } = sigilCut(key);
     assert.ok(angle >= 0 && angle < 180);
     assert.ok(Math.abs(angle - 112) >= 12, `${key} angle ${angle} too close to the logo cut`);
@@ -51,7 +58,16 @@ test('retention follows docs/SWARM.md §6 and finds the drops', () => {
 });
 
 test('radar has eight axes clockwise from the top', () => {
-  const v = { hook: 100, energy: 50, emotion: 50, artist: 50, crowd: 50, sound: 50, visual: 50, shareable: 50 };
+  const v = {
+    hook: 100,
+    energy: 50,
+    emotion: 50,
+    artist: 50,
+    crowd: 50,
+    sound: 50,
+    visual: 50,
+    shareable: 50,
+  };
   const g = radarGeometry(v, 200);
   assert.equal(g.points.length, 8);
   assert.equal(g.points[0]!.key, 'hook');

@@ -14,7 +14,17 @@ import type {
   RenderProgress,
   UploadLink,
 } from '../api/schemas';
-import { CANDIDATES, DUR, FACTS, ORG, ORG2, PERSONAS, USER, buildCandidateScores, fanName } from './data';
+import {
+  CANDIDATES,
+  DUR,
+  FACTS,
+  ORG,
+  ORG2,
+  PERSONAS,
+  USER,
+  buildCandidateScores,
+  fanName,
+} from './data';
 
 const KEY = 'omni-fixtures-v1';
 const UPLOAD_URL = import.meta.env.VITE_UPLOAD_URL ?? 'http://localhost:5175';
@@ -59,7 +69,12 @@ interface State {
 const now = () => Date.now();
 const isoAgo = (ms: number) => new Date(now() - ms).toISOString();
 
-function link(id: string, token: string, status: UploadLink['status'], submissions: number): UploadLink {
+function link(
+  id: string,
+  token: string,
+  status: UploadLink['status'],
+  submissions: number,
+): UploadLink {
   return {
     id,
     url: `${UPLOAD_URL}/u/${token}`,
@@ -76,36 +91,90 @@ function seed(): State {
   return {
     events: [
       {
-        id: 'ev-selene', orgId: ORG.id, artist: 'Selene Arcade', title: 'Live at Arena', venue: 'Arena', city: 'Bucharest',
-        startsAt: '2026-12-12T20:00:00Z', status: 'review', personaStatus: 'ready',
+        id: 'ev-selene',
+        orgId: ORG.id,
+        artist: 'Selene Arcade',
+        title: 'Live at Arena',
+        venue: 'Arena',
+        city: 'Bucharest',
+        startsAt: '2026-12-12T20:00:00Z',
+        status: 'review',
+        personaStatus: 'ready',
         track: { filename: 'selene-arcade-encore-mix.wav', status: 'ready', durationS: 181 },
-        readyClips: 48, rejected: 3, probing: 1, link: link('ln-selene', 'k7Q2sV9xSeLeNe', 'active', 61),
-        renderIds: ['rn-selene'], selectedCandidateId: null,
+        readyClips: 48,
+        rejected: 3,
+        probing: 1,
+        link: link('ln-selene', 'k7Q2sV9xSeLeNe', 'active', 61),
+        renderIds: ['rn-selene'],
+        selectedCandidateId: null,
       },
       {
-        id: 'ev-lanterns', orgId: ORG.id, artist: 'Paper Lanterns', title: 'Winter Tour', venue: 'Sala Palatului', city: 'Bucharest',
-        startsAt: '2026-12-05T19:30:00Z', status: 'collecting', personaStatus: 'ready',
+        id: 'ev-lanterns',
+        orgId: ORG.id,
+        artist: 'Paper Lanterns',
+        title: 'Winter Tour',
+        venue: 'Sala Palatului',
+        city: 'Bucharest',
+        startsAt: '2026-12-05T19:30:00Z',
+        status: 'collecting',
+        personaStatus: 'ready',
         track: { filename: 'paper-lanterns-snowfall.wav', status: 'ready', durationS: 181 },
-        readyClips: 26, rejected: 2, probing: 0, link: link('ln-lanterns', 'p4LaNtErNs8w', 'active', 31),
-        renderIds: [], selectedCandidateId: null,
+        readyClips: 26,
+        rejected: 2,
+        probing: 0,
+        link: link('ln-lanterns', 'p4LaNtErNs8w', 'active', 31),
+        renderIds: [],
+        selectedCandidateId: null,
       },
       {
-        id: 'ev-ferry', orgId: ORG.id, artist: 'Midnight Ferry', title: 'Club Night', venue: 'Form Space', city: 'Cluj-Napoca',
-        startsAt: '2026-12-19T22:00:00Z', status: 'collecting', personaStatus: 'fallback',
+        id: 'ev-ferry',
+        orgId: ORG.id,
+        artist: 'Midnight Ferry',
+        title: 'Club Night',
+        venue: 'Form Space',
+        city: 'Cluj-Napoca',
+        startsAt: '2026-12-19T22:00:00Z',
+        status: 'collecting',
+        personaStatus: 'fallback',
         track: { filename: 'midnight-ferry-tide.mp3', status: 'ready', durationS: 176 },
-        readyClips: 9, rejected: 1, probing: 2, link: link('ln-ferry', 'f3RrYn1ghT', 'paused', 12),
-        renderIds: [], selectedCandidateId: null,
+        readyClips: 9,
+        rejected: 1,
+        probing: 2,
+        link: link('ln-ferry', 'f3RrYn1ghT', 'paused', 12),
+        renderIds: [],
+        selectedCandidateId: null,
       },
       {
-        id: 'ev-lumen', orgId: ORG.id, artist: 'Lumen Field', title: 'Summer Festival', venue: 'Romexpo', city: 'Bucharest',
-        startsAt: '2027-06-20T18:00:00Z', status: 'draft', personaStatus: 'pending', track: null,
-        readyClips: 0, rejected: 0, probing: 0, link: null, renderIds: [], selectedCandidateId: null,
+        id: 'ev-lumen',
+        orgId: ORG.id,
+        artist: 'Lumen Field',
+        title: 'Summer Festival',
+        venue: 'Romexpo',
+        city: 'Bucharest',
+        startsAt: '2027-06-20T18:00:00Z',
+        status: 'draft',
+        personaStatus: 'pending',
+        track: null,
+        readyClips: 0,
+        rejected: 0,
+        probing: 0,
+        link: null,
+        renderIds: [],
+        selectedCandidateId: null,
       },
     ],
     excluded: { 'ev-selene:clip-7': true, 'ev-selene:clip-19': true },
     personas: {},
     renders: {
-      'rn-selene': { id: 'rn-selene', eventId: 'ev-selene', startedAt: Date.parse('2026-12-12T23:10:00Z'), mode: 'instant', failedCells: [], retriedAt: {}, anomalies: ['aesthetic-curator:cand-e'] },
+      'rn-selene': {
+        id: 'rn-selene',
+        eventId: 'ev-selene',
+        startedAt: Date.parse('2026-12-12T23:10:00Z'),
+        mode: 'instant',
+        failedCells: [],
+        retriedAt: {},
+        anomalies: ['aesthetic-curator:cand-e'],
+      },
     },
   };
 }
@@ -133,7 +202,10 @@ function fail(status: number, code: string, message: string, retryable = false):
 }
 
 function ev(id: string) {
-  return state.events.find((e) => e.id === id) ?? fail(404, 'not_found', 'This event does not exist or you are not a member of its organisation.');
+  return (
+    state.events.find((e) => e.id === id) ??
+    fail(404, 'not_found', 'This event does not exist or you are not a member of its organisation.')
+  );
 }
 
 function personasFor(eventId: string): Persona[] {
@@ -147,7 +219,11 @@ function personasFor(eventId: string): Persona[] {
 function clipsFor(eventId: string): Clip[] {
   const e = ev(eventId);
   const total = e.readyClips + e.rejected + e.probing;
-  const reasons = ['17 seconds. Over the 15-second limit.', 'The file could not be read as video.', 'No video stream in the file.'];
+  const reasons = [
+    '17 seconds. Over the 15-second limit.',
+    'The file could not be read as video.',
+    'No video stream in the file.',
+  ];
   return Array.from({ length: total }, (_, i): Clip => {
     const n = i + 1;
     const id = `clip-${n}`;
@@ -158,11 +234,20 @@ function clipsFor(eventId: string): Clip[] {
       id,
       index: n,
       filename: `IMG_${4400 + n}.MOV`,
-      durationS: isProbing ? null : isRejected && i === e.readyClips ? 17.2 : 9 + ((i * 37) % 60) / 10,
+      durationS: isProbing
+        ? null
+        : isRejected && i === e.readyClips
+          ? 17.2
+          : 9 + ((i * 37) % 60) / 10,
       status: isRejected ? 'rejected' : isProbing ? 'probing' : 'ready',
       rejectReason: isRejected ? (reasons[(i - e.readyClips) % reasons.length] ?? null) : null,
       excluded: !!state.excluded[`${eventId}:${id}`],
-      contributorInitials: fans.map((f) => f.split(' ').map((x) => x[0]).join('')),
+      contributorInitials: fans.map((f) =>
+        f
+          .split(' ')
+          .map((x) => x[0])
+          .join(''),
+      ),
       thumbUrl: null,
       createdAt: isoAgo((total - i) * 60_000),
     };
@@ -179,7 +264,8 @@ function evalSchedule(sim: RenderSim) {
   let k = 0;
   for (const c of LETTERS) {
     for (const p of PERSONAS) {
-      const start = T.perceive + (k * (T.swarm - T.perceive - 4)) / (LETTERS.length * PERSONAS.length);
+      const start =
+        T.perceive + (k * (T.swarm - T.perceive - 4)) / (LETTERS.length * PERSONAS.length);
       cells.push({ key: `${p.key}:cand-${c.toLowerCase()}`, start, end: start + 3.6 });
       k++;
     }
@@ -198,7 +284,8 @@ function renderProgress(sim: RenderSim): RenderProgress {
   const sched = evalSchedule(sim);
   const cellState = (key: string, start: number, end: number) => {
     const retried = sim.retriedAt[key];
-    if (sim.failedCells.includes(key) && retried === undefined) return t >= end ? 'failed' : t >= start ? 'running' : 'queued';
+    if (sim.failedCells.includes(key) && retried === undefined)
+      return t >= end ? 'failed' : t >= start ? 'running' : 'queued';
     if (retried !== undefined) {
       const rt = (retried - sim.startedAt) / 1000;
       return t >= rt + 3 ? 'done' : t >= rt ? 'running' : 'queued';
@@ -209,19 +296,51 @@ function renderProgress(sim: RenderSim): RenderProgress {
   const done = states.filter((s) => s.status === 'done').length;
   const failed = states.filter((s) => s.status === 'failed').length;
   const running = states.filter((s) => s.status === 'running').length;
-  const swarmOver = t >= T.swarm && running === 0 && states.every((s) => s.status === 'done' || s.status === 'failed');
+  const swarmOver =
+    t >= T.swarm &&
+    running === 0 &&
+    states.every((s) => s.status === 'done' || s.status === 'failed');
   const complete = swarmOver && t >= T.score;
-  const step = (key: RenderProgress['steps'][number]['key'], from: number, to: number, detail: string | null) => ({
+  const step = (
+    key: RenderProgress['steps'][number]['key'],
+    from: number,
+    to: number,
+    detail: string | null,
+  ) => ({
     key,
-    status: (key === 'score' ? (complete ? 'done' : swarmOver ? 'active' : 'pending') : key === 'swarm' ? (swarmOver ? 'done' : t >= from ? 'active' : 'pending') : t >= to ? 'done' : t >= from ? 'active' : 'pending') as
-      'pending' | 'active' | 'done' | 'failed',
+    status: (key === 'score'
+      ? complete
+        ? 'done'
+        : swarmOver
+          ? 'active'
+          : 'pending'
+      : key === 'swarm'
+        ? swarmOver
+          ? 'done'
+          : t >= from
+            ? 'active'
+            : 'pending'
+        : t >= to
+          ? 'done'
+          : t >= from
+            ? 'active'
+            : 'pending') as 'pending' | 'active' | 'done' | 'failed',
     startedAt: t >= from ? at(from) : null,
-    finishedAt: (key === 'swarm' ? swarmOver : key === 'score' ? complete : t >= to) ? at(to) : null,
+    finishedAt: (key === 'swarm' ? swarmOver : key === 'score' ? complete : t >= to)
+      ? at(to)
+      : null,
     detail,
     error: null,
   });
   const received = LETTERS.filter((_, i) => t >= 4 + i * 2);
-  const scores = new Map<string, ReturnType<typeof buildCandidateScores>[number]['byPersona'][number]>(buildCandidateScores().flatMap((c) => c.byPersona.map((v) => [`${v.personaKey}:${c.id}`, v] as const)));
+  const scores = new Map<
+    string,
+    ReturnType<typeof buildCandidateScores>[number]['byPersona'][number]
+  >(
+    buildCandidateScores().flatMap((c) =>
+      c.byPersona.map((v) => [`${v.personaKey}:${c.id}`, v] as const),
+    ),
+  );
   const latest = states
     .filter((s) => s.status === 'done')
     .sort((a, b) => b.end - a.end)
@@ -249,7 +368,12 @@ function renderProgress(sim: RenderSim): RenderProgress {
     completedAt: complete ? at(T.score) : null,
     error: null,
     steps: [
-      step('snapshot', 0, T.snapshot, `${state.events.find((e) => e.id === sim.eventId)?.readyClips ?? 0} ready clips and the track`),
+      step(
+        'snapshot',
+        0,
+        T.snapshot,
+        `${state.events.find((e) => e.id === sim.eventId)?.readyClips ?? 0} ready clips and the track`,
+      ),
       step('omnimix', T.snapshot, T.omnimix, `${received.length} of 8 candidates received`),
       step('analyze', T.omnimix, T.analyze, 'Cuts, sound, energy and beat sync'),
       step('perceive', T.analyze, T.perceive, 'Describing each candidate shot by shot'),
@@ -259,7 +383,17 @@ function renderProgress(sim: RenderSim): RenderProgress {
     candidates: LETTERS.map((l, i) => ({
       id: `cand-${l.toLowerCase()}`,
       letter: l,
-      status: complete ? 'scored' : t >= T.perceive ? 'scoring' : t >= T.analyze ? 'perceiving' : t >= T.omnimix ? 'analyzing' : t >= 4 + i * 2 ? 'received' : 'expected',
+      status: complete
+        ? 'scored'
+        : t >= T.perceive
+          ? 'scoring'
+          : t >= T.analyze
+            ? 'perceiving'
+            : t >= T.omnimix
+              ? 'analyzing'
+              : t >= 4 + i * 2
+                ? 'received'
+                : 'expected',
       durationS: t >= 4 + i * 2 ? DUR : null,
     })),
     personas: PERSONAS.map((p) => ({ key: p.key, name: p.name, weight: p.weight })),
@@ -269,7 +403,10 @@ function renderProgress(sim: RenderSim): RenderProgress {
       failed,
       running,
       quorum: 0.8,
-      llmCalls: { used: Math.min(400, (t >= T.perceive ? 16 : 0) + done + failed * 2 + running), max: 400 },
+      llmCalls: {
+        used: Math.min(400, (t >= T.perceive ? 16 : 0) + done + failed * 2 + running),
+        max: 400,
+      },
       budgetReached: false,
       cells: states.map((s) => {
         const [personaKey, candidateId] = s.key.split(':') as [string, string];
@@ -294,8 +431,13 @@ function renderProgress(sim: RenderSim): RenderProgress {
 
 function candidatesFor(sim: RenderSim): CandidatesResponse {
   const p = renderProgress(sim);
-  if (p.status !== 'completed') fail(409, 'not_scored', 'The Swarm is still scoring this render.', true);
-  const failed = new Set(p.swarm.cells.filter((c) => c.repeats.some((r) => r.status === 'failed')).map((c) => `${c.personaKey}:${c.candidateId}`));
+  if (p.status !== 'completed')
+    fail(409, 'not_scored', 'The Swarm is still scoring this render.', true);
+  const failed = new Set(
+    p.swarm.cells
+      .filter((c) => c.repeats.some((r) => r.status === 'failed'))
+      .map((c) => `${c.personaKey}:${c.candidateId}`),
+  );
   return {
     renderId: sim.id,
     topK: 3,
@@ -312,10 +454,36 @@ function candidatesFor(sim: RenderSim): CandidatesResponse {
 function jobsFor(eventId: string): Job[] {
   const e = ev(eventId);
   const jobs: Job[] = [];
-  const mk = (id: string, type: Job['type'], status: Job['status'], refType: string, refId: string, ago: number, lastError: string | null = null, attempts = 1): Job => ({
-    id, type, status, attempts, lastError, refType, refId, createdAt: isoAgo(ago), finishedAt: status === 'done' || status === 'failed' ? isoAgo(ago - 4000) : null,
+  const mk = (
+    id: string,
+    type: Job['type'],
+    status: Job['status'],
+    refType: string,
+    refId: string,
+    ago: number,
+    lastError: string | null = null,
+    attempts = 1,
+  ): Job => ({
+    id,
+    type,
+    status,
+    attempts,
+    lastError,
+    refType,
+    refId,
+    createdAt: isoAgo(ago),
+    finishedAt: status === 'done' || status === 'failed' ? isoAgo(ago - 4000) : null,
   });
-  jobs.push(mk(`job-ing-${eventId}`, 'ingestion.request', e.personaStatus === 'pending' ? 'running' : 'done', 'event', eventId, 86_400_000));
+  jobs.push(
+    mk(
+      `job-ing-${eventId}`,
+      'ingestion.request',
+      e.personaStatus === 'pending' ? 'running' : 'done',
+      'event',
+      eventId,
+      86_400_000,
+    ),
+  );
   for (const sid of e.renderIds) {
     const sim = state.renders[sid]!;
     const p = renderProgress(sim);
@@ -324,15 +492,35 @@ function jobsFor(eventId: string): Job[] {
       const r = c.repeats[0]!;
       if (r.status === 'queued') return;
       jobs.push(
-        mk(`job-ev-${sid}-${i}`, 'swarm.evaluate', r.status === 'failed' ? 'failed' : r.status === 'running' ? 'running' : 'done', 'evaluation', `${c.personaKey}:${c.candidateId}`, 3_000_000 - i * 1000, r.error, r.status === 'failed' ? 3 : 1),
+        mk(
+          `job-ev-${sid}-${i}`,
+          'swarm.evaluate',
+          r.status === 'failed' ? 'failed' : r.status === 'running' ? 'running' : 'done',
+          'evaluation',
+          `${c.personaKey}:${c.candidateId}`,
+          3_000_000 - i * 1000,
+          r.error,
+          r.status === 'failed' ? 3 : 1,
+        ),
       );
     });
-    if (p.status === 'completed') jobs.push(mk(`job-agg-${sid}`, 'swarm.aggregate', 'done', 'render', sid, 2_000_000));
+    if (p.status === 'completed')
+      jobs.push(mk(`job-agg-${sid}`, 'swarm.aggregate', 'done', 'render', sid, 2_000_000));
   }
   clipsFor(eventId)
     .slice(-6)
     .forEach((c) =>
-      jobs.push(mk(`job-probe-${eventId}-${c.id}`, 'media.probe', c.status === 'probing' ? 'running' : c.status === 'rejected' ? 'failed' : 'done', 'clip', c.id, 600_000, c.status === 'rejected' ? c.rejectReason : null)),
+      jobs.push(
+        mk(
+          `job-probe-${eventId}-${c.id}`,
+          'media.probe',
+          c.status === 'probing' ? 'running' : c.status === 'rejected' ? 'failed' : 'done',
+          'clip',
+          c.id,
+          600_000,
+          c.status === 'rejected' ? c.rejectReason : null,
+        ),
+      ),
     );
   return jobs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -349,7 +537,9 @@ function summary(e: EventRow): EventDetail {
     latestRender = { id: latest.id, status: p.status };
     if (e.selectedCandidateId) status = 'completed';
     else if (p.status === 'completed') status = 'review';
-    else status = p.steps.find((s) => s.key === 'swarm')!.status === 'pending' ? 'rendering' : 'scoring';
+    else
+      status =
+        p.steps.find((s) => s.key === 'swarm')!.status === 'pending' ? 'rendering' : 'scoring';
   }
   return {
     id: e.id,
@@ -372,7 +562,13 @@ function summary(e: EventRow): EventDetail {
     latestRender,
     selectedCandidateId: e.selectedCandidateId,
     rules: { minReadyClips: 20 },
-    swarmConfig: { topK: 3, quorum: 0.8, maxLlmCalls: 400, repeats: 1, feoWeights: { absolute: 0.5, relative: 0.3, craft: 0.2 } },
+    swarmConfig: {
+      topK: 3,
+      quorum: 0.8,
+      maxLlmCalls: 400,
+      repeats: 1,
+      feoWeights: { absolute: 0.5, relative: 0.3, craft: 0.2 },
+    },
   };
 }
 
@@ -383,7 +579,10 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
   await delay(method === 'GET' ? 140 + Math.random() * 160 : 260);
   const url = new URL(path, 'http://x');
   const parts = url.pathname.split('/').filter(Boolean);
-  type Params = Record<'orgId' | 'eventId' | 'linkId' | 'clipId' | 'personaId' | 'renderId' | 'candidateId' | 'jobId', string>;
+  type Params = Record<
+    'orgId' | 'eventId' | 'linkId' | 'clipId' | 'personaId' | 'renderId' | 'candidateId' | 'jobId',
+    string
+  >;
   const m = (pattern: string): Params | null => {
     const pp = pattern.split('/').filter(Boolean);
     if (pp.length !== parts.length) return null;
@@ -399,7 +598,13 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
 
   if (method === 'POST' && m('/auth/login')) return { accessToken: 'fixture' };
   if (method === 'GET' && m('/me'))
-    return { user: USER, memberships: [{ orgId: ORG.id, orgName: ORG.name, role: 'owner' }, { orgId: ORG2.id, orgName: ORG2.name, role: 'member' }] };
+    return {
+      user: USER,
+      memberships: [
+        { orgId: ORG.id, orgName: ORG.name, role: 'owner' },
+        { orgId: ORG2.id, orgName: ORG2.name, role: 'member' },
+      ],
+    };
 
   if (method === 'GET' && (r = m('/orgs/:orgId/events')))
     return { items: state.events.filter((e) => e.orgId === r!.orgId).map(summary) };
@@ -411,7 +616,8 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
   }
   if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/links'))) {
     const e = ev(r.eventId);
-    if (!e.track || e.track.status !== 'ready') fail(422, 'track_required', 'Upload the song first. The link opens once the track is ready.');
+    if (!e.track || e.track.status !== 'ready')
+      fail(422, 'track_required', 'Upload the song first. The link opens once the track is ready.');
     e.link = link(`ln-${Date.now()}`, Math.random().toString(36).slice(2, 14), 'active', 0);
     if (e.status === 'draft') e.status = 'collecting';
     save();
@@ -421,7 +627,14 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
     const e = ev(r.eventId);
     if (!e.link || e.link.id !== r.linkId) fail(404, 'not_found', 'This link no longer exists.');
     const action = b.action as string;
-    e.link.status = action === 'pause' ? 'paused' : action === 'resume' ? 'active' : action === 'revoke' ? 'revoked' : e.link.status;
+    e.link.status =
+      action === 'pause'
+        ? 'paused'
+        : action === 'resume'
+          ? 'active'
+          : action === 'revoke'
+            ? 'revoked'
+            : e.link.status;
     save();
     return e.link;
   }
@@ -430,11 +643,17 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
     const all = clipsFor(r.eventId);
     const status = url.searchParams.get('status');
     const exc = url.searchParams.get('excluded');
-    const items = all.filter((c) => (!status || status === 'all' || c.status === status) && (exc === null || String(c.excluded) === exc));
+    const items = all.filter(
+      (c) =>
+        (!status || status === 'all' || c.status === status) &&
+        (exc === null || String(c.excluded) === exc),
+    );
     return { items, total: items.length, nextCursor: null };
   }
   if (method === 'PATCH' && (r = m('/orgs/:orgId/clips/:clipId'))) {
-    const e = state.events.find((x) => clipsFor(x.id).some((c) => c.id === r!.clipId)) ?? fail(404, 'not_found', 'Clip not found.');
+    const e =
+      state.events.find((x) => clipsFor(x.id).some((c) => c.id === r!.clipId)) ??
+      fail(404, 'not_found', 'Clip not found.');
     state.excluded[`${e.id}:${r.clipId}`] = !!b.excluded;
     save();
     return clipsFor(e.id).find((c) => c.id === r!.clipId);
@@ -444,7 +663,11 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
 
   if (method === 'GET' && (r = m('/orgs/:orgId/events/:eventId/personas'))) {
     const e = ev(r.eventId);
-    return { status: e.personaStatus, personas: personasFor(r.eventId), facts: e.personaStatus === 'pending' ? null : { ...FACTS, artist: e.artist } };
+    return {
+      status: e.personaStatus,
+      personas: personasFor(r.eventId),
+      facts: e.personaStatus === 'pending' ? null : { ...FACTS, artist: e.artist },
+    };
   }
   if (method === 'PATCH' && (r = m('/orgs/:orgId/personas/:personaId'))) {
     for (const [eid, list] of Object.entries(state.personas)) {
@@ -463,10 +686,24 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
   if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/renders'))) {
     const e = ev(r.eventId);
     const s = summary(e);
-    if (s.counts.readyClips < s.rules.minReadyClips) fail(422, 'not_enough_clips', `Generate needs ${s.rules.minReadyClips} ready clips; this event has ${s.counts.readyClips}.`);
-    if (e.personaStatus === 'pending') fail(422, 'personas_pending', 'The personas are still being built from the fan base.');
+    if (s.counts.readyClips < s.rules.minReadyClips)
+      fail(
+        422,
+        'not_enough_clips',
+        `Generate needs ${s.rules.minReadyClips} ready clips; this event has ${s.counts.readyClips}.`,
+      );
+    if (e.personaStatus === 'pending')
+      fail(422, 'personas_pending', 'The personas are still being built from the fan base.');
     const id = `rn-${Date.now().toString(36)}`;
-    state.renders[id] = { id, eventId: e.id, startedAt: now(), mode: 'live', failedCells: ['aesthetic-curator:cand-b', 'rave-kid:cand-g'], retriedAt: {}, anomalies: ['aesthetic-curator:cand-e'] };
+    state.renders[id] = {
+      id,
+      eventId: e.id,
+      startedAt: now(),
+      mode: 'live',
+      failedCells: ['aesthetic-curator:cand-b', 'rave-kid:cand-g'],
+      retriedAt: {},
+      anomalies: ['aesthetic-curator:cand-e'],
+    };
     e.renderIds.push(id);
     e.selectedCandidateId = null;
     save();
@@ -474,7 +711,14 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
   }
   if (method === 'GET' && (r = m('/orgs/:orgId/events/:eventId/renders'))) {
     const e = ev(r.eventId);
-    return { items: e.renderIds.map((id) => { const p = renderProgress(state.renders[id]!); return { id, status: p.status, createdAt: p.createdAt, completedAt: p.completedAt }; }).reverse() };
+    return {
+      items: e.renderIds
+        .map((id) => {
+          const p = renderProgress(state.renders[id]!);
+          return { id, status: p.status, createdAt: p.createdAt, completedAt: p.completedAt };
+        })
+        .reverse(),
+    };
   }
   if (method === 'GET' && (r = m('/orgs/:orgId/renders/:renderId'))) {
     const sim = state.renders[r.renderId] ?? fail(404, 'not_found', 'Render not found.');
@@ -483,7 +727,12 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
   if (method === 'POST' && (r = m('/orgs/:orgId/renders/:renderId/retry'))) {
     const sim = state.renders[r.renderId] ?? fail(404, 'not_found', 'Render not found.');
     const p = renderProgress(sim);
-    const target = typeof b.cell === 'string' ? [b.cell] : p.swarm.cells.filter((c) => c.repeats.some((x) => x.status === 'failed')).map((c) => `${c.personaKey}:${c.candidateId}`);
+    const target =
+      typeof b.cell === 'string'
+        ? [b.cell]
+        : p.swarm.cells
+            .filter((c) => c.repeats.some((x) => x.status === 'failed'))
+            .map((c) => `${c.personaKey}:${c.candidateId}`);
     if (sim.mode === 'instant') {
       sim.mode = 'live';
       sim.startedAt = now() - 1e6;
@@ -499,16 +748,30 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
   if (method === 'GET' && (r = m('/orgs/:orgId/candidates/:candidateId/media')))
     return { url: '', thumbUrl: null, expiresAt: new Date(now() + 600_000).toISOString() };
   if (method === 'GET' && (r = m('/orgs/:orgId/candidates/:candidateId/credits'))) {
-    const c = CANDIDATES.find((x) => `cand-${x.letter.toLowerCase()}` === r!.candidateId) ?? fail(404, 'not_found', 'Candidate not found.');
-    return { candidateId: r.candidateId, clips: c.clips, fans: Array.from({ length: c.fans }, (_, i) => ({ name: fanName(i), clipCount: 1 + ((i * 3) % 3) })) };
+    const c =
+      CANDIDATES.find((x) => `cand-${x.letter.toLowerCase()}` === r!.candidateId) ??
+      fail(404, 'not_found', 'Candidate not found.');
+    return {
+      candidateId: r.candidateId,
+      clips: c.clips,
+      fans: Array.from({ length: c.fans }, (_, i) => ({
+        name: fanName(i),
+        clipCount: 1 + ((i * 3) % 3),
+      })),
+    };
   }
   if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/selection'))) {
     const e = ev(r.eventId);
     e.selectedCandidateId = (b.candidateId as string | null) ?? null;
     save();
-    return { eventId: e.id, candidateId: e.selectedCandidateId ?? '', selectedAt: new Date().toISOString() };
+    return {
+      eventId: e.id,
+      candidateId: e.selectedCandidateId ?? '',
+      selectedAt: new Date().toISOString(),
+    };
   }
-  if (method === 'GET' && (r = m('/orgs/:orgId/events/:eventId/jobs'))) return { items: jobsFor(r.eventId) };
+  if (method === 'GET' && (r = m('/orgs/:orgId/events/:eventId/jobs')))
+    return { items: jobsFor(r.eventId) };
 
   fail(404, 'not_found', `No fixture for ${method} ${url.pathname}.`);
 }

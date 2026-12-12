@@ -35,12 +35,32 @@ export function ClipTile({
   const label = `Clip ${clip.index}${clip.durationS ? `, ${Math.round(clip.durationS)} seconds` : ''}`;
   const playable = clip.status === 'ready' && !!onPlay;
   return (
-    <article aria-label={label} className="flex min-w-0 flex-col gap-2.5 rounded-lg bg-card p-2.5 shadow-e1">
-      <div className={cn('relative aspect-[9/14] overflow-hidden rounded-md bg-wine-950 transition-opacity duration-(--duration-fast)', clip.excluded && 'opacity-40 saturate-50')}>
+    <article
+      aria-label={label}
+      className="flex min-w-0 flex-col gap-2.5 rounded-lg bg-card p-2.5 shadow-e1"
+    >
+      <div
+        className={cn(
+          'relative aspect-[9/14] overflow-hidden rounded-md bg-wine-950 transition-opacity duration-(--duration-fast)',
+          clip.excluded && 'opacity-40 saturate-50',
+        )}
+      >
         {clip.thumbUrl ? (
-          <img src={clip.thumbUrl} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />
+          <img
+            src={clip.thumbUrl}
+            alt=""
+            className="absolute inset-0 size-full object-cover"
+            loading="lazy"
+          />
         ) : (
-          <ConcertFrame seed={clip.index * 7 + 3} w={180} h={280} phones={1} artist={clip.index % 3 !== 0} className="absolute inset-0" />
+          <ConcertFrame
+            seed={clip.index * 7 + 3}
+            w={180}
+            h={280}
+            phones={1}
+            artist={clip.index % 3 !== 0}
+            className="absolute inset-0"
+          />
         )}
         {playable ? (
           <button
@@ -67,9 +87,17 @@ export function ClipTile({
       </div>
       <div className="flex min-h-11 flex-wrap items-center gap-1.5 px-0.5">
         <StatusChip clip={clip} />
-        <span className="ml-auto flex -space-x-1.5" aria-label={`Filmed by ${clip.contributors.join(', ')}`} role="img">
+        <span
+          className="ml-auto flex -space-x-1.5"
+          aria-label={`Filmed by ${clip.contributors.join(', ')}`}
+          role="img"
+        >
           {clip.contributors.slice(0, 3).map((n) => (
-            <span key={n} className="grid size-7 place-items-center rounded-full bg-muted text-xs font-semibold text-foreground ring-2 ring-card" aria-hidden>
+            <span
+              key={n}
+              className="grid size-7 place-items-center rounded-full bg-muted text-xs font-semibold text-foreground ring-2 ring-card"
+              aria-hidden
+            >
               {n}
             </span>
           ))}

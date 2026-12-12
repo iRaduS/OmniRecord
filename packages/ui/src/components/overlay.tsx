@@ -75,7 +75,15 @@ export function DialogContent({
 
 export const TooltipProvider = T.Provider;
 
-export function Tooltip({ content, children, side = 'top' }: { content: ReactNode; children: ReactNode; side?: 'top' | 'bottom' | 'left' | 'right' }) {
+export function Tooltip({
+  content,
+  children,
+  side = 'top',
+}: {
+  content: ReactNode;
+  children: ReactNode;
+  side?: 'top' | 'bottom' | 'left' | 'right';
+}) {
   return (
     <T.Root delayDuration={250}>
       <T.Trigger asChild>{children}</T.Trigger>
@@ -95,7 +103,15 @@ export function Tooltip({ content, children, side = 'top' }: { content: ReactNod
 export const Popover = P.Root;
 export const PopoverTrigger = P.Trigger;
 
-export function PopoverContent({ children, className, align = 'start' }: { children: ReactNode; className?: string; align?: 'start' | 'center' | 'end' }) {
+export function PopoverContent({
+  children,
+  className,
+  align = 'start',
+}: {
+  children: ReactNode;
+  className?: string;
+  align?: 'start' | 'center' | 'end';
+}) {
   return (
     <P.Portal>
       <P.Content
@@ -161,5 +177,9 @@ export function Why({
 
 /** A formula line in monospaced-feeling tabular numerals: "84 = 0.5 × 81 absolute + …". */
 export function Formula({ children }: { children: ReactNode }) {
-  return <p className="rounded-xs bg-muted px-3 py-2 text-sm font-medium text-foreground tabular">{children}</p>;
+  return (
+    <p className="rounded-xs bg-muted px-3 py-2 text-sm font-medium text-foreground tabular">
+      {children}
+    </p>
+  );
 }

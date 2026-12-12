@@ -24,7 +24,12 @@ export function TopBar({
 }) {
   const lockup = <Lockup size={19} />;
   return (
-    <header className={cn('flex flex-wrap items-center justify-between gap-4 px-5 py-[18px] md:px-8', className)}>
+    <header
+      className={cn(
+        'flex flex-wrap items-center justify-between gap-4 px-5 py-[18px] md:px-8',
+        className,
+      )}
+    >
       <div className="flex min-w-0 items-center gap-[18px]">
         {home ? home(lockup) : lockup}
         {org}
@@ -32,7 +37,9 @@ export function TopBar({
       <div className="flex items-center gap-3">
         {right}
         <ThemeToggle compact />
-        {user ? <Avatar initials={initials(user.name)} label={`Signed in as ${user.name}`} /> : null}
+        {user ? (
+          <Avatar initials={initials(user.name)} label={`Signed in as ${user.name}`} />
+        ) : null}
       </div>
     </header>
   );
@@ -55,7 +62,10 @@ export function OrgSwitcher({
   if (orgs.length < 2) return <span className={pill}>{current.name}</span>;
   return (
     <Menu>
-      <MenuTrigger className={cn(pill, 'hover:bg-muted')} aria-label={`Organisation: ${current.name}. Switch organisation`}>
+      <MenuTrigger
+        className={cn(pill, 'hover:bg-muted')}
+        aria-label={`Organisation: ${current.name}. Switch organisation`}
+      >
         <span className="truncate">{current.name}</span>
         <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </MenuTrigger>

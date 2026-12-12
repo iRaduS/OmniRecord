@@ -36,7 +36,11 @@ export function EventLayout() {
           <Skeleton className="h-10 w-full max-w-[640px] rounded-full" />
         </div>
       ) : event.isError ? (
-        <ErrorState title="Couldn't load this event." reason={errorMessage(event.error)} onRetry={() => void event.refetch()} />
+        <ErrorState
+          title="Couldn't load this event."
+          reason={errorMessage(event.error)}
+          onRetry={() => void event.refetch()}
+        />
       ) : (
         <>
           <div className="flex flex-col gap-[18px]">

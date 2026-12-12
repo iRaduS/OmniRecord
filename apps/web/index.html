@@ -4,11 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>OmniRecord: fan clips in, the artist's next post out</title>
-    <meta name="description" content="Fans upload concert clips from a QR code. OmniMix-1 edits them, and AI personas built from the real fan base score every edit, so artists post the one their fans will watch." />
+    <meta
+      name="description"
+      content="Fans upload concert clips from a QR code. OmniMix-1 edits them, and AI personas built from the real fan base score every edit, so artists post the one their fans will watch."
+    />
     <script>
       (function () {
         var s = localStorage.getItem('omni-theme') || 'system';
-        var dark = s === 'dark' || (s === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        var dark =
+          s === 'dark' || (s === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       })();
     </script>
@@ -18,13 +22,25 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="OmniRecord: made by the crowd, ranked by the fans it is for" />
-    <meta property="og:description" content="Fan clips in, the artist's next post out. Scored by AI personas built from the real fan base." />
+    <meta
+      property="og:title"
+      content="OmniRecord: made by the crowd, ranked by the fans it is for"
+    />
+    <meta
+      property="og:description"
+      content="Fan clips in, the artist's next post out. Scored by AI personas built from the real fan base."
+    />
     <meta property="og:image" content="/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="../../node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="../../node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2"
+    />
   </head>
   <body>
     <div id="root"></div>

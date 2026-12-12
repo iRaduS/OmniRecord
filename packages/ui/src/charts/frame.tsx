@@ -58,7 +58,10 @@ export function ChartFrame({
       {(title || !hideToggle) && (
         <div className="flex min-h-11 items-center justify-between gap-3">
           {title ? (
-            <figcaption id={`${id}-t`} className={cn('text-sm font-semibold text-foreground', titleClassName)}>
+            <figcaption
+              id={`${id}-t`}
+              className={cn('text-sm font-semibold text-foreground', titleClassName)}
+            >
               {title}
             </figcaption>
           ) : (
@@ -125,11 +128,18 @@ export function DataTable({
           <tr key={i} className="border-b border-border last:border-0">
             {columns.map((c, j) =>
               j === 0 ? (
-                <th key={c.key} scope="row" className="px-3 py-2 text-left font-medium text-foreground">
+                <th
+                  key={c.key}
+                  scope="row"
+                  className="px-3 py-2 text-left font-medium text-foreground"
+                >
                   {r[c.key]}
                 </th>
               ) : (
-                <td key={c.key} className={cn('px-3 py-2 text-foreground', c.numeric && 'text-right')}>
+                <td
+                  key={c.key}
+                  className={cn('px-3 py-2 text-foreground', c.numeric && 'text-right')}
+                >
                   {r[c.key]}
                 </td>
               ),
@@ -142,7 +152,17 @@ export function DataTable({
 }
 
 /** Floating tooltip for chart hovers; text in text tokens, never the series colour. */
-export function ChartTooltip({ x, y, children, width }: { x: number; y: number; children: ReactNode; width: number }) {
+export function ChartTooltip({
+  x,
+  y,
+  children,
+  width,
+}: {
+  x: number;
+  y: number;
+  children: ReactNode;
+  width: number;
+}) {
   const left = Math.min(Math.max(8, x + 12), Math.max(8, width - 200));
   return (
     <div

@@ -1,4 +1,12 @@
-import { Button, ClipTile, Dialog, DialogContent, EmptyState, Segmented, Skeleton } from '@omnirecord/ui';
+import {
+  Button,
+  ClipTile,
+  Dialog,
+  DialogContent,
+  EmptyState,
+  Segmented,
+  Skeleton,
+} from '@omnirecord/ui';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useClips, useToggleExclude } from '../api/queries';
@@ -25,7 +33,9 @@ export default function ClipsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <SectionTitle aside={clips.data ? `${clips.data.total} shown` : undefined}>Clips</SectionTitle>
+      <SectionTitle aside={clips.data ? `${clips.data.total} shown` : undefined}>
+        Clips
+      </SectionTitle>
       <div className="flex flex-wrap gap-3">
         <Segmented
           label="Status"
@@ -50,7 +60,10 @@ export default function ClipsPage() {
         />
       </div>
       {clips.isPending ? (
-        <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))]" aria-busy="true">
+        <div
+          className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))]"
+          aria-busy="true"
+        >
           {Array.from({ length: 12 }, (_, i) => (
             <Skeleton key={i} className="aspect-[9/17] rounded-lg" />
           ))}
@@ -72,7 +85,20 @@ export default function ClipsPage() {
             Put the QR code on the screens and the first ones arrive in minutes.
           </EmptyState>
         ) : (
-          <EmptyState title="No clips match these filters" action={<Button variant="secondary" onClick={() => { setStatus('all'); setExcluded('all'); }}>Show all clips</Button>} />
+          <EmptyState
+            title="No clips match these filters"
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setStatus('all');
+                  setExcluded('all');
+                }}
+              >
+                Show all clips
+              </Button>
+            }
+          />
         )
       ) : (
         <ul className="m-0 grid list-none gap-3 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))]">
@@ -83,7 +109,14 @@ export default function ClipsPage() {
                   id: c.id,
                   index: c.index,
                   durationS: c.durationS,
-                  status: c.status === 'ready' ? 'ready' : c.status === 'rejected' ? 'rejected' : c.status === 'pending_upload' ? 'uploading' : 'probing',
+                  status:
+                    c.status === 'ready'
+                      ? 'ready'
+                      : c.status === 'rejected'
+                        ? 'rejected'
+                        : c.status === 'pending_upload'
+                          ? 'uploading'
+                          : 'probing',
                   rejectReason: c.rejectReason ? (REASON[c.rejectReason] ?? c.rejectReason) : null,
                   excluded: c.excluded,
                   contributors: c.contributorInitials,
@@ -98,12 +131,21 @@ export default function ClipsPage() {
       )}
       <Dialog open={!!playing} onOpenChange={(o) => !o && setPlaying(null)}>
         {playing ? (
-          <DialogContent title={`Clip ${playing.index}`} description={`${playing.filename}${playing.durationS ? `, ${Math.round(playing.durationS)} seconds` : ''}`}>
+          <DialogContent
+            title={`Clip ${playing.index}`}
+            description={`${playing.filename}${playing.durationS ? `, ${Math.round(playing.durationS)} seconds` : ''}`}
+          >
             {playing.thumbUrl ? (
-              <video className="aspect-[9/16] max-h-[70dvh] w-full rounded-md bg-wine-950 object-contain" controls playsInline poster={playing.thumbUrl} />
+              <video
+                className="aspect-[9/16] max-h-[70dvh] w-full rounded-md bg-wine-950 object-contain"
+                controls
+                playsInline
+                poster={playing.thumbUrl}
+              />
             ) : (
               <p className="rounded-md bg-muted p-4 text-sm text-muted-foreground">
-                The video plays here from a presigned link once the API serves clip media. The demo data has no video files.
+                The video plays here from a presigned link once the API serves clip media. The demo
+                data has no video files.
               </p>
             )}
           </DialogContent>
