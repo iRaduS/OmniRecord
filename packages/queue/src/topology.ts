@@ -54,6 +54,12 @@ export function topologyDeclarations(types: readonly JobType[] = JOB_TYPES): Que
     exchange: EXCHANGES.events,
     routingKey: 'results.#',
   });
+  // Signals the orchestrator gave up on (QueueClient.consumeQueue) wait here for a person.
+  declarations.push({
+    queue: `${ORCHESTRATOR_QUEUE}.dlq`,
+    exchange: EXCHANGES.dlx,
+    routingKey: ORCHESTRATOR_QUEUE,
+  });
   return declarations;
 }
 
