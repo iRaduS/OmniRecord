@@ -219,7 +219,7 @@ export function fakeVerdict(system: string, user: string, seed: number): Verdict
   const span = Number(/attention span is about ([\d.]+) seconds/.exec(system)?.[1] ?? 30);
   let watched: number;
   if (span <= 12 && s.hook < 0.5) {
-    watched = Math.min(D, Math.max(1, Math.round(span * (0.4 + s.hook))));
+    watched = Math.min(D, Math.max(1, Math.round(span * (0.2 + s.hook))));
   } else {
     const stay = 100 * s.quality + lean.generosity + (rng() - 0.5) * 20 + (span >= 30 ? 10 : 0);
     watched = stay >= 62 ? D : Math.round(D * Math.min(0.95, Math.max(0.05, stay / 90)));
