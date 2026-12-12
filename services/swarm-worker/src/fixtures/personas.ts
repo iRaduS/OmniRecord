@@ -1,0 +1,108 @@
+/**
+ * Five synthetic persona cards for the dry run, tests and the offline demo. Fictional, and
+ * the same audience as the admin app's fixtures (apps/admin/src/fixtures/data.ts).
+ */
+import type { FanbaseFacts, PersonaCard } from '@omnirecord/contracts';
+
+export const FIXTURE_PERSONAS: PersonaCard[] = [
+  {
+    key: 'rave-kid',
+    name: 'Rave Kid',
+    tagline: 'Here for the drop and the crowd going off.',
+    weight: 0.28,
+    ageRange: '18–24',
+    platforms: ['TikTok', 'Instagram'],
+    traits: { openness: 8, extraversion: 9, agreeableness: 6 },
+    values: ['being in the moment', 'nights out with friends'],
+    attentionSpanSeconds: 9,
+    hooksThatWork: [
+      'A drop in the first five seconds',
+      'Wide shots of the floor jumping',
+      'Cuts that land on the beat',
+    ],
+    scrollAwayTriggers: ['Slow intros', 'Long close-ups that kill the energy'],
+    shareTriggers: ['The crowd at its loudest'],
+    voiceSamples: ['that drop with the whole floor jumping. need to be in this crowd'],
+    followsArtistFor: ['the live energy', 'festival sets'],
+    evidence: ['Most comments land on drop moments (sample of 1,200 comments)'],
+  },
+  {
+    key: 'superfan',
+    name: 'Superfan',
+    tagline: 'Knows every lyric and wants every singalong.',
+    weight: 0.24,
+    ageRange: '18–34',
+    platforms: ['Instagram', 'YouTube'],
+    traits: { openness: 6, conscientiousness: 7, agreeableness: 8 },
+    values: ['loyalty to the artist', 'sharing the moment with the fandom'],
+    attentionSpanSeconds: 40,
+    hooksThatWork: ['The whole room singing the chorus', 'The artist clearly visible at the peaks'],
+    scrollAwayTriggers: ['Edits that cut the chorus short', 'Long shots without the artist'],
+    shareTriggers: ['Singalongs to send to friends who missed it'],
+    voiceSamples: [
+      'you can hear the entire arena sing the chorus. sending this to everyone who missed it',
+    ],
+    followsArtistFor: ['the lyrics', 'behind-the-scenes moments'],
+    favoriteSongs: ['Paper Lanterns', 'Night Bus'],
+    evidence: ['Saves and shares peak on singalong clips'],
+  },
+  {
+    key: 'casual-scroller',
+    name: 'Casual Scroller',
+    tagline: 'Scrolling fast. Gives a video three seconds.',
+    weight: 0.21,
+    ageRange: '16–30',
+    platforms: ['TikTok'],
+    traits: { openness: 5, extraversion: 6, neuroticism: 6 },
+    attentionSpanSeconds: 6,
+    hooksThatWork: [
+      'Something big in the first three seconds',
+      'Faces and light, not dark wide shots',
+    ],
+    scrollAwayTriggers: ['Slow wide intros', 'One angle held for more than five seconds'],
+    shareTriggers: ['A moment that is funny or huge'],
+    voiceSamples: ['first minute had me, then it slowed down'],
+    evidence: ['Median watch time on long posts is 7 seconds'],
+  },
+  {
+    key: 'audio-purist',
+    name: 'Audio Purist',
+    tagline: 'Listens before watching. The mix has to hold up.',
+    weight: 0.15,
+    ageRange: '25–44',
+    platforms: ['YouTube', 'Instagram'],
+    traits: { openness: 7, conscientiousness: 9, agreeableness: 4 },
+    attentionSpanSeconds: 60,
+    hooksThatWork: ['Clean sound on the drop', 'Cuts that respect the vocal line'],
+    scrollAwayTriggers: ['Clipping or distorted phone audio', 'Cuts in the middle of a lyric'],
+    shareTriggers: ['A live version that sounds better than the record'],
+    voiceSamples: ['mix sounds clean for once, no clipping on the drop'],
+    evidence: ['Comments mention sound quality three times more than average'],
+  },
+  {
+    key: 'aesthetic-curator',
+    name: 'Aesthetic Curator',
+    tagline: 'Saves posts for the colour and the framing.',
+    weight: 0.12,
+    ageRange: '20–34',
+    platforms: ['Instagram'],
+    traits: { openness: 9, conscientiousness: 7 },
+    aesthetic: 'saturated stage colour, symmetric framing',
+    attentionSpanSeconds: 20,
+    hooksThatWork: ['Saturated stage colour', 'Steady, well-framed shots'],
+    scrollAwayTriggers: ['Shaky handheld footage', 'Blown-out lights'],
+    shareTriggers: ['A frame that works as a wallpaper'],
+    voiceSamples: ['the blue lights at 1:52 are unreal. a few shaky phones though'],
+    evidence: ['Highest save rate of any segment'],
+  },
+];
+
+export const FIXTURE_FACTS: FanbaseFacts = {
+  artist: 'Selene Arcade',
+  collectedAt: '2026-12-10T09:12:00Z',
+  topContent: [
+    { url: 'https://example.com/post/1', format: 'Crowd singalong, vertical', durationS: 24 },
+    { url: 'https://example.com/post/2', format: 'Drop from the pit, vertical', durationS: 15 },
+  ],
+  notes: 'Fictional demo data.',
+};
