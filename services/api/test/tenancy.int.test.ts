@@ -151,7 +151,7 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ['POST', `${e}/ingestion`],
       ['PATCH', `${o}/personas/${w.personaA}`, { enabled: false }],
       ['GET', `${e}/jobs`],
-      ['GET', `${e}/live`],
+      ['GET', `${o}/live`],
     ];
   };
 
@@ -195,7 +195,6 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ['POST', `${e}/ingestion`],
       ['PATCH', `${o}/personas/${w.personaA}`, { enabled: false }],
       ['GET', `${e}/jobs`],
-      ['GET', `${e}/live`],
       ['DELETE', `${o}/invitations/${w.inviteA}`],
       [
         'POST',
@@ -447,6 +446,13 @@ describe('tenancy and auth (integration)', { skip }, () => {
     } finally {
       await prisma.membership.deleteMany({ where: { orgId: w.orgA, userId: w.userB } });
     }
+  });
+
+  it("refuses a fan's live stream without that submission's token", async (t) => {
+    if (skip) return t.skip(String(skip));
+    const res = await call('GET', `/v1/public/submissions/${randomUUID()}/live`);
+    assert.notEqual(res.statusCode, 200);
+    assert.ok(res.statusCode >= 400 && res.statusCode < 500, String(res.statusCode));
   });
 
   it('says whether open sign-up is on', async (t) => {

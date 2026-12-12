@@ -6,6 +6,7 @@ import { API_ENV, type ApiEnv } from '../config/env';
 import { base62Token, decryptSecret, encryptSecret, sha256Hex } from '../common/crypto';
 import { conflict, notFound, unprocessable } from '../common/errors';
 import { EventsService } from '../events/events.service';
+import { LiveService } from '../live/live.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type LinkAction = 'pause' | 'resume' | 'revoke';
@@ -33,6 +34,7 @@ export class LinksService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly events: EventsService,
+    private readonly live: LiveService,
     @Inject(API_ENV) private readonly env: ApiEnv,
   ) {
     this.key = Buffer.from(env.LINK_TOKEN_KEY, 'base64url');
@@ -103,6 +105,7 @@ export class LinksService {
       });
       return link;
     });
+    this.live.emit(orgId, eventId, ['links', 'event']);
     return this.toDto(row, 0);
   }
 
@@ -131,6 +134,7 @@ export class LinksService {
         }),
       ]);
     }
+    this.live.emit(orgId, eventId, ['links', 'event']);
     return this.get(orgId, eventId, linkId);
   }
 

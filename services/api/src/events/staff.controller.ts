@@ -40,6 +40,7 @@ import { JobsService } from '../jobs/jobs.service';
 import { LinksService } from '../links/links.service';
 import { TrackService } from '../media/track.service';
 import { PersonasService } from '../personas/personas.service';
+import { LiveService } from '../live/live.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EventsService, compactLinks } from './events.service';
 
@@ -59,6 +60,7 @@ export class StaffController {
     private readonly clips: ClipsService,
     private readonly personas: PersonasService,
     private readonly jobs: JobsService,
+    private readonly live: LiveService,
   ) {}
 
   // ---------- Artists ----------
@@ -122,12 +124,14 @@ export class StaffController {
   @MinRole('admin')
   @ApiZodBody(CreateEventBodySchema)
   @ApiZodResponse(EventDetailSchema, 201)
-  createEvent(
+  async createEvent(
     @CurrentOrg() org: Org,
     @CurrentUser() user: User,
     @ZBody(CreateEventBodySchema) body: z.output<typeof CreateEventBodySchema>,
   ) {
-    return this.events.create(org.orgId, user.id, body);
+    const event = await this.events.create(org.orgId, user.id, body);
+    this.live.emitOrg(org.orgId, ['events']);
+    return event;
   }
 
   @Get('events/:eventId')

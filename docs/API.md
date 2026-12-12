@@ -38,6 +38,7 @@ The admin app keeps the access token in memory only. On load and on any `401` it
 | POST | `/orgs` | any | create an org; the caller becomes owner |
 | GET | `/orgs` | any | my orgs |
 | GET | `/orgs/:orgId/members` | member | list members |
+| GET | `/orgs/:orgId/live` | member | server-sent events for the whole org, one stream per dashboard tab: `event: change` with `{ eventId?, topics, notice? }`. Topics: `clips`, `event`, `jobs`, `personas`, `links` (inside an event), `events` (the list) and `members`. Notices become toasts: `clips_received` (a count), `personas_ready`, `member_joined` (a staff name). The dashboard reads it with fetch (Bearer header), refetches those queries, and polls only while it is disconnected. |
 | POST | `/orgs/:orgId/members` | admin | add a member by email (the user must have signed up); the dashboard uses invitations instead |
 | GET | `/orgs/:orgId/invitations` | admin | pending invites, each with its link (`url`) to copy again |
 | POST | `/orgs/:orgId/invitations` | admin | `{ email, role }` → `{ status: 'added', member }` when an account with that email exists, else `{ status: 'invited', invitation }`. Only an owner can invite an owner. A new invite to the same email replaces the old link. |
@@ -69,7 +70,6 @@ The admin app keeps the access token in memory only. On load and on any `401` it
 | GET | `/orgs/:orgId/candidates/:candidateId/credits` | member | **M3+** contributors whose clips appear in this candidate (from the EDL) |
 | POST | `/orgs/:orgId/events/:eventId/selection` | admin | **M3+** `{ candidateId }` → event `completed`. The admin sends it only after its 6 s undo; there is no unselect endpoint. |
 | GET | `/orgs/:orgId/events/:eventId/jobs` | member | operations view of the event's jobs (rows with `correlation_id = event:<eventId>`, newest first) |
-| GET | `/orgs/:orgId/events/:eventId/live` | member | server-sent events: `event: change` with `{ topics }` (`clips`, `event`, `jobs`, `personas`, `links`) whenever something on the event changes; the dashboard reads it with fetch (Bearer header) and refetches those queries. In-process for the POC (one API instance). |
 
 Tenancy: `OrgGuard` resolves the org from the caller's membership. A member of another org gets `404` on every org-scoped route (never `403`), a signed-out caller `401`, and a member below the route's role `403`. `services/api/test/tenancy.int.test.ts` checks every route above.
 
@@ -100,6 +100,7 @@ Rate-limited per IP (link card 60 / min, new submissions 12 / 10 min, submission
 | POST | `/public/submissions/:id/complete` | submission | `{ uploadedClipIds }` → verify objects, enqueue `media.probe` |
 | POST | `/public/submissions/:id/clips/:clipId/retry` | submission | a new presigned PUT for a clip that didn't arrive. When the fan picked a different file, send `{ filename, mime, sizeBytes }` so the size check matches. 409 `clip_received` once the clip is in. |
 | GET | `/public/submissions/:id` | submission | per-clip status for the ✓/✗ screen |
+| GET | `/public/submissions/:id/live` | submission | server-sent events: `event: change` whenever one of the submission's clips arrives, is checked or needs re-sending; the fan page then reads the status above. Falls back to polling if it can't open. |
 
 Create-submission body:
 
@@ -129,6 +130,10 @@ Server rules:
 - Every job has a `jobs` row before its message is published; `published_at` is set once RabbitMQ confirmed it. A sweeper republishes `queued` rows without `published_at` after 2 minutes.
 - The API consumes `events.orchestrator`: `job.<running|done|failed>.<type>` signals (`{ jobId, attempt?, error?, final? }`) and the analyzer's `results.analyzer.media.probe` and `results.analyzer.ingestion.request` (`AnalyzerResultMessageSchema`: `{ jobId, type, attempt, correlationId, occurredAt, result }`; `result.status: failed` fails the job). Handlers are idempotent; a message that keeps failing goes to `events.orchestrator.dlq`.
 - A ready ingestion result becomes the event's active `persona_sets` row. A failed one marks the request failed with its reason; the event keeps an earlier set, gets the bundled default set (`fallback`) when `swarmConfig.allowFallbackPersonas` is on, or else becomes `failed`.
+
+## Live updates
+
+Streams carry the names of what changed, never data: clients refetch through the normal, guarded endpoints, so permissions and fan privacy work as everywhere else. The hub is in-process (`LiveService`), which fits the POC's single API instance; with several instances it would fan out over the RabbitMQ events exchange.
 
 ## Webhooks
 
