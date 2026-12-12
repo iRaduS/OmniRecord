@@ -1,12 +1,9 @@
-"""Job type → handler. media.probe lands with M1, candidate.analyze with M4."""
+"""Job type → handler. Real candidate.analyze lands with M4."""
 
 from analyzer.envelope import JobEnvelope
 from analyzer.jobs import JobContext, JobHandler, NonRetryableJobError
+from analyzer.media.handler import media_probe, media_probe_failed
 from analyzer.wire import WireModel
-
-
-def media_probe(envelope: JobEnvelope, ctx: JobContext) -> WireModel:
-    raise NonRetryableJobError("media.probe is not implemented yet (M1)")
 
 
 def candidate_analyze(envelope: JobEnvelope, ctx: JobContext) -> WireModel:
@@ -14,6 +11,6 @@ def candidate_analyze(envelope: JobEnvelope, ctx: JobContext) -> WireModel:
 
 
 HANDLERS: dict[str, JobHandler] = {
-    "media.probe": JobHandler(run=media_probe),
+    "media.probe": JobHandler(run=media_probe, failed=media_probe_failed),
     "candidate.analyze": JobHandler(run=candidate_analyze),
 }
