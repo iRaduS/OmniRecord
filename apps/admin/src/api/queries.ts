@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { toast } from '@omnirecord/ui';
+import { toast, type PersonaChange } from '@omnirecord/ui';
 import { z } from 'zod';
 import { api, errorMessage } from './client';
 import { isLive } from './liveState';
@@ -179,27 +179,34 @@ export const usePersonas = (org: string, ev: string) =>
 export function useUpdatePersona(org: string, ev: string) {
   const qc = useQueryClient();
   const key = qk.personas(org, ev);
+  // One edit can change several personas (personaWeightChanges / personaToggleChanges): the one
+  // touched comes first, then the others rebalanced so the included ones add up to 100%.
   return useMutation({
-    mutationFn: (v: { personaId: string; enabled?: boolean; weight?: number }) =>
-      api(PersonaSchema, 'PATCH', `/orgs/${org}/personas/${v.personaId}`, {
-        enabled: v.enabled,
-        weight: v.weight,
-      }),
-    onMutate: async (v) => {
+    mutationFn: (changes: PersonaChange[]) =>
+      Promise.all(
+        changes.map((c) =>
+          api(PersonaSchema, 'PATCH', `/orgs/${org}/personas/${c.personaId}`, {
+            enabled: c.enabled,
+            weight: c.weight,
+          }),
+        ),
+      ),
+    onMutate: async (changes) => {
       await qc.cancelQueries({ queryKey: key });
       const prev = qc.getQueryData<PersonasResponse>(key);
       if (prev)
         qc.setQueryData<PersonasResponse>(key, {
           ...prev,
-          personas: prev.personas.map((p) =>
-            p.id === v.personaId
+          personas: prev.personas.map((p) => {
+            const c = changes.find((x) => x.personaId === p.id);
+            return c
               ? {
                   ...p,
-                  ...(v.enabled !== undefined ? { enabled: v.enabled } : {}),
-                  ...(v.weight !== undefined ? { weight: v.weight } : {}),
+                  ...(c.enabled !== undefined ? { enabled: c.enabled } : {}),
+                  ...(c.weight !== undefined ? { weight: c.weight } : {}),
                 }
-              : p,
-          ),
+              : p;
+          }),
         });
       return { prev };
     },
@@ -207,11 +214,11 @@ export function useUpdatePersona(org: string, ev: string) {
       if (ctx?.prev) qc.setQueryData(key, ctx.prev);
       toast.error(`Couldn't save the persona. ${errorMessage(e)}`);
     },
-    onSuccess: (_d, v) =>
+    onSuccess: (_d, [first]) =>
       toast.success(
-        v.weight !== undefined
-          ? 'Weight saved'
-          : v.enabled
+        first?.enabled === undefined
+          ? 'Weights saved'
+          : first.enabled
             ? 'Persona included'
             : 'Persona left out',
       ),

@@ -15,7 +15,8 @@ x-node-service: &node-service
   environment: &container-env
     DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
-    OMNIMIX_URL: http://omnimix-mock:8090
+    # The real OmniMix through the host's tunnel: OMNIMIX_CONTAINER_URL=http://host.docker.internal:8090
+    OMNIMIX_URL: ${OMNIMIX_CONTAINER_URL:-http://omnimix-mock:8090}
     INGESTION_URL: http://ingestion-mock:8091
   depends_on:
     postgres:

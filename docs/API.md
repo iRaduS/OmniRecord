@@ -60,13 +60,13 @@ The admin app keeps the access token in memory only. On load and on any `401` it
 | GET | `/orgs/:orgId/events/:eventId/personas` | member | `{ status, personas, facts, source, request }`. `status` is `none` (never requested), `pending`, `ready`, `fallback` or `failed`; `request` is the latest ingestion request, with its `error` (`{ code, message }`) when it failed. |
 | PATCH | `/orgs/:orgId/personas/:personaId` | admin | `{ enabled, weight }` |
 | POST | `/orgs/:orgId/events/:eventId/ingestion` | admin | build (or rebuild) the personas: an `ingestion_requests` row, `persona_status = pending`, and an `ingestion.request` job whose payload is `IngestionRequestSchema` without `callbackUrl` (artist name and links, event, `personaCount` and `language` from `swarmConfig`) → the personas response. 422 `artist_links_required` without links; 409 `ingestion_in_progress` while one runs (unless it is older than 15 min). |
-| POST | `/orgs/:orgId/events/:eventId/renders` | admin | **M3+** Generate: validates rules, snapshots clips, enqueues `omnimix.submit` |
-| GET | `/orgs/:orgId/events/:eventId/renders` | member | **M3+** history |
-| GET | `/orgs/:orgId/renders/:renderId` | member | **M3+** progress: OmniMix stage, candidates, swarm progress (evaluations done/total) |
-| POST | `/orgs/:orgId/renders/:renderId/retry` | admin | **M3+** retry a failed render or failed swarm jobs |
+| POST | `/orgs/:orgId/events/:eventId/renders` | admin | Generate → `{ renderId }`: snapshots the ready, non-excluded clips, creates `OMNIMIX_CANDIDATES` expected candidates and enqueues `omnimix.submit`; the event becomes `rendering`. 409 `render_in_progress` or `event_not_ready`; 422 `track_not_ready` or `not_enough_clips` |
+| GET | `/orgs/:orgId/events/:eventId/renders` | member | history, newest first |
+| GET | `/orgs/:orgId/renders/:renderId` | member | progress: steps (snapshot, OmniMix with stage and %, then the swarm steps), candidates with letter and status, personas, swarm progress (empty until M4) |
+| POST | `/orgs/:orgId/renders/:renderId/retry` | admin | retry a failed or cancelled render under the same id (OmniMix starts a new attempt) → progress; 409 `render_not_failed`. Swarm retries land with M4 |
 | GET | `/orgs/:orgId/renders/:renderId/candidates` | member | **M3+** candidates with `candidate_scores`, ordered by rank |
 | GET | `/orgs/:orgId/candidates/:candidateId` | member | **M3+** detail: scores, retention, verdicts per persona, editor review, EDL summary |
-| GET | `/orgs/:orgId/candidates/:candidateId/media` | member | **M3+** presigned GET for the video |
+| GET | `/orgs/:orgId/candidates/:candidateId/media` | member | `{ url, thumbUrl, expiresAt }`: presigned GET for a received candidate's video (15 min) |
 | GET | `/orgs/:orgId/candidates/:candidateId/credits` | member | **M3+** contributors whose clips appear in this candidate (from the EDL) |
 | POST | `/orgs/:orgId/events/:eventId/selection` | admin | **M3+** `{ candidateId }` → event `completed`. The admin sends it only after its 6 s undo; there is no unselect endpoint. |
 | GET | `/orgs/:orgId/events/:eventId/jobs` | member | operations view of the event's jobs (rows with `correlation_id = event:<eventId>`, newest first) |

@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { parseEventCorrelation } from '../jobs/lifecycle';
 
 /** What changed inside one event; the dashboard refetches the matching queries. */
-export type EventTopic = 'clips' | 'event' | 'jobs' | 'personas' | 'links';
+export type EventTopic = 'clips' | 'event' | 'jobs' | 'personas' | 'links' | 'renders';
 /** What changed at the org level. `events` (the list) rides along with every event change. */
 export type OrgTopic = 'events' | 'members';
 export type LiveTopic = EventTopic | OrgTopic;

@@ -1,6 +1,6 @@
-# OmniMix-1 contract (v0.1 draft)
+# OmniMix-1 contract (v0.1)
 
-OmniMix-1 runs on the GPU cluster and is built by a colleague in a separate repo. The integration is **HTTP + webhooks** ([ADR-0004](../decisions/0004-omnimix-http-webhooks.md)). Files never travel through either API: OmniMix downloads its inputs from and uploads its outputs to our S3 (RustFS) through presigned URLs that we put in the job.
+OmniMix-1 runs on the GPU cluster (dgx11, 8× V100) and lives in its own repo there (`omni_records`, service in `src/omnimix/service/`). The integration is **HTTP + webhooks** ([ADR-0004](../decisions/0004-omnimix-http-webhooks.md)). Files never travel through either API: OmniMix downloads its inputs from and uploads its outputs to our S3 (RustFS) through presigned URLs that we put in the job.
 
 Signing, idempotency, retries and error shape follow [the common rules](README.md).
 
@@ -50,9 +50,18 @@ Signing, idempotency, retries and error shape follow [the common rules](README.m
 ```
 
 Field notes:
-- `jobId` is our render job id and the idempotency key.
+- `jobId` is our render job id and the idempotency key (see "Idempotency" below).
 - `submissionId` lets OmniMix prefer variety across contributors if it wants to. It carries no personal data.
 - `output.uploads` has exactly `candidates` entries. If OmniMix produces fewer, it uploads only those and reports the count in `job.completed`.
+- OmniMix PUTs with `Content-Type: video/mp4` for the video and `application/json` for the EDL: the URLs are signed with that header.
+- `output.aspect`: OmniMix-1 renders `16:9` (1280×704) only, as trained. Anything else is `400 unsupported_aspect`.
+
+Idempotency:
+- The same `jobId` with the same inputs (track, clip ids, output spec; URLs may differ) is a replay: `200` with the current job. OmniMix keeps the newest URLs of an active job, so a replay refreshes them.
+- The same `jobId` with different inputs while the job is active is `409 job_conflict`.
+- The same `jobId` after the job `failed` or was `cancelled` starts a new attempt (`202`): that is how Retry works. Webhook event ids include the attempt, so the new attempt's events are not deduplicated against the old ones.
+- Uploads go to fixed keys, so a repeated PUT overwrites the same object. A failed PUT is retried for about 6 minutes, and once more before `job.completed`; only then is the candidate left out. A restarted OmniMix re-queues its running job and skips candidates that attempt already uploaded.
+- Inputs are cached on the cluster by object (the presigned URL's path, which holds the clip or track id), so a new render of the same event downloads only new clips.
 
 Responses:
 
@@ -72,11 +81,14 @@ Used for reconciliation when webhooks go quiet.
 {
   "jobId": "…", "status": "queued|running|completed|failed|cancelled",
   "progress": 0.42,
-  "candidates": [{ "index": 0, "status": "uploaded", "durationS": 181.2 }],
+  "stage": "bridging",
+  "candidates": [{ "index": 0, "status": "uploaded", "durationS": 181.2, "width": 1280, "height": 704 }],
   "modelVersion": "omnimix-1@2026-12-12",
   "error": null
 }
 ```
+
+`candidates` lists the uploaded ones. `stage`, `width` and `height` are optional.
 
 ## 3. Cancel (optional): `POST {OMNIMIX_URL}/v1/jobs/{jobId}/cancel` → `202`
 
@@ -91,7 +103,7 @@ Body envelope:
 | `type` | `data` | Our reaction |
 |---|---|---|
 | `job.started` | `{ "modelVersion": "…" }` | render → `running` |
-| `job.progress` | `{ "progress": 0.0–1.0, "stage": "planning|bridging|rendering" }` | progress bar |
+| `job.progress` | `{ "progress": 0.0–1.0, "stage": "downloading|analyzing|tagging|planning|bridging|rendering" }` | progress bar |
 | `candidate.ready` | `{ "index": 0, "durationS": 181.2, "width": 1080, "height": 1920, "edlUploaded": true }` | HEAD the object, then enqueue `candidate.analyze` |
 | `job.completed` | `{ "candidates": [{ "index": 0, "durationS": 181.2 }], "modelVersion": "…", "stats": { "clipsUsed": 41, "gpuSeconds": 2210 } }` | render → `completed`; scoring starts once every candidate is analyzed |
 | `job.failed` | `{ "code": "…", "message": "…", "retryable": false }` | render → `failed`, shown with a retry button |
@@ -120,12 +132,28 @@ Send `candidate.ready` only after the PUT to S3 has succeeded.
 - `kind: "generated"` marks frames OmniMix synthesized (for example Wan2.2 bridge transitions). We use it for disclosure and in the editor pass.
 - `clipId` and `srcIn`/`srcOut` let us credit exactly the contributors whose footage appears in the winner.
 - `audio.trackOffsetS` says which part of the song the 3 minutes cover.
+- `recipe` (optional) names how the candidate was edited, for example `{ "key": "artist", "label": "Artist focus" }`.
+- A generated bridge that fails OmniMix's quality check is drawn as a luma fade and listed as a `cut`.
+
+### How OmniMix makes N different candidates
+
+One job analyses the clip pool once (ingest, clip-to-song sync, music analysis, SigLIP 2 shot features, Qwen3-VL-8B + LoRA tags per clip). Each candidate then plans its own edit from a recipe, in this order:
+
+| # | `recipe.key` | planner | what changes |
+|---|---|---|---|
+| 0 | `signature` | learned EditMixPlanner + coupler | the model's own cut |
+| 1 | `artist` | learned | shot choice biased toward clips Qwen3-VL tagged `performer`, high energy, sharp and steady |
+| 2 | `crowd` | rules (R4 cut grammar, seeded) | crowd, pyro, lasers, confetti; shorter shots (2–8 beats), more bridges |
+| 3 | `steady` | rules | clean footage (no blur, shake or overexposure), longer shots |
+| 4 | `everyone` | learned | the strongest shot diversity, so every contributor appears |
+
+From the sixth on, the list repeats with new seeds. A plan that shows the same clip on 60 % or more of the beats of an earlier candidate is re-planned with a new seed. In the first 3-candidate run the candidates shared 4–6 % of their beats.
 
 ## 6. Networking
 
-- OmniMix must reach `<public-s3>` (GET inputs, PUT outputs) and `<public-api>` (webhooks).
-- We must reach `OMNIMIX_URL`.
-- How the cluster reaches the Mac mini, and the reverse, is an open item in [INFRA.md](../INFRA.md#4-networking).
+- OmniMix must reach S3 (GET inputs, PUT outputs) and our webhook; we must reach `OMNIMIX_URL`.
+- For now this is an SSH tunnel from the machine that runs the API (`yarn omnimix:tunnel`, [INFRA.md §4](../INFRA.md#4-networking)). URLs for OmniMix are presigned for `OMNIMIX_S3_ENDPOINT` and the callback is `OMNIMIX_CALLBACK_URL`: both are the cluster's ends of the tunnel.
+- Without a callback URL the API works in polling mode. It reconciles every in-flight render with `GET /v1/jobs/{id}` every `OMNIMIX_POLL_S` anyway.
 
 ## 7. Mock
 
@@ -136,11 +164,11 @@ Send `candidate.ready` only after the PUT to S3 has succeeded.
 
 The real OmniMix can be swapped in by changing `OMNIMIX_URL`.
 
-## 8. Open questions for the OmniMix owner
+## 8. Answers from the OmniMix side (2026-12-12)
 
-1. Default and maximum number of candidates per job? Is there a wall-clock estimate per candidate (to set `OMNIMIX_TIMEOUT`)?
-2. Aspect: vertical 9:16 for Reels, or 16:9? Should it be a per-event setting?
-3. Track format preference (WAV 48 kHz?) and maximum length. Does OmniMix sync clips to the track itself, or should we pre-compute sync offsets (as `../crowdcut-sample/sync.py` does)?
-4. Can the EDL include `kind: "generated"` shots and source in/out points as above?
-5. Maximum clips per job, and minimum for a usable result?
-6. Can the cluster make outbound HTTPS calls to public hostnames, and can it expose an inbound endpoint (or does it need a tunnel or a pull model)?
+1. **Candidates and time:** 3 by default (`OMNIMIX_CANDIDATES`), at most 20. One job runs at a time on all 8 GPUs. Three 3-minute candidates from 24 clips took 11 min 18 s: about 2 min of analysis, then about 3 min per candidate (Wan bridges, ~130 s), with each final encode overlapping the next candidate's bridges. `OMNIMIX_TIMEOUT_MIN` defaults to 180.
+2. **Aspect:** 16:9 (1280×704, 24 fps), the format the bridge LoRA was trained and evaluated on. Vertical clips are centre-cropped.
+3. **Track:** any of WAV, FLAC, MP3, M4A, OGG or AAC. OmniMix beat-tracks the song and syncs clips to it itself (clips whose audio matches are anchored; the rest are free B-roll). The output covers about `targetDurationS` of the song's highest-energy section; the API caps `targetDurationS` at the song's length.
+4. **EDL:** yes. `generated` shots for Wan2.2 bridges, `srcIn`/`srcOut` per fan shot, plus `recipe`.
+5. **Clips:** the platform's `MIN_READY_CLIPS` (20) is the floor. OmniMix works from one clip, but variety between candidates needs a pool. No upper limit was hit with 27 clips.
+6. **Networking:** the cluster has no inbound route from us and no tailnet. The SSH tunnel above covers both directions.

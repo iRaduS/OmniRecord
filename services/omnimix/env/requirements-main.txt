@@ -1,0 +1,61 @@
+# T01 main venv (.venv, CPython 3.13). torch 2.6.0 from PyPI == CUDA 12.4 build (same binary line as whl/cu124).
+torch==2.6.0
+torchvision==0.21.0
+torchaudio==2.6.0
+# VideoX-Fun requirements.txt (gradio dropped: UI only; opencv-python -> opencv-python-headless; decord installed separately)
+Pillow
+einops
+safetensors
+timm
+tomesd
+librosa
+torchdiffeq
+torchsde
+datasets
+numpy
+scikit-image
+opencv-python-headless
+omegaconf
+sentencepiece
+albumentations
+imageio[ffmpeg]
+imageio[pyav]
+tensorboard
+beautifulsoup4
+ftfy
+func_timeout
+onnxruntime
+accelerate>=0.25.0
+diffusers>=0.30.1
+# transformers capped <4.58 for ACE-Step-1.5 (pyproject: >=4.51,<4.58); VideoX-Fun needs >=4.46.2
+transformers>=4.51.0,<4.58.0
+# OmniMix extras (T01 brief)
+peft
+pyloudnorm
+soundfile
+scenedetect
+pandas
+pyarrow
+scipy
+lpips
+pytest
+yt-dlp
+# ACE-Step-1.5 runtime/training deps (from its pyproject, minus gradio/fastapi/uvicorn UI, torchcodec, torchao, nano-vllm)
+loguru
+vector-quantize-pytorch
+numba
+toml
+diskcache
+modelscope
+lightning
+# lycoris-lora 4.x registers torch.library custom ops annotated with list[int], which torch 2.6 rejects
+# (acestep.handler import fails); 3.4.0 is the newest 3.x and imports fine.
+lycoris-lora<4
+typer-slim
+pytorch-wavelets
+pywavelets
+xxhash
+matplotlib
+# T01 brief extras (PyPI; installed after the block above)
+beat-this==1.1.0
+demucs==4.1.0

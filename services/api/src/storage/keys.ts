@@ -32,10 +32,15 @@ export const storageKeys = {
     `${eventPrefix(orgId, eventId)}/clips/${clipId.toLowerCase()}/thumb.jpg`,
   clipProxy: (orgId: string, eventId: string, clipId: string) =>
     `${eventPrefix(orgId, eventId)}/clips/${clipId.toLowerCase()}/proxy.mp4`,
+  candidateVideo: (orgId: string, eventId: string, renderId: string, candidateId: string) =>
+    `${eventPrefix(orgId, eventId)}/renders/${renderId.toLowerCase()}/candidates/${candidateId.toLowerCase()}.mp4`,
+  candidateEdl: (orgId: string, eventId: string, renderId: string, candidateId: string) =>
+    `${eventPrefix(orgId, eventId)}/renders/${renderId.toLowerCase()}/candidates/${candidateId.toLowerCase()}.edl.json`,
 };
 
 /** Presigned URL lifetimes (docs/ARCHITECTURE.md §8). */
 export const PRESIGN_TTL_S = {
   put: 30 * 60,
   get: 15 * 60,
+  omnimix: 24 * 60 * 60,
 } as const;

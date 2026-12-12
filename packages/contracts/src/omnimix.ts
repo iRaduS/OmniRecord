@@ -54,12 +54,15 @@ export const OmniMixJobStatusSchema = z.object({
   jobId: Uuid,
   status: z.enum(['queued', 'running', 'completed', 'failed', 'cancelled']),
   progress: z.number().min(0).max(1).optional(),
+  stage: z.string().nullish(),
   candidates: z
     .array(
       z.object({
         index: z.int().min(0),
         status: z.string(),
-        durationS: z.number().positive().optional(),
+        durationS: z.number().positive().nullish(),
+        width: z.int().positive().nullish(),
+        height: z.int().positive().nullish(),
       }),
     )
     .default([]),
@@ -127,5 +130,7 @@ export const EdlSchema = z.object({
       }),
     )
     .min(1),
+  /** How OmniMix built this candidate (its edit recipe), e.g. `{ key: 'artist', label: 'Artist focus' }`. */
+  recipe: z.object({ key: z.string(), label: z.string() }).optional(),
 });
 export type Edl = z.infer<typeof EdlSchema>;
