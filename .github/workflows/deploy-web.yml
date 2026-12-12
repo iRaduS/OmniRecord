@@ -1,0 +1,40 @@
+# Builds apps/web and deploys it to the Cloudflare Pages project "omnirecord"
+# (https://omnirecord.pages.dev) whenever the site or what it is built from changes on main.
+name: Deploy web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web/**
+      - packages/ui/**
+      - packages/config/**
+      - yarn.lock
+      - .nvmrc
+      - .github/workflows/deploy-web.yml
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy to Cloudflare Pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --frozen-lockfile --non-interactive
+      # No .env in CI, so VITE_ADMIN_URL falls back to its default in src/App.tsx.
+      - run: yarn workspace @omnirecord/web build
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy apps/web/dist --project-name=omnirecord --branch=main --commit-dirty=true
