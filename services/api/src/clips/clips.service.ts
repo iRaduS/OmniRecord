@@ -9,7 +9,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 
 const clipInclude = {
-  submission: { select: { contributors: { select: { name: true, isPrimary: true } } } },
+  submission: {
+    select: {
+      source: true,
+      contributors: { select: { name: true, isPrimary: true } },
+      uploadedBy: { select: { displayName: true } },
+    },
+  },
 } satisfies Prisma.ClipInclude;
 type ClipRow = Prisma.ClipGetPayload<{ include: typeof clipInclude }>;
 
@@ -19,7 +25,10 @@ export function initials(name: string): string {
   return letters.filter(Boolean).join('').toUpperCase() || '?';
 }
 
-/** Staff view of fan clips. Contributor details only reach members of the owning org. */
+/**
+ * Staff view of the event's clips: from fans, or added by an org member. Contributor details only
+ * reach members of the owning org.
+ */
 @Injectable()
 export class ClipsService {
   constructor(
@@ -125,6 +134,8 @@ export class ClipsService {
       thumbUrl:
         c.thumbKey && c.status === 'ready' ? (await this.storage.presignGet(c.thumbKey)).url : null,
       createdAt: c.createdAt.toISOString(),
+      source: c.submission.source,
+      addedBy: c.submission.uploadedBy?.displayName ?? null,
     };
   }
 }

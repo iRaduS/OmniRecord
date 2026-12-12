@@ -4,6 +4,7 @@
  */
 export * from './lib/cn';
 export * from './lib/format';
+export * from './lib/media';
 export * from './brand';
 export * from './components';
 export * from './charts';

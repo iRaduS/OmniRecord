@@ -3,8 +3,9 @@ import { ArtistLinksInputSchema, ArtistLinksSchema } from './artist-links';
 import { Uuid } from './common';
 import { JobTypeSchema } from './jobs';
 import { FanbaseFactsSchema, PersonaCardSchema } from './persona';
+import { PresignedPutSchema } from './public';
 import { CRITERIA, EvaluationStatusSchema, type Criterion } from './swarm';
-import { UPLOAD_LIMITS } from './upload';
+import { ClipFileInputSchema, UPLOAD_LIMITS } from './upload';
 
 /**
  * Staff endpoints (docs/API.md): request bodies and response shapes. The API validates bodies with
@@ -343,6 +344,10 @@ export const LinkActionBodySchema = z.object({ action: z.enum(['pause', 'resume'
 
 // ---------- Clips ----------
 
+/** `fan`: sent through the upload link. `organizer`: added by an org member from the dashboard. */
+export const SubmissionSourceSchema = z.enum(['fan', 'organizer']);
+export type SubmissionSource = z.infer<typeof SubmissionSourceSchema>;
+
 export const ClipSchema = z.object({
   id: z.string(),
   index: z.number().int(),
@@ -351,9 +356,13 @@ export const ClipSchema = z.object({
   status: MediaStatusSchema,
   rejectReason: z.string().nullable(),
   excluded: z.boolean(),
+  /** Fan clips only; an organizer's clip has no contributors. */
   contributorInitials: z.array(z.string()),
   thumbUrl: z.string().nullable(),
   createdAt: iso,
+  source: SubmissionSourceSchema.default('fan'),
+  /** The member who added an organizer clip (display name); null for fan clips. */
+  addedBy: z.string().nullable().default(null),
 });
 export type Clip = z.infer<typeof ClipSchema>;
 export const ClipPageSchema = z.object({
@@ -373,6 +382,25 @@ export const ClipMediaSchema = z.object({
   expiresAt: iso,
 });
 export const ExcludeClipBodySchema = z.object({ excluded: z.boolean() });
+
+/**
+ * Clips an org member adds from the dashboard (`POST /orgs/:orgId/events/:eventId/submissions`): the
+ * fan flow without link, consent or contributors. Same file rules; more files at once.
+ */
+export const AddClipsBodySchema = z.object({
+  files: z.array(ClipFileInputSchema).min(1).max(UPLOAD_LIMITS.maxClipsPerOrganizerUpload),
+});
+export type AddClipsBody = z.infer<typeof AddClipsBodySchema>;
+/** The organizer's submission and one presigned PUT per file, in the order the files were sent. */
+export const AddedClipsSchema = z.object({
+  submissionId: z.string(),
+  uploads: z.array(PresignedPutSchema),
+});
+export type AddedClips = z.infer<typeof AddedClipsSchema>;
+/** `POST …/submissions/:submissionId/complete`; answers with `SubmissionStatusSchema`. */
+export const CompleteAddedClipsBodySchema = z.object({
+  uploadedClipIds: z.array(Uuid).max(UPLOAD_LIMITS.maxClipsPerOrganizerUpload),
+});
 
 // ---------- Personas ----------
 

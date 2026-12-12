@@ -1,28 +1,3 @@
-/** Read a clip's duration on the device with a hidden <video>, before anything is uploaded. */
-export function readDuration(file: File): Promise<number | null> {
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(file);
-    const v = document.createElement('video');
-    v.preload = 'metadata';
-    v.muted = true;
-    const done = (d: number | null) => {
-      URL.revokeObjectURL(url);
-      v.removeAttribute('src');
-      v.load();
-      resolve(d);
-    };
-    v.onloadedmetadata = () => {
-      // Some phones report Infinity until the end is seeked to.
-      if (Number.isFinite(v.duration)) return done(v.duration);
-      v.currentTime = 1e7;
-      v.ontimeupdate = () => done(Number.isFinite(v.duration) ? v.duration : null);
-    };
-    v.onerror = () => done(null);
-    setTimeout(() => done(null), 8000);
-    v.src = url;
-  });
-}
-
 /** A short still from the clip for the disc thumbnail; null if the browser can't decode it. */
 export function readThumb(file: File): Promise<string | null> {
   return new Promise((resolve) => {

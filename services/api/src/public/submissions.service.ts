@@ -1,6 +1,9 @@
 import { Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import {
   UPLOAD_LIMITS,
+  type AddClipsBody,
+  type AddedClips,
+  type ClipFileInput,
   type CreateSubmissionBody,
   type CreatedSubmission,
   type LinkInfo,
@@ -13,8 +16,9 @@ import { randomUUID } from 'node:crypto';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import type { z } from 'zod';
 import { isBase62Token, randomSecret, safeEqual, sha256Hex } from '../common/crypto';
-import { ApiError, conflict } from '../common/errors';
+import { ApiError, conflict, notFound, storageNotConfigured } from '../common/errors';
 import { isUuid } from '../common/zod';
+import { EventsService } from '../events/events.service';
 import { eventCorrelation } from '../jobs/lifecycle';
 import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -34,9 +38,13 @@ const sessionGone = () =>
   new ApiError(404, 'not_found', 'This upload session expired. Add your clips again.');
 
 /**
- * Public fan endpoints. The link token opens the event card and creates submissions; afterwards a
- * short-lived submission token (stored hashed) covers complete, retry and status. Names, emails and
- * IPs never reach a log line; IPs are stored only as salted hashes.
+ * Submissions: a batch of clips, presigned PUTs straight to storage, then HEAD-verified and probed.
+ *
+ * - Fans (public endpoints): the link token opens the event card and creates submissions; afterwards
+ *   a short-lived submission token (stored hashed) covers complete, retry and status. Names, emails
+ *   and IPs never reach a log line; IPs are stored only as salted hashes.
+ * - Organizers (staff routes, org-scoped): an org member adds clips from the dashboard. Same files,
+ *   storage keys, checks, `media.probe` jobs and expiry; no link, consent or contributors.
  */
 @Injectable()
 export class SubmissionsService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -47,6 +55,7 @@ export class SubmissionsService implements OnApplicationBootstrap, OnModuleDestr
     private readonly storage: StorageService,
     private readonly jobs: JobsService,
     private readonly live: LiveService,
+    private readonly events: EventsService,
     @InjectPinoLogger(SubmissionsService.name) private readonly logger: PinoLogger,
   ) {}
 
@@ -111,25 +120,7 @@ export class SubmissionsService implements OnApplicationBootstrap, OnModuleDestr
     const submissionToken = randomSecret();
     const submissionId = randomUUID();
     const { orgId, eventId } = link;
-    const clips = body.files.map((f) => {
-      const id = randomUUID();
-      return {
-        id,
-        orgId,
-        eventId,
-        submissionId,
-        storageKey: storageKeys.clipOriginal(orgId, eventId, id, f.mime),
-        filename: f.filename,
-        mime: f.mime,
-        sizeBytes: BigInt(f.sizeBytes),
-      };
-    });
-    const uploads = await Promise.all(
-      clips.map(async (c): Promise<PresignedPut> => {
-        const put = await this.storage.presignPut(c.storageKey, c.mime);
-        return { clipId: c.id, putUrl: put.url, headers: put.headers };
-      }),
-    );
+    const { clips, uploads } = await this.newClips(orgId, eventId, submissionId, body.files);
     const now = new Date();
     await this.prisma.$transaction([
       this.prisma.submission.create({
@@ -171,63 +162,7 @@ export class SubmissionsService implements OnApplicationBootstrap, OnModuleDestr
     clipIds: string[],
   ): Promise<SubmissionStatus> {
     const sub = await this.authorize(id, token);
-    const wanted = new Set(clipIds);
-    const pending = sub.clips.filter((c) => wanted.has(c.id) && c.status === 'pending_upload');
-    const jobs: Job[] = [];
-    for (const clip of pending) {
-      const check = checkUploadedObject(
-        await this.storage.head(clip.storageKey),
-        Number(clip.sizeBytes),
-        UPLOAD_LIMITS.maxClipBytes,
-      );
-      if (!check.ok && check.reason === 'upload_missing') continue; // the fan can still retry it
-      if (!check.ok) {
-        await this.storage.remove([clip.storageKey]);
-        await this.prisma.clip.updateMany({
-          where: { id: clip.id, status: 'pending_upload' },
-          data: { status: 'rejected', rejectReason: check.reason },
-        });
-        continue;
-      }
-      const job = await this.prisma.$transaction(async (tx) => {
-        const moved = await tx.clip.updateMany({
-          where: { id: clip.id, status: 'pending_upload' },
-          data: { status: 'probing' },
-        });
-        if (moved.count !== 1) return null;
-        await tx.submission.updateMany({
-          where: { id: sub.id, status: 'pending_upload' },
-          data: { status: 'processing' },
-        });
-        return this.jobs.create(tx, {
-          type: 'media.probe',
-          orgId: sub.orgId,
-          refType: 'clip',
-          refId: clip.id,
-          correlationId: eventCorrelation(sub.eventId),
-          payload: {
-            kind: 'clip',
-            refId: clip.id,
-            storageKey: clip.storageKey,
-            thumbKey: storageKeys.clipThumb(sub.orgId, sub.eventId, clip.id),
-            proxyKey: storageKeys.clipProxy(sub.orgId, sub.eventId, clip.id),
-          },
-        });
-      });
-      if (job) jobs.push(job);
-    }
-    for (const job of jobs) await this.jobs.publish(job);
-    if (pending.length) {
-      this.live.emit(
-        sub.orgId,
-        sub.eventId,
-        ['clips', 'event'],
-        jobs.length ? { kind: 'clips_received', count: jobs.length } : undefined,
-      );
-      this.live.emitSubmission(sub.id);
-    }
-    if (jobs.length)
-      this.logger.info({ submissionId: sub.id, probes: jobs.length }, 'submission clips received');
+    await this.receive(sub, clipIds, { notify: true });
     return this.status(id, token);
   }
 
@@ -270,14 +205,188 @@ export class SubmissionsService implements OnApplicationBootstrap, OnModuleDestr
 
   async status(id: string, token: string | undefined): Promise<SubmissionStatus> {
     const sub = await this.authorize(id, token);
-    return {
-      clips: sub.clips.map((c) => ({
-        clipId: c.id,
-        status: c.status,
-        rejectReason: (c.rejectReason as SubmissionStatus['clips'][number]['rejectReason']) ?? null,
-        durationS: c.durationS,
-      })),
-    };
+    return toStatus(sub.clips);
+  }
+
+  // ---------- Organizer uploads (staff routes) ----------
+
+  /**
+   * Clips an org member adds from the dashboard: an `organizer` submission (no link, consent or
+   * contributors; `uploaded_by` is the member) with one presigned PUT per file, in order. The rest is
+   * the fan flow: complete, HEAD, `media.probe`, and the same expiry for clips that never arrive.
+   */
+  async createForOrganizer(
+    orgId: string,
+    eventId: string,
+    userId: string,
+    body: AddClipsBody,
+  ): Promise<AddedClips> {
+    await this.events.find(orgId, eventId);
+    if (!this.storage.configured) throw storageNotConfigured();
+    const submissionId = randomUUID();
+    const { clips, uploads } = await this.newClips(orgId, eventId, submissionId, body.files);
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.submission.create({
+        data: {
+          id: submissionId,
+          orgId,
+          eventId,
+          source: 'organizer',
+          uploadedById: userId,
+          expiresAt: new Date(now.getTime() + SUBMISSION_TTL_MS),
+        },
+      }),
+      this.prisma.clip.createMany({ data: clips }),
+      this.prisma.auditLog.create({
+        data: {
+          orgId,
+          actorId: userId,
+          action: 'clips.added',
+          entity: 'submission',
+          entityId: submissionId,
+          data: { clips: clips.length },
+        },
+      }),
+    ]);
+    this.logger.info(
+      {
+        eventId,
+        submissionId,
+        clips: clips.length,
+        source: 'organizer',
+        correlationId: eventCorrelation(eventId),
+      },
+      'submission created',
+    );
+    this.live.emit(orgId, eventId, ['clips', 'event']);
+    return { submissionId, uploads };
+  }
+
+  /**
+   * The organizer's `complete`: the same HEAD checks and `media.probe` jobs. Call it per file or
+   * once for all; clips already received are skipped. No `clips_received` toast for the team: the
+   * one uploading follows their own progress, and a toast per file would be noise.
+   */
+  async completeForOrganizer(
+    orgId: string,
+    eventId: string,
+    submissionId: string,
+    clipIds: string[],
+  ): Promise<SubmissionStatus> {
+    const sub = await this.prisma.submission.findFirst({
+      where: { id: submissionId, orgId, eventId, source: 'organizer' },
+      include: { clips: { orderBy: { createdAt: 'asc' } } },
+    });
+    if (!sub) throw notFound('This upload');
+    if (sub.status === 'expired' || sub.createdAt.getTime() + SUBMISSION_TTL_MS < Date.now())
+      throw new ApiError(410, 'submission_expired', 'This upload expired. Add the clips again.');
+    await this.receive(sub, clipIds, { notify: false });
+    const clips = await this.prisma.clip.findMany({
+      where: { submissionId: sub.id, orgId },
+      orderBy: { createdAt: 'asc' },
+    });
+    return toStatus(clips);
+  }
+
+  // ---------- Shared steps ----------
+
+  /** Clip rows for the files, each with a PUT presigned against S3_PUBLIC_ENDPOINT, in order. */
+  private async newClips(
+    orgId: string,
+    eventId: string,
+    submissionId: string,
+    files: ClipFileInput[],
+  ) {
+    const clips = files.map((f) => {
+      const id = randomUUID();
+      return {
+        id,
+        orgId,
+        eventId,
+        submissionId,
+        storageKey: storageKeys.clipOriginal(orgId, eventId, id, f.mime),
+        filename: f.filename,
+        mime: f.mime,
+        sizeBytes: BigInt(f.sizeBytes),
+      };
+    });
+    const uploads = await Promise.all(
+      clips.map(async (c): Promise<PresignedPut> => {
+        const put = await this.storage.presignPut(c.storageKey, c.mime);
+        return { clipId: c.id, putUrl: put.url, headers: put.headers };
+      }),
+    );
+    return { clips, uploads };
+  }
+
+  /**
+   * HEADs each named clip still `pending_upload`: a missing object stays pending (it can still
+   * arrive), an oversized or truncated one is rejected and deleted, the rest moves to `probing` with
+   * a `media.probe` job (row first, then publish). Idempotent.
+   */
+  private async receive(
+    sub: { id: string; orgId: string; eventId: string; clips: Clip[] },
+    clipIds: string[],
+    opts: { notify: boolean },
+  ): Promise<void> {
+    const wanted = new Set(clipIds);
+    const pending = sub.clips.filter((c) => wanted.has(c.id) && c.status === 'pending_upload');
+    const jobs: Job[] = [];
+    for (const clip of pending) {
+      const check = checkUploadedObject(
+        await this.storage.head(clip.storageKey),
+        Number(clip.sizeBytes),
+        UPLOAD_LIMITS.maxClipBytes,
+      );
+      if (!check.ok && check.reason === 'upload_missing') continue; // it can still be sent again
+      if (!check.ok) {
+        await this.storage.remove([clip.storageKey]);
+        await this.prisma.clip.updateMany({
+          where: { id: clip.id, status: 'pending_upload' },
+          data: { status: 'rejected', rejectReason: check.reason },
+        });
+        continue;
+      }
+      const job = await this.prisma.$transaction(async (tx) => {
+        const moved = await tx.clip.updateMany({
+          where: { id: clip.id, status: 'pending_upload' },
+          data: { status: 'probing' },
+        });
+        if (moved.count !== 1) return null;
+        await tx.submission.updateMany({
+          where: { id: sub.id, status: 'pending_upload' },
+          data: { status: 'processing' },
+        });
+        return this.jobs.create(tx, {
+          type: 'media.probe',
+          orgId: sub.orgId,
+          refType: 'clip',
+          refId: clip.id,
+          correlationId: eventCorrelation(sub.eventId),
+          payload: {
+            kind: 'clip',
+            refId: clip.id,
+            storageKey: clip.storageKey,
+            thumbKey: storageKeys.clipThumb(sub.orgId, sub.eventId, clip.id),
+            proxyKey: storageKeys.clipProxy(sub.orgId, sub.eventId, clip.id),
+          },
+        });
+      });
+      if (job) jobs.push(job);
+    }
+    for (const job of jobs) await this.jobs.publish(job);
+    if (pending.length) {
+      this.live.emit(
+        sub.orgId,
+        sub.eventId,
+        ['clips', 'event'],
+        opts.notify && jobs.length ? { kind: 'clips_received', count: jobs.length } : undefined,
+      );
+      this.live.emitSubmission(sub.id);
+    }
+    if (jobs.length)
+      this.logger.info({ submissionId: sub.id, probes: jobs.length }, 'submission clips received');
   }
 
   /** Cleanup job: submissions past `expires_at` lose the clips that never arrived. */
@@ -347,4 +456,15 @@ export class SubmissionsService implements OnApplicationBootstrap, OnModuleDestr
       throw new ApiError(503, 'consent_missing', 'Uploads are not available right now.', true);
     return consent;
   }
+}
+
+function toStatus(clips: Clip[]): SubmissionStatus {
+  return {
+    clips: clips.map((c) => ({
+      clipId: c.id,
+      status: c.status,
+      rejectReason: (c.rejectReason as SubmissionStatus['clips'][number]['rejectReason']) ?? null,
+      durationS: c.durationS,
+    })),
+  };
 }

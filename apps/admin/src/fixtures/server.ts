@@ -6,6 +6,8 @@
  */
 import { ApiFailure } from '../api/client';
 import {
+  AddClipsBodySchema,
+  CompleteAddedClipsBodySchema,
   CreateEventBodySchema,
   PatchArtistBodySchema,
   TRACK_UPLOAD_LIMITS,
@@ -79,6 +81,18 @@ interface EventRow {
   selectedCandidateId: string | null;
 }
 
+/** A clip someone on the team added from the dashboard; checked on the clock like the analyzer. */
+interface AddedClip {
+  id: string;
+  submissionId: string;
+  filename: string;
+  durationS: number;
+  status: 'pending_upload' | 'probing';
+  createdAt: number;
+  /** Clock time (ms) at which the simulated check finishes; set once the upload completes. */
+  readyAt?: number;
+}
+
 interface State {
   events: EventRow[];
   excluded: Record<string, boolean>;
@@ -88,6 +102,8 @@ interface State {
   orgs?: { id: string; name: string; role: OrgRole }[];
   members?: Record<string, Member[]>;
   invites?: Record<string, Invitation[]>;
+  /** Clips added from the dashboard, per event. */
+  added?: Record<string, AddedClip[]>;
 }
 
 const now = () => Date.now();
@@ -424,8 +440,34 @@ function clipsFor(eventId: string): Clip[] {
       // Generated stand-in stills (design/brand/PROMPTS.md); a clip still being checked has no thumbnail yet.
       thumbUrl: isProbing ? null : `/demo/clip-${(i % 10) + 1}.webp`,
       createdAt: isoAgo((total - i) * 60_000),
+      source: 'fan',
+      addedBy: null,
     };
-  });
+  }).concat(addedClipsFor(eventId, total));
+}
+
+/** The team's own clips after the fans' ones. Like the API, clips still uploading aren't listed. */
+function addedClipsFor(eventId: string, before: number): Clip[] {
+  return (state.added?.[eventId] ?? [])
+    .filter((a) => a.status !== 'pending_upload')
+    .map((a, i): Clip => {
+      const ready = a.readyAt !== undefined && now() >= a.readyAt;
+      const n = before + i + 1;
+      return {
+        id: a.id,
+        index: n,
+        filename: a.filename,
+        durationS: ready ? a.durationS : null,
+        status: ready ? 'ready' : 'probing',
+        rejectReason: null,
+        excluded: !!state.excluded[`${eventId}:${a.id}`],
+        contributorInitials: [],
+        thumbUrl: ready ? `/demo/clip-${(n % 10) + 1}.webp` : null,
+        createdAt: new Date(a.createdAt).toISOString(),
+        source: 'organizer',
+        addedBy: USER.displayName,
+      };
+    });
 }
 
 /* ---------- Renders: a clock-driven simulation for live renders ---------- */
@@ -733,8 +775,9 @@ function summary(e: EventRow): EventDetail {
       clips: clips.length,
       readyClips: clips.filter((c) => c.status === 'ready' && !c.excluded).length,
       excludedClips: excluded,
-      submissions: Math.round(clips.length * 0.7),
-      contributors: Math.round(clips.length * 0.68),
+      // Fans' visits only; clips the team added aren't submissions on this count.
+      submissions: Math.round(clips.filter((c) => c.source === 'fan').length * 0.7),
+      contributors: Math.round(clips.filter((c) => c.source === 'fan').length * 0.68),
     },
     tracks: e.tracks,
     link: e.link ? { id: e.link.id, status: e.link.status } : null,
@@ -771,7 +814,8 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
     | 'artistId'
     | 'userId'
     | 'invitationId'
-    | 'trackId',
+    | 'trackId'
+    | 'submissionId',
     string
   >;
   const m = (pattern: string): Params | null => {
@@ -1037,6 +1081,56 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
         (exc === null || String(c.excluded) === exc),
     );
     return { items, total: items.length, nextCursor: null };
+  }
+  if (method === 'POST' && (r = m('/orgs/:orgId/events/:eventId/submissions'))) {
+    ev(r.eventId);
+    const parsed = AddClipsBodySchema.safeParse(body);
+    if (!parsed.success)
+      fail(400, 'invalid_request', parsed.error.issues[0]?.message ?? 'Invalid.');
+    const submissionId = crypto.randomUUID();
+    const fresh = parsed.data.files.map((f): AddedClip => ({
+      id: crypto.randomUUID(),
+      submissionId,
+      filename: f.filename,
+      durationS: f.clientDurationS,
+      status: 'pending_upload',
+      createdAt: now(),
+    }));
+    state.added ??= {};
+    state.added[r.eventId] = [...(state.added[r.eventId] ?? []), ...fresh];
+    save();
+    return {
+      submissionId,
+      uploads: fresh.map((a, i) => ({
+        clipId: a.id,
+        putUrl: 'fixture://clip',
+        headers: { 'Content-Type': parsed.data.files[i]!.mime },
+      })),
+    };
+  }
+  if (
+    method === 'POST' &&
+    (r = m('/orgs/:orgId/events/:eventId/submissions/:submissionId/complete'))
+  ) {
+    const parsed = CompleteAddedClipsBodySchema.safeParse(body);
+    if (!parsed.success)
+      fail(400, 'invalid_request', parsed.error.issues[0]?.message ?? 'Invalid.');
+    const mine = (state.added?.[r.eventId] ?? []).filter((a) => a.submissionId === r!.submissionId);
+    if (!mine.length) fail(404, 'not_found', 'This upload does not exist.');
+    for (const a of mine)
+      if (a.status === 'pending_upload' && parsed.data.uploadedClipIds.includes(a.id)) {
+        a.status = 'probing';
+        a.readyAt = now() + 2500 + Math.random() * 2500;
+      }
+    save();
+    return {
+      clips: mine.map((a) => ({
+        clipId: a.id,
+        status: a.status === 'pending_upload' ? 'pending_upload' : 'probing',
+        rejectReason: null,
+        durationS: null,
+      })),
+    };
   }
   if (method === 'PATCH' && (r = m('/orgs/:orgId/clips/:clipId'))) {
     const e =

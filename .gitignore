@@ -30,3 +30,6 @@ __pycache__/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# local demo media (scraped clips, songs, zips): never committed
+demo-media/

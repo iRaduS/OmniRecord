@@ -29,6 +29,7 @@ export function Toaster() {
           icon: '[&_svg]:size-5',
           success: '[&_[data-icon]]:text-success',
           error: '[&_[data-icon]]:text-destructive',
+          warning: '[&_[data-icon]]:text-warning',
           actionButton:
             'ml-auto inline-flex h-11 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover',
           cancelButton:

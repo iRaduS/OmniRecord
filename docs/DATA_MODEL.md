@@ -58,7 +58,7 @@ erDiagram
 | `tracks` | id, org_id, event_id, storage_key, filename, mime, size_bytes, duration_s, sha256, status `media_status`, reject_reason, created_at | up to 4 per event, index (event_id); at least one is needed before the link is published |
 | `upload_links` | id, org_id, event_id, token_hash (unique), token_enc, token_prefix, status `link_status`, opens_at, closes_at, max_submissions, created_by, created_at | lookup by `sha256(token)`; `token_enc` (AES-GCM) lets members show the QR again |
 | `consent_versions` | id, version (unique), text, created_at | immutable once used |
-| `submissions` | id, org_id, event_id, upload_link_id, status `submission_status`, consent_version_id, consent_accepted_at, ip_hash, user_agent, upload_token_hash, expires_at, created_at | `expires_at` = created + 1 h until completed |
+| `submissions` | id, org_id, event_id, source `submission_source`, upload_link_id, status `submission_status`, consent_version_id, consent_accepted_at, uploaded_by → users (nullable), ip_hash, user_agent, upload_token_hash, expires_at, created_at | `expires_at` = created + 1 h until completed. `fan`: through a link, with consent and contributors (a CHECK keeps link and consent required). `organizer`: clips a member added from the dashboard; no link, consent or contributors, `uploaded_by` is the member |
 | `contributors` | id, org_id, submission_id, name, email (lowercased), is_primary, created_at | exactly one primary per submission |
 | `clips` | id, org_id, event_id, submission_id, storage_key, filename, mime, size_bytes, duration_s, width, height, fps, rotation, video_codec, has_audio, sha256, thumb_key, proxy_key, status `media_status`, reject_reason, excluded, excluded_by, created_at | index (event_id, status, excluded) |
 
@@ -97,6 +97,7 @@ erDiagram
 | `persona_status` | `pending, ready, fallback, failed` (the API reports `pending` with no ingestion request and no set as `none`: ingestion starts from the Personas tab) |
 | `link_status` | `active, paused, revoked` |
 | `submission_status` | `pending_upload, processing, done, expired` |
+| `submission_source` | `fan, organizer` |
 | `media_status` | `pending_upload, uploaded, probing, ready, rejected` |
 | `render_status` | `queued, submitted, running, completed, failed, cancelled` |
 | `candidate_status` | `expected, received, analyzing, perceiving, scoring, scored, failed` |

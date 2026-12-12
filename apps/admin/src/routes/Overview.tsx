@@ -264,7 +264,12 @@ export default function Overview() {
         <Stat
           label="Clips"
           value={event.counts.clips}
-          why={<p>Every clip fans sent through the link, ready, checking or rejected.</p>}
+          why={
+            <p>
+              Every clip fans sent through the link or your team added on the Clips tab: ready,
+              checking or rejected.
+            </p>
+          }
         />
         <Stat
           label="Ready clips"

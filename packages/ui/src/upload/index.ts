@@ -6,3 +6,4 @@ export { Mark } from '../brand/Mark';
 export { MARK_PATH, MARK_PATH_SMALL, discPieces } from '../brand/geometry';
 export { cx } from '../lib/cx';
 export { fmtSecondsProse, fmtSeconds, initials, plural } from '../lib/format';
+export { readDuration } from '../lib/media';

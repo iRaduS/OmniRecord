@@ -4,7 +4,10 @@ import { z } from 'zod';
 import { api, errorMessage } from './client';
 import { isLive } from './liveState';
 import {
+  AddClipsBodySchema,
+  AddedClipsSchema,
   AuthOptionsSchema,
+  CompleteAddedClipsBodySchema,
   CreateInvitationResultSchema,
   InvitationListSchema,
   MemberListSchema,
@@ -27,9 +30,11 @@ import {
   RenderListSchema,
   RenderProgressSchema,
   SelectionSchema,
+  SubmissionStatusSchema,
   UploadLinkListSchema,
   UploadLinkSchema,
   ClipSchema,
+  type AddClipsBody,
   type ArtistLinksInput,
   type Clip,
   type CreateEventBody,
@@ -375,6 +380,31 @@ export const completeTrackUpload = (org: string, ev: string, trackId: string) =>
 
 export const removeTrack = (org: string, ev: string, trackId: string) =>
   api(z.null(), 'DELETE', `/orgs/${org}/events/${ev}/tracks/${trackId}`);
+
+/**
+ * Clips the organizer adds: an organizer submission with one presigned PUT per file (in order), then
+ * `complete` per file once it is in storage. Request bodies go through the same schemas as the API's.
+ */
+export const addClips = (org: string, ev: string, body: AddClipsBody) =>
+  api(
+    AddedClipsSchema,
+    'POST',
+    `/orgs/${org}/events/${ev}/submissions`,
+    AddClipsBodySchema.parse(body),
+  );
+
+export const completeAddedClips = (
+  org: string,
+  ev: string,
+  submissionId: string,
+  uploadedClipIds: string[],
+) =>
+  api(
+    SubmissionStatusSchema,
+    'POST',
+    `/orgs/${org}/events/${ev}/submissions/${submissionId}/complete`,
+    CompleteAddedClipsBodySchema.parse({ uploadedClipIds }),
+  );
 
 export const useClipMedia = (org: string, clipId: string | null) =>
   useQuery({
