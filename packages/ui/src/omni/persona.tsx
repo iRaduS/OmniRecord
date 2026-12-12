@@ -16,6 +16,8 @@ export interface PersonaCardData {
   tagline: string;
   /** 0–1 */
   weight: number;
+  /** Share of the fan base from ingestion, 0–1. Shown as "of fans"; falls back to `weight`. */
+  fanShare?: number;
   slot: PersonaSlot;
   enabled: boolean;
   hooksThatWork: string[];
@@ -81,7 +83,9 @@ export function PersonaCard({
         <PersonaSigil personaKey={p.key} slot={p.slot} size={40} />
         <div className="flex min-w-0 flex-1 flex-col">
           <h3 className="font-display text-display-xs font-bold font-wider">{p.name}</h3>
-          <p className="text-sm text-muted-foreground tabular">{pct(p.weight)} of fans</p>
+          <p className="text-sm text-muted-foreground tabular">
+            {pct(p.fanShare ?? p.weight)} of fans
+          </p>
           {p.platformShares ? (
             <p className="text-xs text-muted-foreground tabular">
               {Object.entries(p.platformShares)

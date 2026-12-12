@@ -37,7 +37,7 @@ In the root `.env`. The rest, with their defaults, are in `settings.py`.
 |---|---|
 | `YOUTUBE_API_KEY` | from a Google Cloud project with the YouTube Data API v3 turned on |
 | `ANON_SALT` | turns commenter ids into hashes; any long random text, but keep it the same |
-| `REVIEW_BACKEND` | `codex`: the local Codex CLI with its own sign-in, only when the analyzer runs on the host. `anthropic`: needs `ANTHROPIC_API_KEY`, also works in containers |
+| `REVIEW_BACKEND` | `codex`: the local Codex CLI with its own sign-in, only when the analyzer runs on the host. `anthropic`: needs `ANTHROPIC_API_KEY`. `openai`: needs `OPENAI_API_KEY`, default model `gpt-6-luna`. Both also work in containers |
 | `REVIEW_MODEL` | empty for the backend's default |
 | `REVIEW_PEOPLE` | how many people the AI reads from each platform, picked at random; 0 reads everyone |
 | `TIKTOK_SOURCE`, `INSTAGRAM_SOURCE` | `apify` also reads the artist's page there with a scraping service, for the demo only ([ADR-0010](../../../../../../docs/decisions/0010-tiktok-through-a-scraper-for-the-demo.md)); `off` by default |

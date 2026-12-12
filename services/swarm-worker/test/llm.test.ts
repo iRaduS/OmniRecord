@@ -175,6 +175,20 @@ describe('openai-compatible backend', () => {
     assert.deepEqual(result.usage, { inputTokens: 120, outputTokens: 30 });
   });
 
+  it('uses the OpenAI token limit field and a default effort when configured', () => {
+    const provider = new OpenAiCompatibleProvider({
+      ...config,
+      tokenLimitParam: 'max_completion_tokens',
+      effort: 'low',
+    });
+    const body = provider.body(request, 'gpt-6-luna');
+    assert.equal(body.max_completion_tokens, 500);
+    assert.equal('max_tokens' in body, false);
+    assert.equal(body.reasoning_effort, 'low');
+    // A call that sets its own effort keeps it.
+    assert.equal(provider.body({ ...request, effort: 'high' }, 'm').reasoning_effort, 'high');
+  });
+
   it('puts the schema in the prompt when the backend cannot enforce it, and sends images', () => {
     const provider = new OpenAiCompatibleProvider({
       ...config,

@@ -46,9 +46,10 @@ class ScraperSettings(BaseSettings):
     apify_max_usd_per_run: float = Field(default=0.75, gt=0)
     apify_time_limit_s: float = Field(default=300, gt=0)
 
-    review_backend: Literal["codex", "anthropic"] = "codex"
+    review_backend: Literal["codex", "anthropic", "openai"] = "codex"
     review_model: str | None = None
     anthropic_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
     # How many people the AI reads from each platform, picked at random. 0 reads everyone.
     review_people: int = Field(default=300, ge=0)
     review_people_per_call: int = Field(default=25, ge=1)

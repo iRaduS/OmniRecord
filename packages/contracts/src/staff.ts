@@ -372,7 +372,15 @@ export const ExcludeClipBodySchema = z.object({ excluded: z.boolean() });
 
 // ---------- Personas ----------
 
-export const PersonaSchema = PersonaCardSchema.extend({ id: z.string(), enabled: z.boolean() });
+export const PersonaSchema = PersonaCardSchema.extend({
+  id: z.string(),
+  enabled: z.boolean(),
+  /**
+   * The persona's share of the fan base, as ingestion found it (0–1). `weight` starts here and the
+   * organizer may change it; this stays.
+   */
+  fanShare: z.number().min(0).max(1).optional(),
+});
 export type Persona = z.infer<typeof PersonaSchema>;
 export const IngestionRequestSummarySchema = z.object({
   id: z.string(),

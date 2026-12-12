@@ -22,6 +22,10 @@ export interface OpenAiCompatibleConfig {
   structuredOutput: 'native' | 'prompt';
   concurrency: number;
   retries: number;
+  /** Which field carries the output limit: OpenAI's newer models refuse `max_tokens`. */
+  tokenLimitParam?: 'max_tokens' | 'max_completion_tokens';
+  /** Reasoning effort for calls that set none. */
+  effort?: 'low' | 'medium' | 'high';
 }
 
 export interface OpenAiCompatibleDeps {
@@ -121,7 +125,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
         { role: 'system', content: system },
         { role: 'user', content },
       ],
-      max_tokens: request.maxTokens,
+      [this.config.tokenLimitParam ?? 'max_tokens']: request.maxTokens,
       ...(native && request.schema
         ? {
             response_format: {
@@ -134,7 +138,9 @@ export class OpenAiCompatibleProvider implements LlmProvider {
             },
           }
         : {}),
-      ...(request.effort ? { reasoning_effort: request.effort } : {}),
+      ...((request.effort ?? this.config.effort)
+        ? { reasoning_effort: request.effort ?? this.config.effort }
+        : {}),
     };
   }
 
