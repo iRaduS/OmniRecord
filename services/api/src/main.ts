@@ -17,7 +17,13 @@ async function bootstrap(): Promise<void> {
   const env = app.get<ApiEnv>(API_ENV);
 
   app.setGlobalPrefix('v1');
-  app.enableCors({ origin: env.APP_ORIGINS, credentials: true });
+  // @fastify/cors allows only GET, HEAD and POST unless told otherwise; the admin PATCHes clips,
+  // personas, links and artists.
+  app.enableCors({
+    origin: env.APP_ORIGINS,
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'],
+  });
   app.enableShutdownHooks();
 
   const document = SwaggerModule.createDocument(
