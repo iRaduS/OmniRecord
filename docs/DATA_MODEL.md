@@ -51,7 +51,7 @@ erDiagram
 
 | Table | Columns | Notes |
 |---|---|---|
-| `artists` | id, org_id, name, handles jsonb `{instagram, tiktok, youtube, spotify}`, created_at | one artist per event in the POC |
+| `artists` | id, org_id, name, handles jsonb `{youtube, instagram, tiktok, spotify}`, created_at | one artist per event in the POC; the dashboard sets `youtube`, `instagram` and `tiktok` as full profile URLs, validated per platform (`checkArtistLink` in contracts) |
 | `events` | id, org_id, artist_id, title, venue, city, starts_at, status `event_status`, persona_status `persona_status`, swarm_config jsonb, selected_candidate_id (nullable), selected_by, selected_at, created_by, created_at, updated_at | index (org_id, status) |
 | `tracks` | id, org_id, event_id (unique), storage_key, filename, mime, size_bytes, duration_s, sha256, status `media_status`, reject_reason, created_at | required before the link can be published |
 | `upload_links` | id, org_id, event_id, token_hash (unique), token_enc, token_prefix, status `link_status`, opens_at, closes_at, max_submissions, created_by, created_at | lookup by `sha256(token)`; `token_enc` (AES-GCM) lets members show the QR again |
@@ -82,7 +82,7 @@ erDiagram
 
 | Table | Columns | Notes |
 |---|---|---|
-| `jobs` | id, org_id, type, status `job_status`, correlation_id, ref_type, ref_id, attempts, last_error, payload jsonb, created_at, started_at, finished_at | source of truth behind every RabbitMQ message |
+| `jobs` | id, org_id, type, status `job_status`, correlation_id, ref_type, ref_id, attempts, last_error, payload jsonb, result jsonb, published_at, created_at, started_at, finished_at | source of truth behind every RabbitMQ message; `published_at` is set once RabbitMQ confirmed the message, and the sweeper republishes `queued` rows without it |
 | `webhook_events` | id, source `omnimix \| ingestion`, external_event_id, type, payload jsonb, received_at, processed_at | unique (source, external_event_id) |
 | `audit_log` | id, org_id, actor_id, action, entity, entity_id, data jsonb, at | exclusions, selections, config and link changes |
 
@@ -92,7 +92,7 @@ erDiagram
 |---|---|
 | `org_role` | `owner, admin, member` |
 | `event_status` | `draft, collecting, rendering, scoring, review, completed, failed` |
-| `persona_status` | `pending, ready, fallback, failed` |
+| `persona_status` | `pending, ready, fallback, failed` (the API reports `pending` with no ingestion request and no set as `none`: ingestion starts from the Personas tab) |
 | `link_status` | `active, paused, revoked` |
 | `submission_status` | `pending_upload, processing, done, expired` |
 | `media_status` | `pending_upload, uploaded, probing, ready, rejected` |
