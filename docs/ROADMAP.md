@@ -2,12 +2,12 @@
 
 Hackathon POC. Each milestone ends in something demoable, with mocks standing in for anything not ready yet. That way the full flow works end to end from M3 onward, whatever the state of OmniMix-1 and ingestion.
 
-## Where we are (2026-12-12)
+## Where we are (2026-12-12, evening)
 
-- **Done:** foundations (M0, apart from the job-row lifecycle and the shared environment), plus the whole design track: the Encore identity, the `packages/ui` design system and all three frontends.
-- **Frontends:** they run on an in-browser demo backend (the fictional Selene Arcade event). `VITE_USE_FIXTURES=true` turns it on, and the admin also has a switch in its top bar. The presentation site is live at <https://omnirecord.pages.dev>.
-- **The gap is the backend.** The API serves only `/v1/health`. The frontends already call the endpoints in [API.md](API.md), and their fixture servers (`apps/admin/src/fixtures/server.ts`, `apps/upload/src/fixtures.ts`) are a working spec of every response.
-- **Next:** build M1 and M2 in the API so the admin and upload apps run on real data. Build the swarm core (M4) alongside, since it doesn't depend on the API. See [Next up](#next-up).
+- **Merged into `main`:** the API's organizer and fan flows (M1 + M2), the analyzer's `media.probe` plus the in-repo ingestion host with a stub, and the swarm core (FEO maths, LLM layer, persona agents, editor pass).
+- **Running on real data:** sign in → create an event with the artist's links → upload the song → Build personas → upload link and QR → a fan uploads from the phone page → the clip is probed and shows in the dashboard. The [end-to-end run](#end-to-end-run-2026-12-12) walked through all of it in Chrome.
+- **Not wired yet:** Generate, renders and results (M3, and the database side of M4). The Renders and Results screens still run only on demo data (the admin's top-bar switch).
+- **Next:** M3 with the OmniMix mock, then connecting the swarm consumers to the database. See [Next up](#next-up).
 
 ## Workstreams
 
@@ -15,24 +15,25 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 |---|---|---|---|
 | Infra: RustFS on the Mac mini, shared environment (Postgres, RabbitMQ), Tailscale, public tunnel | Alexandru | — | RustFS done; shared environment and tunnel open |
 | Design: identity, `packages/ui`, presentation site | Alexandru (design sessions) | — | done; see [DESIGN.md](DESIGN.md) |
-| Platform: api (auth, orgs, events, uploads), admin, upload, contracts, db | Alexandru (+ helpers) | Infra | frontends built on demo data; API not started |
-| Swarm: analyzer, swarm-worker, llm-bridge | Alexandru (+ helpers) | Platform M0, contracts | skeleton only |
+| Platform: api (auth, orgs, events, uploads), admin, upload, contracts, db | Alexandru (+ helpers) | Infra | M1 + M2 done; M3 (renders) next |
+| Swarm: analyzer, swarm-worker, llm-bridge | Alexandru (+ helpers) | Platform M0, contracts | probe and swarm core done; `candidate.analyze`, consumers on the database and the llm-bridge open |
 | OmniMix-1 HTTP service | OmniMix colleague | [contracts/omnimix.md](contracts/omnimix.md) | external |
-| Ingestion: scraping scripts (YouTube, Instagram, TikTok) → persona cards | ingestion colleague | the host in `services/analyzer` ([contracts/ingestion.md](contracts/ingestion.md)) | scripts land in the repo; host being built |
+| Ingestion: scraping scripts (YouTube, Instagram, TikTok) → persona cards | ingestion colleague | the host in `services/analyzer` ([contracts/ingestion.md](contracts/ingestion.md)) | host and stub merged; the colleague fills in `build_personas` in `services/analyzer/src/analyzer/ingestion/scrapers/pipeline.py` |
 
 ## Milestones
 
 ### M0: Foundations
 - [x] Monorepo skeleton: workspaces, tsconfig/eslint/prettier, `packages/config`
 - [x] `packages/contracts` with the first schemas (persona card, verdict, OmniMix job and webhooks, ingestion webhooks), plus JSON Schema export
-- [x] `packages/db`: Prisma schema from [DATA_MODEL.md](DATA_MODEL.md), first migration, seed (consent version; demo org still to add)
+- [x] `packages/db`: Prisma schema from [DATA_MODEL.md](DATA_MODEL.md), migrations, seed (consent version, demo org and organizer)
 - [x] Queue package shared by api and swarm-worker: topology (jobs, retry, dlx, events exchanges), publish, consume with retry and dead-letter
-- [ ] Job-row lifecycle around consumers (running/done/failed, idempotent skip) and the republish sweeper
-- [x] `infra/docker-compose.yml`: postgres + rabbitmq always on, `app` and `mocks` profiles (no storage: S3 is external)
+- [x] Job-row lifecycle (row before publish, running/done/failed, idempotent on repeats) and the republish sweeper, in the API's jobs module
+- [x] `infra/docker-compose.yml`: postgres + rabbitmq always on, `app` and `mocks` profiles (no storage: S3 is external); the analyzer runs as two services (`media.probe` and `ingestion.request`)
 - [ ] Shared environment on the Mac mini: Postgres + RabbitMQ bound to the Tailscale IP, nightly `pg_dump`
 - [x] RustFS on the Mac mini, set up by a separate session with [setup/rustfs-mac-mini.md](setup/rustfs-mac-mini.md); endpoints in `.env.example` and INFRA §5
 - [ ] Teammates accept the Tailscale share and run the health check; public HTTPS for S3 (Funnel on :10000) before the demo
 - [x] CI: typecheck, lint, format, test, build, plus ruff and pytest for the analyzer; green on GitHub
+- [ ] CI: a Postgres service, so the cross-tenant API tests run there too (they skip in CI today)
 - [x] Deploy: `apps/web` to Cloudflare Pages on every push to `main` that touches it (`.github/workflows/deploy-web.yml`)
 
 ### D: Identity and frontends (done)
@@ -43,35 +44,41 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 - [x] `apps/admin`: sign-in, org home, events list, and per event: overview checklist, upload link with QR (SVG and PNG), clips grid (play, exclude), personas (enable, weight, facts), renders with Swarm progress and retry, results (top-K, FEO breakdown, retention, verdicts, pick with undo, credits), jobs
 - [x] `apps/upload`: Preact, always dark, phone first: event card, contributors (group), consent, picker with the client-side 15 s check, per-file progress and retry, ✓/✗ screen; 45.8 KB initial JS gzip
 - [x] axe: no violations on the tested screens, light and dark
-- [ ] Still missing: create-event form, track upload, Swarm settings (`swarmConfig`), submission-token renewal on the fan page, a VoiceOver pass
+- [x] Create-event form (with the artist's YouTube, Instagram and TikTok links) and song upload
+- [ ] Still missing: Swarm settings (`swarmConfig`), submission-token renewal on the fan page, a VoiceOver pass
 
-### M1: Organizer basics
-- [ ] contracts: move the response schemas from `apps/admin/src/api/schemas.ts` and `apps/upload/src/api.ts` into `packages/contracts`, so the API and the apps validate with the same schema
-- [ ] api: auth module (signup, login, refresh rotation with reuse detection, logout, `/me`), orgs, members, `OrgGuard` + cross-tenant tests; demo org in the seed
-- [ ] api: artists, events, track upload (presign → complete → `media.probe`)
-- [ ] api: upload links (token, hash, encryption, pause/resume/revoke as the admin sends them)
-- [ ] analyzer: `media.probe` (ffprobe, thumb, proxy) for clips and tracks
-- [ ] admin: create-event form and track upload (the rest of M1's screens are built; switch them off demo data and check each against the API)
+### M1: Organizer basics (done)
+- [x] contracts: the staff and public response schemas live in `packages/contracts` (`staff.ts`, `public.ts`); the API and both apps validate with them
+- [x] api: auth (signup, login, refresh rotation with reuse detection, logout, `/me`), orgs, members, `OrgGuard` + cross-tenant tests; demo org in the seed
+- [x] api: artists (links validated per platform), events, song upload (presign → complete → `media.probe`)
+- [x] api: upload links (token hashed and encrypted, pause/resume/revoke)
+- [x] analyzer: `media.probe` (ffprobe, thumb, proxy for clips, normalized audio for songs)
+- [x] admin: create-event form and song upload; every M1 screen checked against the real API
 
-### M2: Fan upload
-- [ ] api: public link card, create submission (contributors, consent, presigned PUTs), complete, status, retry
-- [ ] upload app: run against the real API end to end from a phone (the UI is built)
-- [ ] api: rate limits, submission expiry + cleanup job
-- [ ] api: clips grid, play proxy (`/clips/:clipId/media`), exclude; the admin Clips screen is built
+### M2: Fan upload (done, apart from a real phone on mobile data)
+- [x] api: public link card, create submission (contributors, consent, presigned PUTs, IPs as salted hashes), complete, status, retry
+- [x] upload app on the real API, tested in Chrome at phone width
+- [ ] the same from a real phone on mobile data (needs a public hostname, open question 6)
+- [x] api: rate limits, submission expiry + cleanup job
+- [x] api: clips grid, play proxy (`/clips/:clipId/media`), exclude
+- [ ] api: the submissions list endpoint (`GET …/submissions`)
 
 ### M3: Rendering through the contract
-- [ ] Ingestion in the repo: the colleague's scraping scripts run in the analyzer as `ingestion.request` (artist name + YouTube, Instagram, TikTok links), started by a button on the admin Personas tab; the result becomes the active persona set. A stub keeps the flow working until the scripts land.
+- [x] Ingestion in the repo: `ingestion.request` runs in the analyzer (artist name + YouTube, Instagram, TikTok links), started by the Personas tab button; the result becomes the active persona set, with the bundled fallback set on failure. Runs on the stub until the colleague's scrapers land.
 - [ ] omnimix-mock (ffmpeg beat-cut + EDL + webhooks)
 - [ ] api: Generate (rules, snapshot), `omnimix.submit`, webhook handling, reconciliation poll
 - [ ] orchestrator `decide()` with unit tests for the lifecycle
 - [ ] api: render progress and retry for the built Renders screen (polling)
 
 ### M4: The swarm
-- [ ] analyzer: `candidate.analyze` (cuts with light normalization, quality per shot, audio energy, beats, rises, cuts on beat, keyframes)
-- [ ] swarm-worker: LLM layer (openai-compatible + fake), perception, timeline renderer, editor pass
-- [ ] swarm-worker: persona agents (`swarm.evaluate`) with validation and repair
-- [ ] swarm-worker: aggregation (pure functions + fixtures) → `candidate_scores`, top-K
-- [ ] llm-bridge on the Mac mini (codex / claude CLIs); sanity set run per backend
+- [ ] analyzer: `candidate.analyze` (cuts with light normalization, quality per shot, audio energy, beats, rises, cuts on beat, keyframes); it must produce `CandidateDossierSchema` (example in `services/swarm-worker/test/fixtures/candidate-analysis.json`)
+- [x] swarm-worker: LLM layer (openai-compatible + deterministic fake, per-role backends from config), timeline renderer with a PII scrubber, editor pass
+- [ ] swarm-worker: perception (keyframe captions)
+- [x] swarm-worker: persona agents with validation and one repair attempt
+- [x] swarm-worker: aggregation as pure functions with hand-checked tests → `candidate_scores` shape, top-K; decisions in [SWARM.md](SWARM.md) §5–6
+- [x] `swarm:dry-run`: 5 personas × 3 fixture edits on the fake backend (strong 84, naive 58, bad 33, stable across runs)
+- [ ] swarm-worker: consumers read and write the database (`swarm.evaluate`, `swarm.aggregate`)
+- [ ] llm-bridge on the Mac mini (codex / claude CLIs); sanity set run per backend (`swarm:dry-run --use-env`); no real model tried yet
 - [ ] api: candidates, credits and selection for the built Results screen; Swarm settings in the admin
 
 ### M5: Demo
@@ -81,17 +88,40 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 - [ ] Seed a demo event with real clips (with consent) so the results screen is never empty
 - [ ] Demo script (below) rehearsed, with a fallback recording
 
+## End-to-end run (2026-12-12)
+
+Run on `main` after merging the three branches, in Claude in Chrome, against the local stack: Postgres and RabbitMQ in docker, RustFS on the Mac mini, the API, both analyzer workers, the swarm worker, and the three Vite apps.
+
+| Step | Result |
+|---|---|
+| Presentation site → Open dashboard → sign in as the seeded organizer (demo data off) | ✓ |
+| Create an event with YouTube, Instagram and TikTok links | ✓; a TikTok link pasted into the YouTube field is caught on submit |
+| Upload the song from the browser to RustFS | ✓; `media.probe` marked it ready (1:15) in a few seconds |
+| Build personas | ✓; `ingestion.request` → analyzer stub → five personas with weights on the Personas tab |
+| Create the upload link and QR | ✓ |
+| Fan page at phone width: fan + friend, consent, a 20 s clip and an 8 s clip | ✓; the 20 s clip is caught on the phone, the 8 s clip uploads, is probed and shows "1 clip is in" |
+| Clips grid: play the proxy, exclude, include again | ✓ after the CORS fix below |
+| Jobs tab | ✓; three jobs (song probe, ingestion, clip probe), all done on the first attempt |
+| Renders and Results | empty on real data (M3 not built); shown on demo data |
+
+**Found and fixed:** the API's CORS allowed only `GET`, `HEAD` and `POST`, so every `PATCH` from the admin failed in the browser (exclude a clip, persona enable and weight, pause or revoke a link, edit artist links). `services/api/src/main.ts` now allows `PATCH`, `PUT` and `DELETE`.
+
+**Found, still open:**
+- The ingestion stub sends no fan-base facts (followers, countries, ages, top content), so "The fan base" section shows only a date.
+- In the create-event form, a link error stays visible after the link is corrected, until the next submit.
+- A probe job that fails for good leaves the clip at "Checking".
+- `ClipRejectReason` in `upload.ts` lacks the analyzer's `unsupported` and `no_audio_stream` reasons.
+- RabbitMQ's default 30-minute consumer timeout caps one scrape; longer scrapes need a higher `consumer_timeout` or several jobs.
+- The old HTTP ingestion path (`ingestion-mock`, `INGESTION_URL`, `INGESTION_API_KEY`, `INGESTION_WEBHOOK_SECRET`, the orchestrator's `requestIngestion`) can be removed.
+
 ## Next up
 
-The frontends are ahead of the backend, so the API is the critical path. Three streams run side by side (started 2026-12-12, each on its own branch) because they touch different files. The job-row lifecycle and sweeper are part of stream 1:
-
-| # | Stream | Scope | Done when |
-|---|---|---|---|
-| 1 | **API: organizer and fan flow** (M1 + M2) | `services/api`, `packages/contracts`, `packages/db` seed, the admin create-event form (with the artist's links) and track upload, the Personas button that starts ingestion | the admin and upload apps work with the demo switch off: sign in, create an event, upload the track, open the link, a phone uploads a clip, it shows in the clips grid |
-| 2 | **Analyzer: media and ingestion host** (M1 + M3) | `services/analyzer`: `media.probe`, and the host for the colleague's scraping scripts with a stub; `jobs.ts`, `ingestion.ts` | a probe writes a thumb and proxy to S3 and publishes its result; an `ingestion.request` yields a valid persona set from the stub |
-| 3 | **Swarm core** (M4, pure parts first) | `services/swarm-worker`: aggregation functions with fixtures, LLM layer (openai-compatible + fake), persona-agent prompt and verdict validation | `yarn test` covers the FEO maths from [SWARM.md](SWARM.md); a fake-backend run scores a fixture candidate end to end |
-
-After these: merge the three branches and apply the probe and ingestion results in the API, then M3 with the OmniMix mock and `decide()`, then the llm-bridge on the Mac mini and the shared environment, then the demo seed and public hostnames.
+1. **M3 with the mock:** omnimix-mock (ffmpeg beat-cut, EDL, webhooks), Generate in the API, `decide()` with tests, render progress for the Renders screen.
+2. **Swarm on the database:** `candidate.analyze` in the analyzer, swarm consumers reading and writing the database, then candidates, credits and selection in the API, so Results runs on real data.
+3. **Real models:** the llm-bridge on the Mac mini and a sanity run per backend.
+4. **Shared environment and public hostnames:** then a dry run from real phones on mobile data.
+5. **The colleague's scrapers** replace the stub when they land.
+6. **Small fixes** from the end-to-end run (list above).
 
 ## Demo script (target 4 minutes)
 
