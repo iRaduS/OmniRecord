@@ -82,6 +82,8 @@ Rules for every prompt:
 
 ## Built from L3 #1 (hand-built, not generated)
 
+**Approved by the user on 2026-12-12** as the OmniRecord mark.
+
 The mark is pure geometry, so it is rebuilt exactly from its construction rather than traced from the raster. Construction (`logo/build_mark.py`):
 - **Disc:** diameter 100 in a 100 × 100 box.
 - **Cut:** one straight gap at 112° (running from top-right down to bottom-left).

@@ -248,6 +248,8 @@ Taken with the user on 2026-12-12.
 | Which surfaces get a light theme? | **Dark-first, light too.** Dark by default everywhere. Admin and the presentation site also get a light theme. Upload is dark-only. | Every token in light and dark for web and admin. Upload ships a single low-glare dark theme. |
 | How do personas look? | **Abstract sigils.** A hand-built geometric glyph per persona in its own data-viz color. In the live swarm, agents are cells or marks in that color. | We need a sigil system (a generative grammar, so any persona from ingestion gets one) and a data-viz palette of 8 or more distinguishable hues. Color is never the only identifier: sigil shape and name always accompany it. |
 
+| What is the logo? | **The sliced disc** (approved after two ChatGPT rounds and a market check, see `design/brand/PROMPTS.md`). A solid disc cut once by an off-centre diagonal gap: the O of Omni, the recording light, and the edit. | Every direction uses this mark. The directions differ in wordmark, type, color balance, surfaces and motion. |
+
 Still open (sensible defaults until told otherwise):
 - **Demo display.** The demo will likely be projected, so the results screen is designed for projector legibility: high contrast, large numerals, nothing critical under 14 px.
 - **Mobbin.** If the user is signed in to Mobbin in Chrome, pull specific flows (camera-roll multi-upload, consent sheets, video compare, AI-working states) before the directions are finalized.
