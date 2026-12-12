@@ -77,6 +77,6 @@ Warm, human and loud in the right places.
 - **Strength:** the warmest and most fan-centred, and it shows the light theme.
 - **Trade-off:** the least "AI instrument", with less room for side-by-side comparison. The expanded display face needs care at small sizes.
 
-## Next
+## Decision
 
-The user picks one direction, or a mix. The pick becomes `docs/DESIGN.md`.
+**Encore was chosen on 2026-12-12.** Its rules, tokens and both themes are in [docs/DESIGN.md](../DESIGN.md). The canvas gained a board showing the light and dark themes side by side (`C: theme, light and dark`). The build session's prompt is in [BUILD_PROMPT.md](BUILD_PROMPT.md).
