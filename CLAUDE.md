@@ -1,0 +1,43 @@
+# CLAUDE.md: working in OmniRecord
+
+Read `README.md`, then `docs/ARCHITECTURE.md`, before changing code. The contracts in `docs/contracts/` are shared with colleagues who work outside this repo (OmniMix-1, ingestion). Change a contract only together with `packages/contracts`, bump its version, and tell the owner.
+
+## Ground rules
+
+- **Postgres is the source of truth.** RabbitMQ only carries `{ jobId, type, attempt, correlationId }`. Every job has a row in `jobs`, created before it is published. Consumers are idempotent. Exhausted retries go to a dead-letter queue and are never dropped silently.
+- **The API is the only way into the data.** Frontends never reach Postgres, RabbitMQ or RustFS directly, except through presigned URLs.
+- **Only TypeScript services touch the database.** Python workers are stateless: S3 in, S3 out, messages in and out.
+- **Prisma owns migrations** (`packages/db`). Never change the schema by hand on the shared database.
+- **Tenancy is enforced in the API.** Every org-scoped query filters by the `orgId` resolved from the caller's membership (`OrgGuard`). Add a cross-tenant test for every new org-scoped endpoint.
+- **Auth:**
+  - Passwords are argon2id hashes.
+  - Access tokens live 15 minutes, in memory only in the admin app.
+  - Refresh tokens are rotating, `httpOnly`, `SameSite=Strict`, stored hashed, and reuse revokes the family.
+  - Never log tokens or passwords.
+- **Validate at every boundary** with the zod schemas from `packages/contracts`, using the same schema on both sides.
+- **Files never pass through the API.** Use presigned URLs only. Anything a browser or OmniMix will use is presigned against `S3_PUBLIC_ENDPOINT`; server-side operations use `S3_ENDPOINT`.
+- **Fan PII stays inside.** Names, emails and IPs never go to an LLM, a log line or a third party. IPs are stored only as salted hashes.
+- **LLM calls go through the provider interface** in `services/swarm-worker/src/llm`. No vendor SDK calls anywhere else. Model and backend choice is configuration, not code.
+- **Decision logic lives in pure functions** (orchestrator `decide()`, scoring and aggregation, upload validation rules), and each one has unit tests.
+- **S3 storage is external.** RustFS runs standalone on the Mac mini and is reached only through `S3_*` env. Never add it, or any storage service, to our compose.
+- **Postgres and RabbitMQ are never published publicly:** localhost on laptops, the Tailscale IP on the Mac mini. Only `main` runs on the shared environment.
+- **Secrets live in `.env`**, which is gitignored. Keep `.env.example` current, with placeholders only.
+
+## Commands (planned, filled in when the skeleton lands)
+
+```bash
+yarn install
+docker compose -f infra/docker-compose.yml --profile core --profile mocks up -d   # postgres, rabbitmq, mocks
+yarn db:migrate                                                                  # prisma migrate dev
+yarn dev                                                                         # api, workers, apps
+yarn typecheck && yarn lint && yarn test
+```
+
+## Conventions
+
+- yarn (classic) workspaces, Node 22, TypeScript `strict`
+- NestJS on Fastify, Swagger at `/docs`, config through `@nestjs/config` with a zod-validated env, logs as JSON (pino) with `correlationId`
+- React: Vite, Tailwind v4, shadcn/ui, TanStack Query, React Router, sonner for toasts
+- Python: 3.12, uv, ruff, pytest
+- REST paths are versioned (`/v1/...`). JSON is camelCase on the wire and snake_case in the database (Prisma `@map`).
+- Commits: imperative mood, no Co-Authored-By trailers
