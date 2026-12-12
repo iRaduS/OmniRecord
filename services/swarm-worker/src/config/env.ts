@@ -34,16 +34,18 @@ export const WorkerEnvSchema = z
     WORKER_PREFETCH: z.coerce.number().int().min(1).max(64).default(4),
   })
   .superRefine((env, ctx) => {
-    const ids = new Set(env.LLM_BACKENDS.map((b) => b.id));
+    const byId = new Map(env.LLM_BACKENDS.map((b) => [b.id, b]));
     for (const key of ['LLM_ROLE_VISION', 'LLM_ROLE_EDITOR', 'LLM_ROLE_PERSONA'] as const) {
-      const { backendId } = parseRoleTarget(env[key]);
-      if (!ids.has(backendId)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [key],
-          message: `unknown backend "${backendId}"`,
-        });
-      }
+      const { backendId, model } = parseRoleTarget(env[key]);
+      const backend = byId.get(backendId);
+      const issue = !backend
+        ? `unknown backend "${backendId}"`
+        : backend.kind === 'anthropic'
+          ? `backend "${backendId}": the anthropic adapter is not implemented yet`
+          : backend.kind === 'openai-compatible' && !model && !backend.model
+            ? `backend "${backendId}" has no default model; use "${backendId}:<model>"`
+            : null;
+      if (issue) ctx.addIssue({ code: 'custom', path: [key], message: issue });
     }
   });
 
