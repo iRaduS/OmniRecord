@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   ArtistListSchema,
@@ -163,6 +163,7 @@ export class StaffController {
   }
 
   @Post('events/:eventId/track/complete')
+  @HttpCode(200)
   @MinRole('admin')
   @ApiZodResponse(TrackSchema)
   completeTrack(@CurrentOrg() org: Org, @IdParam('eventId') eventId: string) {

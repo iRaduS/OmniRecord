@@ -1,7 +1,6 @@
 import {
   ARTIST_PLATFORMS,
   ARTIST_PLATFORM_LABEL,
-  ArtistLinksInputSchema,
   type ArtistLinks,
   type ArtistPlatform,
 } from '@omnirecord/contracts';

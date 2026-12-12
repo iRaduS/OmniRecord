@@ -155,7 +155,10 @@ export default function Overview() {
           </Button>
         </>
       ) : undefined,
-      reason: 'upload the song',
+      reason:
+        song.state.phase === 'uploading' || event.track?.status === 'probing'
+          ? 'wait for the song check'
+          : 'upload the song',
     },
     {
       title: 'Upload link live',
@@ -204,7 +207,10 @@ export default function Overview() {
         ) : (
           'Built from the fan base.'
         ),
-      reason: 'wait for the personas',
+      reason:
+        event.personaStatus === 'none' || event.personaStatus === 'failed'
+          ? 'build the personas'
+          : 'wait for the personas',
     },
     {
       title: `${min} ready clips`,

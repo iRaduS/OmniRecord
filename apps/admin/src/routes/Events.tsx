@@ -44,7 +44,7 @@ export function EventsPage() {
       <SectionTitle aside={createButton('secondary')}>Your events</SectionTitle>
       {events.isPending ? (
         <div
-          className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))]"
+          className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))]"
           aria-busy="true"
         >
           {[0, 1, 2].map((i) => (
@@ -63,7 +63,7 @@ export function EventsPage() {
           An event gets its own upload link and QR code. Fans add clips; the Swarm picks the edit.
         </EmptyState>
       ) : (
-        <ul className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))]">
+        <ul className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))]">
           {events.data.items.map((e) => (
             <li key={e.id} className="min-w-0">
               <Card interactive className="group relative flex h-full flex-col gap-4 p-[14px]">
