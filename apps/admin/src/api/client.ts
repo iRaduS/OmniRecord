@@ -2,8 +2,22 @@ import type { z } from 'zod';
 import { ApiErrorSchema, AuthTokenSchema } from './schemas';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
-/** Endpoints that are not live yet are served by an in-browser fixture backend (docs/DESIGN.md demo data). */
-export const USE_FIXTURES = import.meta.env.VITE_USE_FIXTURES === 'true';
+/**
+ * Demo data: an in-browser fixture backend (the fictional Selene Arcade demo) instead of the API.
+ * The env flag sets the default; the switch in the top bar overrides it per browser.
+ */
+const DEMO_KEY = 'omni-demo-data';
+export function isDemo(): boolean {
+  const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(DEMO_KEY) : null;
+  if (saved === 'on') return true;
+  if (saved === 'off') return false;
+  return import.meta.env.VITE_USE_FIXTURES === 'true';
+}
+export function setDemo(on: boolean) {
+  localStorage.setItem(DEMO_KEY, on ? 'on' : 'off');
+  // The saved organisation belongs to the other data source; start from the first one again.
+  localStorage.removeItem('omni-org');
+}
 
 export class ApiFailure extends Error {
   constructor(
@@ -28,7 +42,7 @@ export function hasAccessToken() {
 
 let refreshing: Promise<boolean> | null = null;
 export async function refreshAccessToken(): Promise<boolean> {
-  if (USE_FIXTURES) return true;
+  if (isDemo()) return true;
   refreshing ??= (async () => {
     try {
       const res = await fetch(`${API_URL}/v1/auth/refresh`, {
@@ -57,7 +71,7 @@ async function raw(
   body?: unknown,
   retried = false,
 ): Promise<unknown> {
-  if (USE_FIXTURES) {
+  if (isDemo()) {
     const { fixtureFetch } = await import('../fixtures/server');
     return fixtureFetch(method, path, body);
   }

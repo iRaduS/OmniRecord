@@ -1,5 +1,5 @@
 import { Button, Chip, Progress, Why, cn, fmtTime } from '@omnirecord/ui';
-import { Check, Circle, LoaderCircle, Sparkles } from 'lucide-react';
+import { Check, Circle, LoaderCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useGenerate } from '../api/queries';
@@ -90,7 +90,7 @@ export default function Overview() {
       state: event.track?.status === 'ready' ? 'done' : event.track ? 'waiting' : 'todo',
       detail: event.track
         ? event.track.status === 'ready'
-          ? `${event.artist.name} · ${event.track.filename}${event.track.durationS ? `, ${fmtTime(event.track.durationS)}` : ''}`
+          ? `${event.artist.name}, ${event.track.filename}${event.track.durationS ? `, ${fmtTime(event.track.durationS)}` : ''}`
           : `Checking ${event.track.filename}…`
         : 'Upload the song the mashup is built on.',
       reason: 'upload the song',
@@ -218,7 +218,6 @@ export default function Overview() {
           </ul>
         </div>
         <div className="flex flex-col justify-center gap-4 rounded-md bg-muted p-6">
-          <Sparkles className="size-6 text-link" aria-hidden />
           <p className="text-sm">
             Generate sends the ready clips and the song to OmniMix-1. The Swarm then scores every
             candidate; it takes a few minutes.

@@ -1,7 +1,6 @@
 import {
   Button,
   Chip,
-  ConcertFrame,
   FEOScore,
   Lockup,
   Mark,
@@ -14,7 +13,7 @@ import {
   qrModel,
   type PersonaInfo,
 } from '@omnirecord/ui';
-import { Check, QrCode, Upload, Clapperboard, Users, Trophy, X } from 'lucide-react';
+import { QrCode, Upload, Clapperboard, Users, Trophy } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { DEMO_DROPS, DEMO_RETENTION } from './demo';
 
@@ -137,8 +136,8 @@ function Hero() {
             <div className="flex max-w-[440px] flex-col gap-[22px] xl:max-w-[420px]">
               <p className="text-lg text-muted-foreground">
                 Fans upload clips from a QR code at the show. OmniMix-1 edits them into candidates,
-                and AI personas built from your real fan base score each one, so you post the edit
-                they will actually watch.
+                and AI personas built from your fan base score each one, so you post the edit they
+                will actually watch.
               </p>
               <div className="flex flex-wrap gap-3">
                 <a href={ADMIN_URL} className={ctaPrimary}>
@@ -172,7 +171,14 @@ function Hero() {
                     animationDelay: `${f.delay}ms`,
                   }}
                 >
-                  <ConcertFrame seed={f.seed + i} w={f.w * 2} h={f.h * 2} />
+                  <img
+                    src={`/img/clip-${i + 1}.webp`}
+                    alt=""
+                    width={f.w}
+                    height={f.h}
+                    className="size-full object-cover"
+                    fetchPriority={i === 2 ? 'high' : undefined}
+                  />
                 </li>
               ))}
             </ol>
@@ -195,7 +201,6 @@ function Problem() {
     <Screen id="problem" labelledBy="problem-h2" className="bg-card">
       <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
         <div className="flex flex-col gap-8">
-          <p className="text-sm font-semibold text-link">The problem</p>
           <h2
             id="problem-h2"
             className="font-display text-[clamp(40px,6vw,84px)] font-black leading-[0.92] tracking-[-0.035em] [font-stretch:125%] [font-variation-settings:'wdth'_125]"
@@ -206,23 +211,25 @@ function Problem() {
             After every concert, artists beg in the comments. What comes back is a pile of DMs
             nobody can use.
           </p>
-          <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-3">
-            {[
-              [
-                'Random quality',
-                'Portrait, landscape, four minutes long, half of it the back of a head.',
-              ],
-              ['No consent', 'Nobody asked who filmed it, or whether the artist may post it.'],
-              ['No idea what works', 'Which of ten possible edits will the fans actually watch?'],
-            ].map(([t, d]) => (
-              <li key={t} className="flex flex-col gap-1.5">
-                <span className="flex items-center gap-2 text-sm font-semibold">
-                  <X className="size-4 text-destructive" aria-hidden strokeWidth={2.5} />
-                  {t}
-                </span>
-                <span className="text-sm text-muted-foreground">{d}</span>
-              </li>
-            ))}
+          <ul className="m-0 flex max-w-[52ch] list-none flex-col gap-3 p-0 text-base">
+            <li>
+              <strong className="font-semibold">The quality is random.</strong>{' '}
+              <span className="text-muted-foreground">
+                Portrait, landscape, four minutes long, half of it the back of a head.
+              </span>
+            </li>
+            <li>
+              <strong className="font-semibold">Nobody asked for consent.</strong>{' '}
+              <span className="text-muted-foreground">
+                Who filmed it, and may the artist post it?
+              </span>
+            </li>
+            <li>
+              <strong className="font-semibold">Nobody knows which edit works.</strong>{' '}
+              <span className="text-muted-foreground">
+                Of ten possible cuts, which one will the fans watch to the end?
+              </span>
+            </li>
           </ul>
         </div>
         <div className="flex flex-col gap-3" aria-label="Comments under an artist's post">
@@ -251,7 +258,7 @@ function Problem() {
               DM
             </span>
             <span className="text-base text-muted-foreground">
-              IMG_4411.MOV · 3:58 · video unavailable
+              IMG_4411.MOV, 3:58, video unavailable
             </span>
           </div>
         </div>
@@ -288,10 +295,10 @@ const STEPS: { title: string; text: string; icon: ReactNode; visual: ReactNode }
     visual: (
       <div className="flex w-full flex-col gap-2 text-xs">
         <span className="flex items-center justify-between gap-2 rounded-sm bg-background py-1.5 pl-3 pr-1.5 tabular">
-          Clip 1 · 14 s <Chip tone="success">In</Chip>
+          Clip 1, 14 s <Chip tone="success">In</Chip>
         </span>
         <span className="flex items-center justify-between gap-2 rounded-sm bg-background py-1.5 pl-3 pr-1.5 tabular">
-          Clip 2 · 17 s <Chip tone="danger">17 s</Chip>
+          Clip 2, 17 s <Chip tone="danger">Too long</Chip>
         </span>
       </div>
     ),
@@ -308,7 +315,12 @@ const STEPS: { title: string; text: string; icon: ReactNode; visual: ReactNode }
             className="relative block overflow-hidden rounded-sm"
             style={{ width: 44, height: 78 }}
           >
-            <ConcertFrame seed={21 + i} w={88} h={156} phones={1} />
+            <img
+              src={`/img/clip-${i + 4}.webp`}
+              alt=""
+              className="size-full object-cover"
+              loading="lazy"
+            />
             <span className="absolute bottom-1 left-1 rounded-full bg-white px-1.5 text-xs font-semibold text-lilac-900">
               {l}
             </span>
@@ -345,7 +357,6 @@ function How() {
   return (
     <Screen id="how" labelledBy="how-h2">
       <div className="flex flex-col gap-3">
-        <p className="text-sm font-semibold text-link">How it works</p>
         <H2 id="how-h2">From the crowd's phones to one post, in five steps</H2>
       </div>
       <ol className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))]">
@@ -378,8 +389,12 @@ function Feo() {
   return (
     <Screen id="feo" labelledBy="feo-h2" className="bg-card">
       <div className="flex flex-col gap-3">
-        <p className="text-sm font-semibold text-link">FEO score (Feed Engine Optimization)</p>
         <H2 id="feo-h2">One number for what the fans would watch, out of 100</H2>
+        <p className="max-w-[60ch] text-lg text-muted-foreground">
+          The FEO score (Feed Engine Optimization) comes from personas built on the artist's
+          audience: how much each one likes the edit, how it ranks against the other cuts of the
+          night, and how well it is made.
+        </p>
       </div>
       <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="flex min-w-0 flex-col gap-7">
@@ -459,17 +474,17 @@ const WHO = [
   {
     t: 'Record labels',
     d: 'Turn every show on the roster into a post the fan base has already approved.',
-    seed: 31,
+    img: '/img/who-1.webp',
   },
   {
     t: 'Festival and concert organizers',
     d: 'One QR code per stage. Consent, credits and the best edit, collected for you.',
-    seed: 32,
+    img: '/img/who-2.webp',
   },
   {
     t: 'Artist teams',
     d: 'Stop begging for clips in the comments. Thank the fans who filmed by name.',
-    seed: 33,
+    img: '/img/who-3.webp',
   },
 ];
 
@@ -477,7 +492,6 @@ function Who() {
   return (
     <Screen id="who" labelledBy="who-h2">
       <div className="flex flex-col gap-3">
-        <p className="text-sm font-semibold text-link">Who it is for</p>
         <H2 id="who-h2">Teams who post for an artist after every show</H2>
       </div>
       <ul className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))]">
@@ -487,12 +501,11 @@ function Who() {
             className="flex min-w-0 flex-col gap-4 rounded-[32px] bg-card p-[18px] shadow-e1"
           >
             <div className="h-[220px] overflow-hidden rounded-md lg:h-[300px]">
-              <ConcertFrame
-                seed={w.seed}
-                w={420}
-                h={300}
-                phones={4}
-                className="transition-transform duration-(--duration-slow) ease-out hover:scale-[1.03]"
+              <img
+                src={w.img}
+                alt=""
+                loading="lazy"
+                className="size-full object-cover transition-transform duration-(--duration-slow) ease-out hover:scale-[1.03]"
               />
             </div>
             <div className="flex flex-col gap-2.5 px-2 pb-2">
@@ -539,10 +552,6 @@ function Close() {
         <Lockup size={16} />
         <span>
           hackstage.ai, December 2026. The artist, organisation and fans in the demo are fictional.
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Check className="size-4 text-success" aria-hidden />
-          Fonts self-hosted, no trackers
         </span>
       </div>
     </footer>

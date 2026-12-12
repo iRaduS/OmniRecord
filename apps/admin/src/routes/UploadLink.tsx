@@ -67,7 +67,7 @@ export default function UploadLinkPage() {
         state={link.status}
         windowText={
           link.opensAt && link.closesAt
-            ? `Open ${fmt(link.opensAt)} to ${fmt(link.closesAt)} · ${link.submissions} submissions`
+            ? `Open ${fmt(link.opensAt)} to ${fmt(link.closesAt)}, ${link.submissions} submissions`
             : `${link.submissions} submissions`
         }
         busy={busy}

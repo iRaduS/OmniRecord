@@ -2,7 +2,8 @@ import { Button, Field, Input, Lockup, ErrorState } from '@omnirecord/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  USE_FIXTURES,
+  isDemo,
+  setDemo,
   api,
   errorMessage,
   hasAccessToken,
@@ -14,7 +15,7 @@ import { AuthTokenSchema } from '../api/schemas';
 /** On load, ask for a fresh access token once (refresh cookie); without one, go to sign-in. */
 export function AuthGate() {
   const [state, setState] = useState<'checking' | 'in' | 'out'>(
-    USE_FIXTURES || hasAccessToken() ? 'in' : 'checking',
+    isDemo() || hasAccessToken() ? 'in' : 'checking',
   );
   const loc = useLocation();
   useEffect(() => {
@@ -94,6 +95,21 @@ export function Login() {
             Sign in
           </Button>
         </form>
+        <div className="flex flex-col items-start gap-2 px-1">
+          <p className="text-sm text-muted-foreground">
+            No account yet? The demo runs on fictional data in your browser: an event, its clips, a
+            Swarm render and the results.
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setDemo(true);
+              nav('/', { replace: true });
+            }}
+          >
+            Explore the demo
+          </Button>
+        </div>
       </div>
     </main>
   );

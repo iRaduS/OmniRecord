@@ -248,7 +248,8 @@ function clipsFor(eventId: string): Clip[] {
           .map((x) => x[0])
           .join(''),
       ),
-      thumbUrl: null,
+      // Generated stand-in stills (design/brand/PROMPTS.md); a clip still being checked has no thumbnail yet.
+      thumbUrl: isProbing ? null : `/demo/clip-${(i % 10) + 1}.webp`,
       createdAt: isoAgo((total - i) * 60_000),
     };
   });

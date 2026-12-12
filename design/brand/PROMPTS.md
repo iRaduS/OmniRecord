@@ -99,3 +99,17 @@ The mark is pure geometry, so it is rebuilt exactly from its construction rather
 | `favicon/app-icon.svg`, `favicon/icon-512.png`, `favicon/apple-touch-icon.png` | App icon: gradient mark on ink |
 
 PNGs are rendered from the SVGs with headless Chrome; the small sizes are downscaled from 1024 px with Lanczos.
+
+## Concert stills for the web page and the demo data (2026-12-12)
+
+Generated with GPT image generation in the ChatGPT desktop app (model shown in the app: GPT-6.2), as contact sheets that `generated/split_sheet.py` cuts into panels and saves as WebP. All scenes are generic and anonymous: people only from behind or as silhouettes, no readable text, logos or brands. They replace the drawn `ConcertFrame` stand-ins.
+
+| Sheet | Prompt (abridged to its subject; the full style line is shared) | Files |
+|---|---|---|
+| `generated/sheet-1.png` | Triptych of three vertical phone-video stills from inside an arena crowd at night: raised hands and phones under violet and blue light; a jumping crowd under magenta and coral beams with haze; a singer as a small backlit silhouette far away under orange and violet spots. | `clip-1…3.webp` |
+| `generated/sheet-2.png` | 2 × 2 landscape photos: a label team's view from the side of the stage with a glowing desk; an open-air festival at dusk under a violet sunset; an artist's team backstage watching through a gap in black curtains; a sea of raised phones filming the stage. | `who-1…3.webp`, `clip-7…10.webp` |
+| `generated/sheet-3.png` | Triptych of three more vertical phone stills (see the session log for the exact wording). | `clip-4…6.webp` |
+
+Shared style line: "Photorealistic candid smartphone footage… Everyone is seen from behind or as silhouettes: no recognisable faces, no readable text, no logos, no brands, no screens showing content. Natural phone grain, slight motion blur, rich colour, not illustrated, not CGI."
+
+Where they are used: `apps/web/public/img/` (hero clip frames, the Mix step, who it's for) and `apps/admin/public/demo/` (clip thumbnails and candidate posters in demo data).

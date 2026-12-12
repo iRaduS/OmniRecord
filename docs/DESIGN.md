@@ -335,6 +335,8 @@ The global rule in `theme.css` covers CSS. Motion components read `useReducedMot
   - No real artists, brands, logos or recognisable faces.
   - Generated images come from Codex and are recorded in `design/brand/PROMPTS.md`.
   - The drawn concert frames on the canvas are stand-ins until real demo footage exists.
+  - Since 2026-12-12 the web page and the demo data use generated photographic stills (`design/brand/generated/`, logged in PROMPTS.md): portrait phone-video frames and landscape scenes in the sunset palette. `ConcertFrame` stays as the fallback when a thumbnail is missing.
+  - Never: arrows on every button, eyebrow labels over every section, middle-dot separators, sparkle icons, rows of three icon cards, or the word "real" as filler (checked against a "signs of AI slop" list on 2026-12-12).
 - **The QR code:** high-contrast ink on white (or white on wine), with a quiet zone of four modules. The mark may sit in the centre only up to 20% of the area, with error correction level H. It downloads as SVG (print) and as 2048 px PNG (screens).
 
 ---

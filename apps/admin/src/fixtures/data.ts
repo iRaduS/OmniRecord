@@ -473,7 +473,7 @@ export function buildCandidateScores(
       rank: ci + 1,
       status: 'scored',
       durationS: DUR,
-      posterUrl: null,
+      posterUrl: `/demo/clip-${[3, 1, 2, 5, 4, 6, 8, 10][ci] ?? 1}.webp`,
       feo: c.feo,
       absolute: c.absolute,
       relative: c.relative,

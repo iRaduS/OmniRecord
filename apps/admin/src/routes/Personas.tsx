@@ -96,7 +96,7 @@ function Facts({ facts }: { facts: NonNullable<PersonasResponse['facts']> }) {
                   {t.views ? (
                     <span className="text-muted-foreground tabular">
                       {' '}
-                      · {compact.format(t.views)} views
+                      , {compact.format(t.views)} views
                     </span>
                   ) : null}
                 </li>

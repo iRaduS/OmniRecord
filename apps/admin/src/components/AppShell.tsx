@@ -1,7 +1,8 @@
-import { Chip, OrgSwitcher, TopBar } from '@omnirecord/ui';
+import { OrgSwitcher, Switch, TopBar } from '@omnirecord/ui';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { USE_FIXTURES } from '../api/client';
+import { useQueryClient } from '@tanstack/react-query';
+import { isDemo, setDemo } from '../api/client';
 import { useMe } from '../api/queries';
 
 /** Top bar (mark + wordmark, org pill, theme toggle, avatar) and the 1360 px container. */
@@ -36,13 +37,7 @@ export function AppShell({ orgId, children }: { orgId: string; children: ReactNo
             />
           ) : null
         }
-        right={
-          USE_FIXTURES ? (
-            <Chip tone="outline" className="hidden sm:inline-flex">
-              Demo data
-            </Chip>
-          ) : null
-        }
+        right={<DemoToggle />}
         user={me.data ? { name: me.data.user.displayName } : undefined}
       />
       <main
@@ -52,5 +47,30 @@ export function AppShell({ orgId, children }: { orgId: string; children: ReactNo
         {children}
       </main>
     </div>
+  );
+}
+
+/**
+ * Demo data on or off, for this browser. Switching clears every cached answer and starts again from the
+ * top, so screens never mix demo and real data. Off with no API session leads to sign-in.
+ */
+function DemoToggle() {
+  const qc = useQueryClient();
+  const on = isDemo();
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full px-1 text-sm font-medium">
+      <span className="hidden sm:inline">Demo data</span>
+      <span className="sr-only sm:hidden">Demo data</span>
+      <Switch
+        checked={on}
+        aria-label="Demo data"
+        onCheckedChange={(v) => {
+          setDemo(v);
+          qc.clear();
+          // A full reload resets the in-memory session, so the sign-in check runs again for the new source.
+          window.location.assign('/');
+        }}
+      />
+    </label>
   );
 }

@@ -1,4 +1,6 @@
+import { Button } from '@omnirecord/ui';
 import { Navigate } from 'react-router-dom';
+import { ApiFailure, isDemo, setDemo } from '../api/client';
 import { useMe } from '../api/queries';
 import { QueryError } from '../components/states';
 
@@ -8,7 +10,20 @@ export function OrgHome() {
   if (me.isError)
     return (
       <main className="mx-auto max-w-xl p-8">
-        <QueryError what="your account" error={me.error} onRetry={() => void me.refetch()} />
+        <div className="flex flex-col items-start gap-4">
+          <QueryError what="your account" error={me.error} onRetry={() => void me.refetch()} />
+          {!isDemo() && me.error instanceof ApiFailure && me.error.code === 'network' ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDemo(true);
+                window.location.assign('/');
+              }}
+            >
+              Use demo data instead
+            </Button>
+          ) : null}
+        </div>
       </main>
     );
   const first = me.data.memberships[0];

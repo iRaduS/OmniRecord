@@ -756,7 +756,7 @@ function Column({ theme }: { theme: 'light' | 'dark' }) {
 
 export default function Kit() {
   useEffect(() => {
-    document.title = 'Kit · OmniRecord';
+    document.title = 'Kit, OmniRecord';
     const html = document.documentElement;
     const prev = html.dataset.theme;
     html.dataset.theme = 'light';
@@ -770,7 +770,7 @@ export default function Kit() {
         <div className="flex items-center gap-4">
           <Lockup size={19} />
           <span className="text-sm text-muted-foreground">
-            Encore kit · every component, every state
+            Encore kit: every component, every state
           </span>
         </div>
         <span className="text-xs text-muted-foreground">

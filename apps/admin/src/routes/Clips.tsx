@@ -136,18 +136,16 @@ export default function ClipsPage() {
             description={`${playing.filename}${playing.durationS ? `, ${Math.round(playing.durationS)} seconds` : ''}`}
           >
             {playing.thumbUrl ? (
-              <video
-                className="aspect-[9/16] max-h-[70dvh] w-full rounded-md bg-wine-950 object-contain"
-                controls
-                playsInline
-                poster={playing.thumbUrl}
+              <img
+                src={playing.thumbUrl}
+                alt={`Still from clip ${playing.index}`}
+                className="aspect-[9/16] max-h-[60dvh] w-full rounded-md bg-wine-950 object-cover"
               />
-            ) : (
-              <p className="rounded-md bg-muted p-4 text-sm text-muted-foreground">
-                The video plays here from a presigned link once the API serves clip media. The demo
-                data has no video files.
-              </p>
-            )}
+            ) : null}
+            <p className="rounded-md bg-muted p-4 text-sm text-muted-foreground">
+              The video plays here from a presigned link once the API serves clip media. The demo
+              data has stills, not video files.
+            </p>
           </DialogContent>
         ) : null}
       </Dialog>
