@@ -16,7 +16,7 @@ RETRY_DELAYS_MS: tuple[int, ...] = (10_000, 60_000, 300_000)
 DEFAULT_MAX_ATTEMPTS = 5
 
 # Job types the analyzer image can consume (JOB_CONSUMERS in packages/contracts/src/jobs.ts).
-ANALYZER_JOB_TYPES: tuple[str, ...] = ("media.probe", "candidate.analyze")
+ANALYZER_JOB_TYPES: tuple[str, ...] = ("media.probe", "candidate.analyze", "ingestion.request")
 
 
 def job_queue(job_type: str) -> str:
