@@ -1,12 +1,15 @@
 import { Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
+  AddClipsBodySchema,
+  AddedClipsSchema,
   ArtistListSchema,
   ArtistSchema,
   ClipListQuerySchema,
   ClipMediaSchema,
   ClipPageSchema,
   ClipSchema,
+  CompleteAddedClipsBodySchema,
   CreateArtistBodySchema,
   CreateEventBodySchema,
   CreateLinkBodySchema,
@@ -21,11 +24,13 @@ import {
   PersonaSchema,
   PersonasResponseSchema,
   StartTrackUploadBodySchema,
+  SubmissionStatusSchema,
   TrackSchema,
   TrackUploadSchema,
   UploadLinkListSchema,
   UploadLinkSchema,
   artistLinksFromHandles,
+  type AddClipsBody,
   type OrgRole,
   type StartTrackUploadBody,
 } from '@omnirecord/contracts';
@@ -42,6 +47,7 @@ import { TrackService } from '../media/track.service';
 import { PersonasService } from '../personas/personas.service';
 import { LiveService } from '../live/live.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SubmissionsService } from '../public/submissions.service';
 import { EventsService, compactLinks } from './events.service';
 
 type Org = { orgId: string; role: OrgRole };
@@ -61,6 +67,7 @@ export class StaffController {
     private readonly personas: PersonasService,
     private readonly jobs: JobsService,
     private readonly live: LiveService,
+    private readonly submissions: SubmissionsService,
   ) {}
 
   // ---------- Artists ----------
@@ -229,6 +236,41 @@ export class StaffController {
     @ZQuery(ClipListQuerySchema) query: z.output<typeof ClipListQuerySchema>,
   ) {
     return this.clips.list(org.orgId, eventId, query);
+  }
+
+  /**
+   * Clips an org member adds from the dashboard: an organizer submission with one presigned PUT per
+   * file (against S3_PUBLIC_ENDPOINT, 30 min). The fan rules apply; no link, consent or contributors.
+   */
+  @Post('events/:eventId/submissions')
+  @ApiZodBody(AddClipsBodySchema)
+  @ApiZodResponse(AddedClipsSchema, 201)
+  addClips(
+    @CurrentOrg() org: Org,
+    @CurrentUser() user: User,
+    @IdParam('eventId') eventId: string,
+    @ZBody(AddClipsBodySchema) body: AddClipsBody,
+  ) {
+    return this.submissions.createForOrganizer(org.orgId, eventId, user.id, body);
+  }
+
+  /** HEAD-verifies the uploaded files and enqueues `media.probe`, like a fan's complete. */
+  @Post('events/:eventId/submissions/:submissionId/complete')
+  @HttpCode(200)
+  @ApiZodBody(CompleteAddedClipsBodySchema)
+  @ApiZodResponse(SubmissionStatusSchema)
+  completeClips(
+    @CurrentOrg() org: Org,
+    @IdParam('eventId') eventId: string,
+    @IdParam('submissionId') submissionId: string,
+    @ZBody(CompleteAddedClipsBodySchema) body: z.output<typeof CompleteAddedClipsBodySchema>,
+  ) {
+    return this.submissions.completeForOrganizer(
+      org.orgId,
+      eventId,
+      submissionId,
+      body.uploadedClipIds,
+    );
   }
 
   @Get('clips/:clipId/media')

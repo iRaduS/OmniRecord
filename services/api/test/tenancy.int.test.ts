@@ -43,6 +43,9 @@ const fakeQueue = {
 
 const run = `t${Date.now().toString(36)}`;
 const PASSWORD = `pw-${randomUUID()}`;
+const ADD_CLIPS = {
+  files: [{ filename: 'a.mp4', mime: 'video/mp4', sizeBytes: 10, clientDurationS: 5 }],
+};
 
 interface World {
   userA: string;
@@ -54,6 +57,9 @@ interface World {
   eventB: string;
   linkA: string;
   clipA: string;
+  /** An organizer upload in event A, with one clip still on its way. */
+  organizerSubA: string;
+  organizerClipA: string;
   renderA: string;
   candidateA: string;
   personaA: string;
@@ -149,6 +155,12 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ['GET', `${e}/clips`],
       ['GET', `${o}/clips/${w.clipA}/media`],
       ['PATCH', `${o}/clips/${w.clipA}`, { excluded: true }],
+      ['POST', `${e}/submissions`, ADD_CLIPS],
+      [
+        'POST',
+        `${e}/submissions/${w.organizerSubA}/complete`,
+        { uploadedClipIds: [w.organizerClipA] },
+      ],
       ['GET', `${e}/personas`],
       ['POST', `${e}/ingestion`],
       ['PATCH', `${o}/personas/${w.personaA}`, { enabled: false }],
@@ -198,6 +210,17 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ['GET', `${e}/clips`],
       ['GET', `${o}/clips/${w.clipA}/media`],
       ['PATCH', `${o}/clips/${w.clipA}`, { excluded: true }],
+      ['POST', `${e}/submissions`, ADD_CLIPS],
+      [
+        'POST',
+        `${e}/submissions/${w.organizerSubA}/complete`,
+        { uploadedClipIds: [w.organizerClipA] },
+      ],
+      [
+        'POST',
+        `/v1/orgs/${w.orgB}/events/${w.eventB}/submissions/${w.organizerSubA}/complete`,
+        { uploadedClipIds: [w.organizerClipA] },
+      ],
       ['GET', `${e}/personas`],
       ['POST', `${e}/ingestion`],
       ['PATCH', `${o}/personas/${w.personaA}`, { enabled: false }],
@@ -258,6 +281,15 @@ describe('tenancy and auth (integration)', { skip }, () => {
       invites.map((i) => [i.id, i.revokedAt]),
       [[w.inviteA, null]],
       'no invite added or revoked',
+    );
+    const organizerClip = await prisma.clip.findUniqueOrThrow({ where: { id: w.organizerClipA } });
+    assert.equal(organizerClip.status, 'pending_upload', 'no complete from another org');
+    assert.equal(await prisma.submission.count({ where: { eventId: w.eventA } }), 2);
+    assert.equal(await prisma.clip.count({ where: { eventId: w.eventA } }), 2, 'no clips added');
+    assert.equal(
+      await prisma.job.count({ where: { orgId: w.orgA, type: 'media.probe' } }),
+      0,
+      'no probe enqueued',
     );
   });
 
@@ -568,6 +600,26 @@ async function seed(prisma: PrismaClient): Promise<World> {
       status: 'ready',
     },
   });
+  const organizerSub = await prisma.submission.create({
+    data: {
+      orgId: orgA.id,
+      eventId: eventA.id,
+      source: 'organizer',
+      uploadedById: userA.id,
+      expiresAt: new Date(Date.now() + 3_600_000),
+      clips: {
+        create: {
+          orgId: orgA.id,
+          eventId: eventA.id,
+          storageKey: 'organizer-clip-key',
+          filename: 'o.mp4',
+          mime: 'video/mp4',
+          sizeBytes: 10n,
+        },
+      },
+    },
+    include: { clips: true },
+  });
   const set = await prisma.personaSet.create({
     data: {
       orgId: orgA.id,
@@ -632,6 +684,8 @@ async function seed(prisma: PrismaClient): Promise<World> {
     eventB: eventB.id,
     linkA: linkA.id,
     clipA: clipA.id,
+    organizerSubA: organizerSub.id,
+    organizerClipA: organizerSub.clips[0]!.id,
     renderA: render.id,
     candidateA: render.candidates[0]!.id,
     personaA: set.personas[0]!.id,

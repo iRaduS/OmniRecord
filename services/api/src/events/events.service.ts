@@ -207,9 +207,15 @@ export class EventsService {
         where: { orgId, eventId: { in: eventIds }, status: { not: 'pending_upload' } },
         _count: { _all: true },
       }),
+      // Fans' visits to the upload page; clips added from the dashboard aren't submissions here.
       this.prisma.submission.groupBy({
         by: ['eventId'],
-        where: { orgId, eventId: { in: eventIds }, status: { in: ['processing', 'done'] } },
+        where: {
+          orgId,
+          eventId: { in: eventIds },
+          source: 'fan',
+          status: { in: ['processing', 'done'] },
+        },
         _count: { _all: true },
       }),
       // Groups name each person once; count people, not rows.

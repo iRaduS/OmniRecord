@@ -1,4 +1,4 @@
-import { EyeOff, LoaderCircle, Play, Undo2 } from 'lucide-react';
+import { EyeOff, LoaderCircle, Play, Undo2, Upload } from 'lucide-react';
 import { ConcertFrame } from '../brand/ConcertFrame';
 import { Chip } from '../components/chip';
 import { cn } from '../lib/cn';
@@ -14,12 +14,15 @@ export interface ClipTileData {
   rejectReason?: string | null;
   excluded: boolean;
   contributors: string[];
+  /** Added by someone on the team from the dashboard (their name): shown instead of fan initials. */
+  addedBy?: string | null;
   thumbUrl?: string | null;
 }
 
 /**
- * ClipTile (admin grid): thumbnail, duration, contributor initials, status chip, exclude toggle.
- * Excluded tiles dim with an "Excluded" chip and an Undo. Exclude is optimistic.
+ * ClipTile (admin grid): thumbnail, duration, contributor initials (or the team member who added it),
+ * status chip, exclude toggle. Excluded tiles dim with an "Excluded" chip and an Undo. Exclude is
+ * optimistic.
  */
 export function ClipTile({
   clip,
@@ -87,21 +90,34 @@ export function ClipTile({
       </div>
       <div className="flex min-h-11 flex-wrap items-center gap-1.5 px-0.5">
         <StatusChip clip={clip} />
-        <span
-          className="ml-auto flex -space-x-1.5"
-          aria-label={`Filmed by ${clip.contributors.join(', ')}`}
-          role="img"
-        >
-          {clip.contributors.slice(0, 3).map((n) => (
-            <span
-              key={n}
-              className="grid size-7 place-items-center rounded-full bg-muted text-xs font-semibold text-foreground ring-2 ring-card"
-              aria-hidden
-            >
-              {n}
+        {clip.addedBy ? (
+          <span
+            className="ml-auto inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
+            title={`Added by ${clip.addedBy}`}
+          >
+            <Upload className="size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">
+              <span className="sr-only">Added by </span>
+              {clip.addedBy.split(/\s+/)[0]}
             </span>
-          ))}
-        </span>
+          </span>
+        ) : (
+          <span
+            className="ml-auto flex -space-x-1.5"
+            aria-label={`Filmed by ${clip.contributors.join(', ')}`}
+            role="img"
+          >
+            {clip.contributors.slice(0, 3).map((n) => (
+              <span
+                key={n}
+                className="grid size-7 place-items-center rounded-full bg-muted text-xs font-semibold text-foreground ring-2 ring-card"
+                aria-hidden
+              >
+                {n}
+              </span>
+            ))}
+          </span>
+        )}
       </div>
       {clip.status === 'rejected' && clip.rejectReason ? (
         <p className="px-0.5 text-xs text-muted-foreground">{clip.rejectReason}</p>

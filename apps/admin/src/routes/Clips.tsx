@@ -11,17 +11,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useClipMedia, useClips, useToggleExclude } from '../api/queries';
 import type { Clip } from '@omnirecord/contracts';
+import { AddClipsButton, ClipUploadPanel } from '../components/AddClips';
 import { LiveBadge, QueryError, SectionTitle } from '../components/states';
+import { useClipUploads } from '../components/useClipUploads';
+import { CLIP_REJECT_TEXT } from '../lib';
 import { useEventCtx } from './EventLayout';
-
-const REASON: Record<string, string> = {
-  too_long: 'Over the 15-second limit.',
-  too_large: 'Over 200 MB.',
-  unreadable: 'The file could not be read as video.',
-  no_video_stream: 'No video stream in the file.',
-  upload_missing: 'The upload never arrived.',
-  size_mismatch: 'The file arrived incomplete.',
-};
 
 export default function ClipsPage() {
   const { orgId, eventId, live } = useEventCtx();
@@ -29,6 +23,7 @@ export default function ClipsPage() {
   const [excluded, setExcluded] = useState('all');
   const clips = useClips(orgId, eventId, { status, excluded });
   const toggle = useToggleExclude(orgId, eventId);
+  const uploads = useClipUploads(orgId, eventId);
   const [playing, setPlaying] = useState<Clip | null>(null);
 
   return (
@@ -43,7 +38,7 @@ export default function ClipsPage() {
       >
         Clips
       </SectionTitle>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Segmented
           label="Status"
           value={status}
@@ -65,7 +60,16 @@ export default function ClipsPage() {
             { value: 'true', label: 'Excluded' },
           ]}
         />
+        <div className="ml-auto">
+          <AddClipsButton onFiles={(files) => void uploads.add(files)} />
+        </div>
       </div>
+      <ClipUploadPanel
+        items={uploads.items}
+        busy={uploads.busy}
+        onRetry={(key) => void uploads.retry(key)}
+        onClear={uploads.clear}
+      />
       {clips.isPending ? (
         <div
           className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))]"
@@ -82,14 +86,21 @@ export default function ClipsPage() {
           <EmptyState
             title="No clips yet"
             action={
-              <Button asChild>
-                <Link to="../link" relative="path">
-                  Show the QR code
-                </Link>
-              </Button>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Button asChild>
+                  <Link to="../link" relative="path">
+                    Show the QR code
+                  </Link>
+                </Button>
+                <AddClipsButton
+                  label="Add clips yourself"
+                  onFiles={(files) => void uploads.add(files)}
+                />
+              </div>
             }
           >
-            Put the QR code on the screens and the first ones arrive in minutes.
+            Put the QR code on the screens and the first ones arrive in minutes. Have clips already?
+            Add them here.
           </EmptyState>
         ) : (
           <EmptyState
@@ -124,9 +135,12 @@ export default function ClipsPage() {
                         : c.status === 'pending_upload'
                           ? 'uploading'
                           : 'probing',
-                  rejectReason: c.rejectReason ? (REASON[c.rejectReason] ?? c.rejectReason) : null,
+                  rejectReason: c.rejectReason
+                    ? (CLIP_REJECT_TEXT[c.rejectReason] ?? c.rejectReason)
+                    : null,
                   excluded: c.excluded,
                   contributors: c.contributorInitials,
+                  addedBy: c.source === 'organizer' ? (c.addedBy ?? 'Team') : null,
                   thumbUrl: c.thumbUrl,
                 }}
                 onToggleExclude={() => toggle.mutate({ clipId: c.id, excluded: !c.excluded })}

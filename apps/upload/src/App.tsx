@@ -1,4 +1,4 @@
-import { Mark, cx } from '@omnirecord/ui/upload';
+import { Mark, cx, readDuration } from '@omnirecord/ui/upload';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import {
@@ -12,10 +12,11 @@ import {
   USE_FIXTURES,
   watchSubmission,
 } from './api';
-import { readDuration, readThumb } from './duration';
+import { readThumb } from './duration';
 import {
   CreateSubmissionBodySchema,
   UPLOAD_LIMITS,
+  checkClipFile,
   type LinkInfo,
   type PresignedPut,
   type SubmissionStatus,
@@ -535,21 +536,15 @@ export function App() {
       fresh.map(async (c) => {
         const f = c.file!;
         const [d, thumb] = await Promise.all([readDuration(f), readThumb(f)]);
-        let phase: Phase = 'picked';
-        let reason: string | undefined;
-        if (!(UPLOAD_LIMITS.allowedVideoMimeTypes as readonly string[]).includes(f.type)) {
-          phase = 'invalid';
-          reason = 'Only MP4, MOV and WebM videos work. Pick another clip.';
-        } else if (f.size > info.limits.maxClipBytes) {
-          phase = 'invalid';
-          reason = rejectText('too_large', d);
-        } else if (d === null) {
-          phase = 'invalid';
-          reason = rejectText('unreadable', null);
-        } else if (d > info.limits.maxClipSeconds) {
-          phase = 'invalid';
-          reason = rejectText('too_long', d);
-        }
+        // The same pre-check as the dashboard's (contracts); the server's probe still decides.
+        const problem = checkClipFile({ mime: f.type, sizeBytes: f.size, durationS: d });
+        const phase: Phase = problem ? 'invalid' : 'picked';
+        const reason =
+          problem === 'unsupported_type'
+            ? 'Only MP4, MOV and WebM videos work. Pick another clip.'
+            : problem
+              ? rejectText(problem, d)
+              : undefined;
         patchClip(c.id, { durationS: d, thumb, phase, reason });
       }),
     );

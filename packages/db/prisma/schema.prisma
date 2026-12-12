@@ -66,6 +66,14 @@ enum SubmissionStatus {
   @@map("submission_status")
 }
 
+/// Who sent a submission: a fan through an upload link, or an org member from the dashboard.
+enum SubmissionSource {
+  fan
+  organizer
+
+  @@map("submission_source")
+}
+
 enum MediaStatus {
   pending_upload
   uploaded
@@ -153,9 +161,10 @@ model User {
   lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz
   disabledAt   DateTime? @map("disabled_at") @db.Timestamptz
 
-  memberships     Membership[]
-  refreshTokens   RefreshToken[]
-  invitationsSent Invitation[]   @relation("InvitationsSent")
+  memberships         Membership[]
+  refreshTokens       RefreshToken[]
+  invitationsSent     Invitation[]   @relation("InvitationsSent")
+  submissionsUploaded Submission[]   @relation("SubmissionsUploaded")
 
   @@map("users")
 }
@@ -332,23 +341,29 @@ model ConsentVersion {
   @@map("consent_versions")
 }
 
+/// A batch of clips. `fan`: through an upload link, with consent and contributors (a CHECK in the
+/// migration keeps the link and consent required for these). `organizer`: added by an org member
+/// from the dashboard, with no link, consent or contributors; `uploaded_by` names the member.
 model Submission {
   id                String           @id @default(uuid()) @db.Uuid
   orgId             String           @map("org_id") @db.Uuid
   eventId           String           @map("event_id") @db.Uuid
-  uploadLinkId      String           @map("upload_link_id") @db.Uuid
+  source            SubmissionSource @default(fan)
+  uploadLinkId      String?          @map("upload_link_id") @db.Uuid
   status            SubmissionStatus @default(pending_upload)
-  consentVersionId  String           @map("consent_version_id") @db.Uuid
-  consentAcceptedAt DateTime         @map("consent_accepted_at") @db.Timestamptz
+  consentVersionId  String?          @map("consent_version_id") @db.Uuid
+  consentAcceptedAt DateTime?        @map("consent_accepted_at") @db.Timestamptz
+  uploadedById      String?          @map("uploaded_by") @db.Uuid
   ipHash            String?          @map("ip_hash")
   userAgent         String?          @map("user_agent")
   uploadTokenHash   String?          @map("upload_token_hash")
   expiresAt         DateTime?        @map("expires_at") @db.Timestamptz
   createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz
 
-  event          Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  uploadLink     UploadLink     @relation(fields: [uploadLinkId], references: [id])
-  consentVersion ConsentVersion @relation(fields: [consentVersionId], references: [id])
+  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  uploadLink     UploadLink?     @relation(fields: [uploadLinkId], references: [id], onDelete: Restrict)
+  consentVersion ConsentVersion? @relation(fields: [consentVersionId], references: [id], onDelete: Restrict)
+  uploadedBy     User?           @relation("SubmissionsUploaded", fields: [uploadedById], references: [id], onDelete: SetNull)
   contributors   Contributor[]
   clips          Clip[]
 
