@@ -1,7 +1,7 @@
 import { Chip, PersonaCard, PersonaCardSkeleton, Why, type PersonaSlot } from '@omnirecord/ui';
 import { useEffect, useRef } from 'react';
 import { usePersonas, useUpdatePersona } from '../api/queries';
-import type { PersonasResponse } from '../api/schemas';
+import type { PersonasResponse } from '@omnirecord/contracts';
 import { QueryError, SectionTitle } from '../components/states';
 import { useEventCtx } from './EventLayout';
 

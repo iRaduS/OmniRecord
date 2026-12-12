@@ -3,10 +3,10 @@ import {
   ApiErrorSchema,
   CreatedSubmissionSchema,
   LinkInfoSchema,
-  RetrySchema,
+  RetryClipSchema,
   SubmissionStatusSchema,
   type PresignedPut,
-} from './schemas';
+} from '@omnirecord/contracts';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 export const USE_FIXTURES = import.meta.env.VITE_USE_FIXTURES === 'true';
@@ -84,7 +84,7 @@ export const completeSubmission = (id: string, token: string, uploadedClipIds: s
     token,
   );
 export const retryClip = (id: string, token: string, clipId: string) =>
-  call(RetrySchema, 'POST', `/public/submissions/${id}/clips/${clipId}/retry`, {}, token);
+  call(RetryClipSchema, 'POST', `/public/submissions/${id}/clips/${clipId}/retry`, {}, token);
 export const getSubmission = (id: string, token: string) =>
   call(SubmissionStatusSchema, 'GET', `/public/submissions/${id}`, undefined, token);
 

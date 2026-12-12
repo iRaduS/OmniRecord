@@ -7,6 +7,7 @@ import { QueryError, SectionTitle } from '../components/states';
 import { STATUS_LABEL, STATUS_TONE, eventDate } from '../lib';
 
 const PERSONA_TEXT = {
+  none: 'Not built yet',
   pending: 'Reading the fan base…',
   ready: 'Personas ready',
   fallback: 'Default personas',

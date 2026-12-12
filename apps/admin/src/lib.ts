@@ -1,4 +1,4 @@
-import type { EventSummary } from './api/schemas';
+import type { EventSummary } from '@omnirecord/contracts';
 
 export const STATUS_LABEL: Record<EventSummary['status'], string> = {
   draft: 'Draft',

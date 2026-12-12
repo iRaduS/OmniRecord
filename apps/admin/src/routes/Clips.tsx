@@ -10,7 +10,7 @@ import {
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useClips, useToggleExclude } from '../api/queries';
-import type { Clip } from '../api/schemas';
+import type { Clip } from '@omnirecord/contracts';
 import { QueryError, SectionTitle } from '../components/states';
 import { useEventCtx } from './EventLayout';
 

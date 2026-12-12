@@ -21,7 +21,7 @@ import {
   ClipSchema,
   type Clip,
   type PersonasResponse,
-} from './schemas';
+} from '@omnirecord/contracts';
 
 export const qk = {
   me: ['me'] as const,

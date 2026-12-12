@@ -17,7 +17,7 @@ import {
   type LinkInfo,
   type PresignedPut,
   type SubmissionStatus,
-} from './schemas';
+} from '@omnirecord/contracts';
 
 /* ---------------- Model ---------------- */
 

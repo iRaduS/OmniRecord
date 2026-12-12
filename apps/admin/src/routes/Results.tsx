@@ -28,7 +28,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
 import { fetchCredits, useCandidates, useRender, useRetryRender, useSelect } from '../api/queries';
-import { ClipMediaSchema, type CandidateScore } from '../api/schemas';
+import { ClipMediaSchema, type CandidateResult } from '@omnirecord/contracts';
 import { toCandidate, toPersonaInfo, toVerdictCard } from '../adapters';
 import { SectionTitle } from '../components/states';
 import { useEventCtx } from './EventLayout';
@@ -152,7 +152,7 @@ export default function ResultsPage() {
 
   const data = q.data!;
   const personas = toPersonaInfo(data.personas);
-  const byId = new Map<string, CandidateScore>(data.candidates.map((c) => [c.id, c]));
+  const byId = new Map<string, CandidateResult>(data.candidates.map((c) => [c.id, c]));
   const ranked = [...data.candidates].sort((a, b) => a.rank - b.rank);
   const top = ranked.slice(0, data.topK).map((c) => toCandidate(c, personas));
   const rest = ranked.slice(data.topK).map((c) => toCandidate(c, personas));

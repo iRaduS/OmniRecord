@@ -5,7 +5,7 @@
  */
 import { retentionFromWatches } from '@omnirecord/ui/brand';
 import type { Criterion } from '@omnirecord/contracts';
-import type { CandidateScore, Persona, PersonasResponse } from '../api/schemas';
+import type { CandidateResult, Persona, PersonasResponse } from '@omnirecord/contracts';
 
 export const DUR = 181;
 export const ORG = { id: 'org-northside', name: 'Northside Live' };
@@ -459,7 +459,7 @@ function personaCriteria(base: Crit, personaIndex: number, letter: string): Crit
 
 export function buildCandidateScores(
   opts: { failed?: Set<string>; anomalies?: Set<string> } = {},
-): CandidateScore[] {
+): CandidateResult[] {
   return CANDIDATES.map((c, ci) => {
     const watches = PERSONAS.map((p) => ({
       key: p.key,

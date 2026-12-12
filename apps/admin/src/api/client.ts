@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { ApiErrorSchema, AuthTokenSchema } from './schemas';
+import { ApiErrorSchema, AuthTokenSchema } from '@omnirecord/contracts';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 /**

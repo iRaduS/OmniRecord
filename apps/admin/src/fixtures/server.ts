@@ -13,7 +13,7 @@ import type {
   Persona,
   RenderProgress,
   UploadLink,
-} from '../api/schemas';
+} from '@omnirecord/contracts';
 import {
   CANDIDATES,
   DUR,
@@ -50,6 +50,7 @@ interface EventRow {
   id: string;
   orgId: string;
   artist: string;
+  links?: EventDetail['artist']['links'];
   title: string;
   venue: string;
   city: string;
@@ -550,7 +551,11 @@ function summary(e: EventRow): EventDetail {
   }
   return {
     id: e.id,
-    artist: { id: `ar-${e.id}`, name: e.artist },
+    artist: {
+      id: `ar-${e.id}`,
+      name: e.artist,
+      links: e.links ?? { youtube: null, instagram: null, tiktok: null },
+    },
     title: e.title,
     venue: e.venue,
     city: e.city,

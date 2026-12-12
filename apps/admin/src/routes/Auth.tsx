@@ -10,7 +10,7 @@ import {
   refreshAccessToken,
   setAccessToken,
 } from '../api/client';
-import { AuthTokenSchema } from '../api/schemas';
+import { AuthTokenSchema } from '@omnirecord/contracts';
 
 /** On load, ask for a fresh access token once (refresh cookie); without one, go to sign-in. */
 export function AuthGate() {
