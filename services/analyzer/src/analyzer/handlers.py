@@ -1,23 +1,19 @@
-"""Job handlers. Real implementations land with M1 (media.probe) and M4 (candidate.analyze)."""
-
-from collections.abc import Callable
+"""Job type → handler. media.probe lands with M1, candidate.analyze with M4."""
 
 from analyzer.envelope import JobEnvelope
+from analyzer.jobs import JobContext, JobHandler, NonRetryableJobError
+from analyzer.wire import WireModel
 
 
-class NonRetryableJobError(Exception):
-    """Raise to dead-letter a job immediately instead of retrying it."""
-
-
-def media_probe(envelope: JobEnvelope) -> dict:
+def media_probe(envelope: JobEnvelope, ctx: JobContext) -> WireModel:
     raise NonRetryableJobError("media.probe is not implemented yet (M1)")
 
 
-def candidate_analyze(envelope: JobEnvelope) -> dict:
+def candidate_analyze(envelope: JobEnvelope, ctx: JobContext) -> WireModel:
     raise NonRetryableJobError("candidate.analyze is not implemented yet (M4)")
 
 
-HANDLERS: dict[str, Callable[[JobEnvelope], dict]] = {
-    "media.probe": media_probe,
-    "candidate.analyze": candidate_analyze,
+HANDLERS: dict[str, JobHandler] = {
+    "media.probe": JobHandler(run=media_probe),
+    "candidate.analyze": JobHandler(run=candidate_analyze),
 }

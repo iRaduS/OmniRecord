@@ -15,6 +15,7 @@ EXCHANGE_EVENTS = "omnirecord.events"
 RETRY_DELAYS_MS: tuple[int, ...] = (10_000, 60_000, 300_000)
 DEFAULT_MAX_ATTEMPTS = 5
 
+# Job types the analyzer image can consume (JOB_CONSUMERS in packages/contracts/src/jobs.ts).
 ANALYZER_JOB_TYPES: tuple[str, ...] = ("media.probe", "candidate.analyze")
 
 
@@ -24,6 +25,11 @@ def job_queue(job_type: str) -> str:
 
 def retry_routing_key(job_type: str, delay_ms: int) -> str:
     return f"{job_type}.{delay_ms}"
+
+
+def result_routing_key(job_type: str) -> str:
+    """Routing key of a job's result on EXCHANGE_EVENTS (analyzerResultRoutingKey in TS)."""
+    return f"results.analyzer.{job_type}"
 
 
 @dataclass(frozen=True)
