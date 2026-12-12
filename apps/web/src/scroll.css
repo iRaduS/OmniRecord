@@ -218,51 +218,93 @@
     }
 
     /*
-      ---------- How it works below the pinned size (tablets, phones, short windows) ----------
-      No pinning: each card has its own turn as it travels through the middle of the screen. It grows
-      and lifts while it is centred, its visual zooms, and it settles as it leaves. In a two-column grid
-      the two cards of a row take their turn together.
+      ---------- How it works on tablets, phones and short windows: a pinned, sliding row ----------
+      The section pins here too. Five cards do not fit on one screen, so they sit in one row that slides
+      sideways as the page scrolls down. The card in the middle is full size and lifted; its neighbours
+      rest smaller. The row pauses on each card (12% of the pinned stretch) and slides between them (10%):
+      card i holds from i * 22% to i * 22% + 12%.
     */
     @media (max-width: 1023.98px), (max-height: 639.98px) {
+      .how-track {
+        height: calc(100svh + 4 * 55svh);
+        view-timeline: --how block;
+      }
+      .how-sticky {
+        position: sticky;
+        top: 0;
+        height: 100svh;
+        min-height: 0;
+        padding-block: 24px;
+        overflow-x: clip;
+      }
+      .how-cards {
+        --cw: min(78vw, 340px);
+        --gap: 16px;
+        display: flex;
+        width: max-content;
+        gap: var(--gap);
+        margin-left: calc(50% - 50vw);
+        padding-inline: calc(50vw - var(--cw) / 2);
+        animation: how-slide linear both;
+        animation-timeline: --how;
+        animation-range: contain 0% contain 100%;
+      }
+      @keyframes how-slide {
+        0%,
+        12% {
+          translate: 0 0;
+        }
+        22%,
+        34% {
+          translate: calc(-1 * (var(--cw) + var(--gap))) 0;
+        }
+        44%,
+        56% {
+          translate: calc(-2 * (var(--cw) + var(--gap))) 0;
+        }
+        66%,
+        78% {
+          translate: calc(-3 * (var(--cw) + var(--gap))) 0;
+        }
+        88%,
+        100% {
+          translate: calc(-4 * (var(--cw) + var(--gap))) 0;
+        }
+      }
       .how-card {
         position: relative;
-        view-timeline: --card block;
-        transform-origin: 50% 60%;
-        animation: card-focus linear both;
-        animation-timeline: --card;
-        animation-range: cover 0% cover 100%;
+        flex: none;
+        width: var(--cw);
+        animation: card-slide linear both;
+        animation-timeline: --how;
+        animation-range: contain calc(var(--i) * 22% - 10%) contain calc(var(--i) * 22% + 22%);
       }
       .how-card-zoom {
-        animation: card-focus-zoom linear both;
-        animation-timeline: --card;
-        animation-range: cover 0% cover 100%;
+        animation: card-slide-zoom linear both;
+        animation-timeline: --how;
+        animation-range: contain calc(var(--i) * 22% - 10%) contain calc(var(--i) * 22% + 22%);
       }
-      @keyframes card-focus {
-        0% {
-          scale: 0.96;
-          translate: 0 28px;
-          box-shadow: var(--shadow-e1);
-        }
-        32%,
-        62% {
-          scale: 1.04;
-          translate: 0 -6px;
-          box-shadow: var(--shadow-e3, var(--shadow-e2));
-          z-index: 1;
-        }
+      /* The range runs from 10% before the card's pause to 10% after it: the pause is 31.25%-68.75%. */
+      @keyframes card-slide {
+        0%,
         100% {
-          scale: 1;
-          translate: 0 0;
+          scale: 0.9;
           box-shadow: var(--shadow-e1);
         }
+        31.25%,
+        68.75% {
+          scale: 1;
+          translate: 0 -8px;
+          box-shadow: var(--shadow-e3, var(--shadow-e2));
+        }
       }
-      @keyframes card-focus-zoom {
+      @keyframes card-slide-zoom {
         0%,
         100% {
           scale: 1;
         }
-        32%,
-        62% {
+        31.25%,
+        68.75% {
           scale: 1.12;
         }
       }

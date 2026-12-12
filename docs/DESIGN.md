@@ -315,7 +315,7 @@ Native scrolling only: no smooth-scroll library and no scroll-jacking. Every scr
 - the hero comes apart as you leave it: the clips fan out, the disc turns and grows (from 640 px);
 - "Send us your videos." swells from width 62 to 125 as it arrives, and the comments land one by one;
 - card-coloured sections open like sheets (inset, rounded edges that straighten);
-- How it works pins from 1024 × 640: each of the five cards in turn grows to 1.08 and lifts 14 px while its visual zooms, then settles back. Below that size there is no pinning: each card grows to 1.04 and lifts while it passes through the middle of the screen, and settles as it leaves (a two-column row takes its turn together);
+- How it works pins from 1024 × 640: each of the five cards in turn grows to 1.08 and lifts 14 px while its visual zooms, then settles back. Below that size (and in short windows) the section pins too, and the five cards sit in one row that slides sideways as the page scrolls: the row pauses on each card, which is full size and lifted while its neighbours rest at 0.9;
 - the FEO disc, number and breakdown play when they scroll into view (IntersectionObserver), and the retention curve draws left to right;
 - the Who photographs unmask and settle from 1.22 to 1;
 - the closing disc rises behind the last call to action like a sunrise.

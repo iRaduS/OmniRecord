@@ -380,7 +380,7 @@ function How() {
       <div className="how-sticky flex flex-col justify-center py-16 lg:min-h-svh lg:py-20">
         <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 px-5 md:px-8 xl:px-10">
           <H2 id="how-h2">From the crowd's phones to one post, in five steps</H2>
-          <ol className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))]">
+          <ol className="how-cards m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))]">
             {STEPS.map((s, i) => (
               <li
                 key={s.title}
