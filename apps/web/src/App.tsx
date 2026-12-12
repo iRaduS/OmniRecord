@@ -13,7 +13,7 @@ import {
   qrModel,
   type PersonaInfo,
 } from '@omnirecord/ui';
-import { QrCode, Upload, Clapperboard, Users, Trophy } from 'lucide-react';
+import { QrCode, Upload, Clapperboard, Users, Trophy, VideoOff } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { DEMO_DROPS, DEMO_RETENTION } from './demo';
 
@@ -264,19 +264,27 @@ function Problem() {
               <span className="text-base">{c.text}</span>
             </div>
           ))}
+          {/* What actually comes back: a raw phone file in someone's DMs that will not play. */}
           <div
-            className="land-in flex items-center gap-3 rounded-lg bg-background p-4 shadow-e1 lg:ml-10"
+            className="land-in flex flex-col gap-2.5 rounded-lg bg-background p-4 shadow-e1 lg:ml-10"
             style={{ '--i': COMMENTS.length } as CSSProperties}
           >
-            <span
-              aria-hidden
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold"
-            >
-              DM
-            </span>
-            <span className="text-base text-muted-foreground">
-              IMG_4411.MOV, 3:58, video unavailable
-            </span>
+            <span className="text-xs font-semibold text-muted-foreground">Direct message</span>
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden
+                className="grid h-14 w-10 shrink-0 place-items-center rounded-[10px] bg-wine-800 text-white/80 [&_svg]:size-5"
+              >
+                <VideoOff />
+              </span>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate text-base font-medium">IMG_4411.MOV</span>
+                <span className="text-sm">
+                  <span className="text-muted-foreground tabular">3:58</span>{' '}
+                  <span className="font-medium text-destructive">Video unavailable</span>
+                </span>
+              </span>
+            </div>
           </div>
         </div>
       </div>
