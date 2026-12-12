@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { API_ENV, type ApiEnv } from '../config/env';
 import { ApiError, conflict, unauthorized } from '../common/errors';
 import { randomSecret, sha256Hex } from '../common/crypto';
+import { InvitationsService } from '../orgs/invitations.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { REFRESH_TTL_S, decideRefresh, signAccessToken } from './tokens';
 
@@ -28,6 +29,7 @@ export class AuthService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly invitations: InvitationsService,
     @Inject(API_ENV) private readonly env: ApiEnv,
   ) {}
 
@@ -35,18 +37,27 @@ export class AuthService {
     return hash(password, ARGON);
   }
 
+  /**
+   * Open sign-up only while ALLOW_SIGNUP is on. An invite link works either way: the account and its
+   * membership are created in one transaction, so a bad or mismatched invite creates nothing.
+   */
   async signup(body: SignupBody, meta: ClientMeta): Promise<IssuedTokens> {
-    if (!this.env.ALLOW_SIGNUP)
+    if (!this.env.ALLOW_SIGNUP && !body.inviteToken)
       throw new ApiError(403, 'signup_closed', 'Sign-up is closed on this server.');
     const exists = await this.prisma.user.findUnique({ where: { email: body.email } });
     if (exists) throw conflict('email_taken', 'An account with this email already exists.');
-    const user = await this.prisma.user.create({
-      data: {
-        email: body.email,
-        displayName: body.displayName,
-        passwordHash: await this.hashPassword(body.password),
-        lastLoginAt: new Date(),
-      },
+    const passwordHash = await this.hashPassword(body.password);
+    const user = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          email: body.email,
+          displayName: body.displayName,
+          passwordHash,
+          lastLoginAt: new Date(),
+        },
+      });
+      if (body.inviteToken) await this.invitations.acceptIn(tx, body.inviteToken, created);
+      return created;
     });
     return this.issue(user.id, randomUUID(), meta);
   }

@@ -32,6 +32,8 @@ export const ApiEnvSchema = z.object({
   APP_ORIGINS: csv,
   PUBLIC_API_URL: optionalUrl,
   PUBLIC_UPLOAD_URL: z.url(),
+  /** Where the admin app lives; invite links point at `<PUBLIC_ADMIN_URL>/invite/<token>`. */
+  PUBLIC_ADMIN_URL: z.url().default('http://localhost:5174'),
   LINK_TOKEN_KEY: z
     .string()
     .refine(

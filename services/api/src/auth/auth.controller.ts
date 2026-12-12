@@ -1,6 +1,7 @@
 import { Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
+  AuthOptionsSchema,
   AuthTokenSchema,
   LoginBodySchema,
   MeSchema,
@@ -78,6 +79,13 @@ export class AuthController {
     this.checkOrigin(req);
     await this.auth.logout(this.cookie(req));
     this.clearCookie(reply);
+  }
+
+  /** Public: whether the dashboard should offer open sign-up. Invite links work either way. */
+  @Get('auth/options')
+  @ApiZodResponse(AuthOptionsSchema)
+  options() {
+    return { signupOpen: this.env.ALLOW_SIGNUP };
   }
 
   @Get('me')

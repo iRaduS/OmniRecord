@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { AppModule } from '../src/app.module';
 import { signAccessToken } from '../src/auth/tokens';
+import { encryptSecret, randomSecret, sha256Hex } from '../src/common/crypto';
 import { type ApiEnv, loadDotenv, parseApiEnv } from '../src/config/env';
 import { QueueService } from '../src/queue/queue.service';
 
@@ -58,6 +59,7 @@ interface World {
   tokenB: string;
   emailA: string;
   emailB: string;
+  inviteA: string;
 }
 
 describe('tenancy and auth (integration)', { skip }, () => {
@@ -90,6 +92,7 @@ describe('tenancy and auth (integration)', { skip }, () => {
       await prisma.job.deleteMany({ where: { orgId: { in: [w.orgA, w.orgB] } } });
       await prisma.auditLog.deleteMany({ where: { orgId: { in: [w.orgA, w.orgB] } } });
       await prisma.user.deleteMany({ where: { id: { in: [w.userA, w.userB] } } });
+      await prisma.user.deleteMany({ where: { email: { endsWith: `-${run}@tenancy.test` } } });
     }
     await app?.close();
     await prisma?.$disconnect();
@@ -113,6 +116,9 @@ describe('tenancy and auth (integration)', { skip }, () => {
     return [
       ['GET', `${o}/members`],
       ['POST', `${o}/members`, { email: w.emailB, role: 'member' }],
+      ['GET', `${o}/invitations`],
+      ['POST', `${o}/invitations`, { email: `intruder-${run}@tenancy.test`, role: 'member' }],
+      ['DELETE', `${o}/invitations/${w.inviteA}`],
       ['PATCH', `${o}/members/${w.userA}`, { role: 'member' }],
       ['DELETE', `${o}/members/${w.userA}`],
       ['GET', `${o}/artists`],
@@ -188,6 +194,7 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ['POST', `${e}/ingestion`],
       ['PATCH', `${o}/personas/${w.personaA}`, { enabled: false }],
       ['GET', `${e}/jobs`],
+      ['DELETE', `${o}/invitations/${w.inviteA}`],
       [
         'POST',
         `${o}/events`,
@@ -230,6 +237,12 @@ describe('tenancy and auth (integration)', { skip }, () => {
     assert.equal(persona.enabled, true);
     assert.equal(members, 1);
     assert.equal(await prisma.ingestionRequest.count({ where: { eventId: w.eventA } }), 0);
+    const invites = await prisma.invitation.findMany({ where: { orgId: w.orgA } });
+    assert.deepEqual(
+      invites.map((i) => [i.id, i.revokedAt]),
+      [[w.inviteA, null]],
+      'no invite added or revoked',
+    );
   });
 
   it('lets the owner in, and a member only where the role allows', async (t) => {
@@ -322,6 +335,122 @@ describe('tenancy and auth (integration)', { skip }, () => {
     const res = await call('POST', `/v1/orgs/${w.orgA}/events/${w.eventA}/ingestion`, w.tokenA);
     assert.equal(res.statusCode, 422);
     assert.equal(res.json().error.code, 'artist_links_required');
+  });
+
+  it('invites by email: an account joins at once, a new email through the link', async (t) => {
+    if (skip) return t.skip(String(skip));
+    const o = `/v1/orgs/${w.orgA}`;
+    const added = await call('POST', `${o}/invitations`, w.tokenA, {
+      email: w.emailB.toUpperCase(),
+      role: 'member',
+    });
+    assert.equal(added.statusCode, 201, added.body);
+    assert.equal(added.json().status, 'added');
+    assert.equal(added.json().member.userId, w.userB);
+    await prisma.membership.deleteMany({ where: { orgId: w.orgA, userId: w.userB } });
+
+    const email = `new-${run}@tenancy.test`;
+    const invited = await call('POST', `${o}/invitations`, w.tokenA, { email, role: 'admin' });
+    assert.equal(invited.statusCode, 201, invited.body);
+    assert.equal(invited.json().status, 'invited');
+    const url: string = invited.json().invitation.url;
+    assert.ok(url.startsWith(`${env!.PUBLIC_ADMIN_URL.replace(/\/+$/, '')}/invite/`), url);
+    const token = url.split('/invite/')[1]!;
+    const listed = await call('GET', `${o}/invitations`, w.tokenA);
+    assert.ok(listed.json().items.some((i: { email: string }) => i.email === email));
+
+    const preview = await call('GET', `/v1/invitations/${token}`);
+    assert.equal(preview.statusCode, 200);
+    assert.equal(preview.json().status, 'pending');
+    assert.equal(preview.json().orgName, 'Org A');
+    assert.equal(preview.json().accountExists, false);
+
+    const other = `other-${run}@tenancy.test`;
+    const wrong = await call('POST', '/v1/auth/signup', undefined, {
+      email: other,
+      password: PASSWORD,
+      displayName: 'Other',
+      inviteToken: token,
+    });
+    assert.equal(wrong.statusCode, 403);
+    assert.equal(wrong.json().error.code, 'invite_email_mismatch');
+    assert.equal(await prisma.user.count({ where: { email: other } }), 0, 'no account left behind');
+
+    const ok = await call('POST', '/v1/auth/signup', undefined, {
+      email,
+      password: PASSWORD,
+      displayName: 'New',
+      inviteToken: token,
+    });
+    assert.equal(ok.statusCode, 201, ok.body);
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email },
+      include: { memberships: true },
+    });
+    assert.deepEqual(
+      user.memberships.map((m) => [m.orgId, m.role]),
+      [[w.orgA, 'admin']],
+    );
+    assert.equal((await call('GET', `/v1/invitations/${token}`)).json().status, 'accepted');
+    await prisma.membership.deleteMany({ where: { userId: user.id } });
+  });
+
+  it('a revoked invite no longer works, and an unknown token says so', async (t) => {
+    if (skip) return t.skip(String(skip));
+    const o = `/v1/orgs/${w.orgA}`;
+    const email = `revoked-${run}@tenancy.test`;
+    const invited = await call('POST', `${o}/invitations`, w.tokenA, { email, role: 'member' });
+    const { id, url } = invited.json().invitation as { id: string; url: string };
+    const token = url.split('/invite/')[1]!;
+    assert.equal((await call('DELETE', `${o}/invitations/${id}`, w.tokenA)).statusCode, 204);
+    assert.equal((await call('GET', `/v1/invitations/${token}`)).json().status, 'revoked');
+    const signup = await call('POST', '/v1/auth/signup', undefined, {
+      email,
+      password: PASSWORD,
+      displayName: 'Late',
+      inviteToken: token,
+    });
+    assert.equal(signup.statusCode, 410);
+    assert.equal(signup.json().error.code, 'invite_revoked');
+    const unknown = await call('GET', `/v1/invitations/${randomSecret(32)}`);
+    assert.equal(unknown.statusCode, 404);
+    assert.equal(unknown.json().error.code, 'invite_not_found');
+    assert.equal((await call('GET', '/v1/invitations/not-a-token')).statusCode, 404);
+  });
+
+  it('accepting needs a session with the invited email', async (t) => {
+    if (skip) return t.skip(String(skip));
+    const token = randomSecret(32);
+    const key = Buffer.from(env!.LINK_TOKEN_KEY, 'base64url');
+    await prisma.invitation.create({
+      data: {
+        orgId: w.orgA,
+        email: w.emailB,
+        role: 'member',
+        tokenHash: sha256Hex(token),
+        tokenEnc: encryptSecret(key, token),
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    const url = `/v1/invitations/${token}/accept`;
+    assert.equal((await call('POST', url)).statusCode, 401);
+    const wrong = await call('POST', url, w.tokenA);
+    assert.equal(wrong.statusCode, 403);
+    assert.equal(wrong.json().error.code, 'invite_email_mismatch');
+    try {
+      const ok = await call('POST', url, w.tokenB);
+      assert.equal(ok.statusCode, 200, ok.body);
+      assert.deepEqual(ok.json(), { orgId: w.orgA, orgName: 'Org A', role: 'member' });
+      assert.equal((await call('POST', url, w.tokenB)).json().error.code, 'invite_used');
+    } finally {
+      await prisma.membership.deleteMany({ where: { orgId: w.orgA, userId: w.userB } });
+    }
+  });
+
+  it('says whether open sign-up is on', async (t) => {
+    if (skip) return t.skip(String(skip));
+    const res = await call('GET', '/v1/auth/options');
+    assert.deepEqual(res.json(), { signupOpen: env!.ALLOW_SIGNUP });
   });
 });
 
@@ -440,6 +569,18 @@ async function seed(prisma: PrismaClient): Promise<World> {
     },
     include: { personas: true },
   });
+  const inviteToken = randomSecret(32);
+  const invite = await prisma.invitation.create({
+    data: {
+      orgId: orgA.id,
+      email: `invited-${run}@tenancy.test`,
+      role: 'member',
+      tokenHash: sha256Hex(inviteToken),
+      tokenEnc: encryptSecret(Buffer.from(env!.LINK_TOKEN_KEY, 'base64url'), inviteToken),
+      invitedById: userA.id,
+      expiresAt: new Date(Date.now() + 86_400_000),
+    },
+  });
   const nowS = Math.floor(Date.now() / 1000);
   return {
     userA: userA.id,
@@ -456,5 +597,6 @@ async function seed(prisma: PrismaClient): Promise<World> {
     tokenB: signAccessToken(env!.JWT_SECRET, userB.id, nowS),
     emailA,
     emailB,
+    inviteA: invite.id,
   };
 }

@@ -11,20 +11,29 @@ import { JobsService } from './jobs/jobs.service';
 import { OrchestratorConsumer } from './jobs/orchestrator.consumer';
 import { LinksService } from './links/links.service';
 import { TrackService } from './media/track.service';
+import { InvitationsController } from './orgs/invitations.controller';
+import { InvitationsService } from './orgs/invitations.service';
 import { OrgsController } from './orgs/orgs.controller';
 import { PersonasService } from './personas/personas.service';
 import { PublicController } from './public/public.controller';
 import { SubmissionsService } from './public/submissions.service';
 import { ProbeResultsService } from './results/probe.service';
 
-/** M1 + M2: auth, orgs, events, uploads, links, personas trigger, jobs and the fan endpoints. */
+/** M1 + M2: auth, orgs, invites, events, uploads, links, personas trigger, jobs and the fan endpoints. */
 @Global()
 @Module({
-  controllers: [AuthController, OrgsController, StaffController, PublicController],
+  controllers: [
+    AuthController,
+    OrgsController,
+    InvitationsController,
+    StaffController,
+    PublicController,
+  ],
   providers: [
     { provide: APP_FILTER, useClass: ApiErrorFilter },
     RateLimitService,
     AuthService,
+    InvitationsService,
     EventsService,
     TrackService,
     LinksService,

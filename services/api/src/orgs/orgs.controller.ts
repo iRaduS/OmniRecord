@@ -16,6 +16,7 @@ import { CurrentOrg, CurrentUser, MinRole, Staff, StaffOrg } from '../auth/guard
 import { ApiError, conflict, forbidden, notFound } from '../common/errors';
 import { ApiZodBody, ApiZodResponse, IdParam, ZBody } from '../common/zod';
 import { PrismaService } from '../prisma/prisma.service';
+import { toMember } from './member.dto';
 
 type Org = { orgId: string; role: OrgRole };
 
@@ -161,19 +162,4 @@ export class OrgsController {
     if (owners <= 1)
       throw conflict('last_owner', 'An organisation needs at least one owner. Add another first.');
   }
-}
-
-function toMember(m: {
-  userId: string;
-  role: OrgRole;
-  createdAt: Date;
-  user: { email: string; displayName: string };
-}) {
-  return {
-    userId: m.userId,
-    email: m.user.email,
-    displayName: m.user.displayName,
-    role: m.role,
-    joinedAt: m.createdAt.toISOString(),
-  };
 }

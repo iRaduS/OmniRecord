@@ -46,6 +46,7 @@ export const RATE_RULES = {
   loginPerAccount: { limit: 10, windowMs: 10 * 60_000 },
   signupPerIp: { limit: 10, windowMs: 60 * 60_000 },
   refreshPerIp: { limit: 120, windowMs: 60_000 },
+  invitePerIp: { limit: 60, windowMs: 10 * 60_000 },
   linkCardPerIp: { limit: 60, windowMs: 60_000 },
   submissionPerIp: { limit: 12, windowMs: 10 * 60_000 },
   submissionPerLink: { limit: 600, windowMs: 10 * 60_000 },

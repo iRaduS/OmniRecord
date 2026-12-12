@@ -84,12 +84,20 @@ const email = z
 
 export const LoginBodySchema = z.object({ email, password: z.string().min(1).max(256) });
 export type LoginBody = z.infer<typeof LoginBodySchema>;
+/** Invite links carry 32 random bytes, base64url (43 characters). */
+export const InviteTokenSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{32,64}$/, 'This invite link is not valid.');
 export const SignupBodySchema = z.object({
   email,
   password,
   displayName: z.string().trim().min(1).max(120),
+  /** From an invite link: joins that org, and works even while open sign-up is off. */
+  inviteToken: InviteTokenSchema.optional(),
 });
 export type SignupBody = z.infer<typeof SignupBodySchema>;
+export const AuthOptionsSchema = z.object({ signupOpen: z.boolean() });
+export type AuthOptions = z.infer<typeof AuthOptionsSchema>;
 export const AuthTokenSchema = z.object({ accessToken: z.string() });
 
 export const MeSchema = z.object({
@@ -122,6 +130,53 @@ export const MemberSchema = z.object({
 export const MemberListSchema = z.object({ items: z.array(MemberSchema) });
 export const AddMemberBodySchema = z.object({ email, role: OrgRoleSchema.default('member') });
 export const PatchMemberBodySchema = z.object({ role: OrgRoleSchema });
+export type Member = z.infer<typeof MemberSchema>;
+
+// ---------- Invitations ----------
+
+export const InvitationStatusSchema = z.enum(['pending', 'accepted', 'revoked', 'expired']);
+export type InvitationStatus = z.infer<typeof InvitationStatusSchema>;
+/** A pending invite as admins see it; `url` is the link to send. */
+export const InvitationSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  role: OrgRoleSchema,
+  invitedBy: z.string().nullable(),
+  createdAt: iso,
+  expiresAt: iso,
+  url: z.string(),
+});
+export type Invitation = z.infer<typeof InvitationSchema>;
+export const InvitationListSchema = z.object({ items: z.array(InvitationSchema) });
+export const CreateInvitationBodySchema = z.object({
+  email,
+  role: OrgRoleSchema.default('member'),
+});
+export type CreateInvitationBody = z.input<typeof CreateInvitationBodySchema>;
+/** Someone with an account is added straight away; anyone else gets an invite link. */
+export const CreateInvitationResultSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('added'), member: MemberSchema }),
+  z.object({ status: z.literal('invited'), invitation: InvitationSchema }),
+]);
+export type CreateInvitationResult = z.infer<typeof CreateInvitationResultSchema>;
+/** `GET /invitations/:token`: what the person holding the link sees before joining. */
+export const InvitePreviewSchema = z.object({
+  orgId: z.string(),
+  orgName: z.string(),
+  email: z.string(),
+  role: OrgRoleSchema,
+  invitedBy: z.string().nullable(),
+  status: InvitationStatusSchema,
+  expiresAt: iso,
+  /** Whether to offer sign-in (an account with this email exists) or sign-up. */
+  accountExists: z.boolean(),
+});
+export type InvitePreview = z.infer<typeof InvitePreviewSchema>;
+export const AcceptInviteResultSchema = z.object({
+  orgId: z.string(),
+  orgName: z.string(),
+  role: OrgRoleSchema,
+});
 
 // ---------- Artists ----------
 
