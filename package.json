@@ -1,0 +1,51 @@
+{
+  "name": "omnirecord",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OmniRecord: fan clips in, the artist's next post out. Hackathon POC monorepo.",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/api",
+    "services/swarm-worker",
+    "services/mocks/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0",
+    "yarn": ">=1.22.0 <2"
+  },
+  "scripts": {
+    "env:init": "node scripts/init-env.mjs",
+    "bootstrap": "yarn db:generate && yarn build:packages",
+    "stack:up": "docker compose --env-file .env -f infra/docker-compose.yml up -d",
+    "stack:down": "docker compose --env-file .env -f infra/docker-compose.yml down",
+    "stack:logs": "docker compose --env-file .env -f infra/docker-compose.yml logs -f",
+    "db:generate": "yarn workspace @omnirecord/db generate",
+    "db:migrate": "yarn workspace @omnirecord/db migrate:dev",
+    "db:deploy": "yarn workspace @omnirecord/db migrate:deploy",
+    "db:seed": "yarn workspace @omnirecord/db seed",
+    "build:packages": "yarn workspace @omnirecord/contracts build && yarn workspace @omnirecord/queue build && yarn workspace @omnirecord/db build",
+    "build": "yarn build:packages && yarn workspace @omnirecord/api build && yarn workspace @omnirecord/swarm-worker build && yarn workspace @omnirecord/omnimix-mock build && yarn workspace @omnirecord/ingestion-mock build && yarn workspace @omnirecord/web build && yarn workspace @omnirecord/admin build && yarn workspace @omnirecord/upload build",
+    "dev": "yarn build:packages && concurrently -n api,worker,web,admin,upload -c blue,magenta,green,cyan,yellow \"yarn workspace @omnirecord/api dev\" \"yarn workspace @omnirecord/swarm-worker dev\" \"yarn workspace @omnirecord/web dev\" \"yarn workspace @omnirecord/admin dev\" \"yarn workspace @omnirecord/upload dev\"",
+    "dev:mocks": "concurrently -n omnimix,ingestion -c red,gray \"yarn workspace @omnirecord/omnimix-mock dev\" \"yarn workspace @omnirecord/ingestion-mock dev\"",
+    "typecheck": "yarn workspaces run typecheck",
+    "test": "yarn workspaces run test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.10.0",
+    "concurrently": "^9.2.1",
+    "eslint": "^10.0.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.0.0",
+    "prettier": "^3.8.1",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.72.2"
+  }
+}

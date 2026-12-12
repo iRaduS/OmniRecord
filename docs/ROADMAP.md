@@ -16,14 +16,16 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 ## Milestones
 
 ### M0: Foundations
-- [ ] Monorepo skeleton: workspaces, tsconfig/eslint/prettier, `packages/config`
-- [ ] `packages/contracts` with the first schemas (persona card, verdict, OmniMix job and webhooks, ingestion webhooks), plus JSON Schema export
-- [ ] `packages/db`: Prisma schema from [DATA_MODEL.md](DATA_MODEL.md), first migration, seed (consent version, demo org)
-- [ ] Queue module shared by api and swarm-worker: topology (jobs, retry, dlx, events exchanges), publish-after-commit, idempotent consumer base, sweeper
-- [ ] `infra/docker-compose.yml` with the `core`, `app` and `mocks` profiles (no storage: S3 is external)
+- [x] Monorepo skeleton: workspaces, tsconfig/eslint/prettier, `packages/config`
+- [x] `packages/contracts` with the first schemas (persona card, verdict, OmniMix job and webhooks, ingestion webhooks), plus JSON Schema export
+- [x] `packages/db`: Prisma schema from [DATA_MODEL.md](DATA_MODEL.md), first migration, seed (consent version; demo org still to add)
+- [x] Queue package shared by api and swarm-worker: topology (jobs, retry, dlx, events exchanges), publish, consume with retry and dead-letter
+- [ ] Job-row lifecycle around consumers (running/done/failed, idempotent skip) and the republish sweeper
+- [x] `infra/docker-compose.yml`: postgres + rabbitmq always on, `app` and `mocks` profiles (no storage: S3 is external)
 - [ ] Shared environment on the Mac mini: Postgres + RabbitMQ bound to the Tailscale IP, nightly `pg_dump`
-- [ ] RustFS on the Mac mini, set up by a separate session with [setup/rustfs-mac-mini.md](setup/rustfs-mac-mini.md); put the HANDOFF endpoints in `.env.example` (placeholders for keys); run a presign smoke test from a teammate's laptop
-- [ ] CI: typecheck, lint, test on PRs
+- [x] RustFS on the Mac mini, set up by a separate session with [setup/rustfs-mac-mini.md](setup/rustfs-mac-mini.md); endpoints in `.env.example` and INFRA §5
+- [ ] Teammates accept the Tailscale share and run the health check; public HTTPS for S3 (Funnel on :10000) before the demo
+- [x] CI: typecheck, lint, format, test, build, plus ruff and pytest for the analyzer (not yet run on GitHub)
 
 ### M1: Organizer basics
 - [ ] api: auth module (signup, login, refresh rotation with reuse detection, logout, `/me`), orgs, members, `OrgGuard` + cross-tenant tests

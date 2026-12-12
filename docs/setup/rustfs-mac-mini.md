@@ -1,6 +1,8 @@
 # Setting up RustFS on the Mac mini
 
-RustFS runs on the Mac mini as a standalone S3 service, outside OmniRecord's stack ([ADR-0003](../decisions/0003-rustfs-object-storage.md)). It is set up by a separate Claude session running **on the Mac mini**, with the prompt below. When that session finishes, copy the non-secret values from its `~/services/rustfs/HANDOFF.md` into [INFRA.md §5](../INFRA.md#5-external-s3-storage-rustfs-on-the-mac-mini) and `.env.example`, and hand each teammate their key file privately.
+**Status: done 2026-12-12.** The results, endpoints and open items are in [INFRA.md §5](../INFRA.md#5-external-s3-storage-rustfs-on-the-mac-mini), and the full handoff is on the Mac mini at `~/services/rustfs/HANDOFF.md`.
+
+RustFS runs on the Mac mini as a standalone S3 service, outside OmniRecord's stack ([ADR-0003](../decisions/0003-rustfs-object-storage.md)). It was set up by a separate Claude session running **on the Mac mini**, with the prompt below. When that session finishes, copy the non-secret values from its `~/services/rustfs/HANDOFF.md` into [INFRA.md §5](../INFRA.md#5-external-s3-storage-rustfs-on-the-mac-mini) and `.env.example`, and hand each teammate their key file privately.
 
 ## Prompt
 

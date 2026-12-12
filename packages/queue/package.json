@@ -1,0 +1,21 @@
+{
+  "name": "@omnirecord/queue",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RabbitMQ topology, publishing and consuming with retries and dead letters (docs/ARCHITECTURE.md §7).",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --require ts-node/register/transpile-only --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@omnirecord/contracts": "0.1.0",
+    "amqp-connection-manager": "^5.0.1",
+    "amqplib": "^2.4.4"
+  }
+}

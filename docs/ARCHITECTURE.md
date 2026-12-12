@@ -210,6 +210,7 @@ orgs/{orgId}/events/{eventId}/renders/{renderJobId}/candidates/{candidateId}/ana
 
 Rules:
 - **The API never streams file bytes.**
+- Object keys are lowercase: UUIDs, fixed names and lowercased extensions (`original.mov`, never `original.MOV`). The RustFS volume is case-insensitive (INFRA §5).
 - Presign against `S3_PUBLIC_ENDPOINT`, the hostname the client will call, because SigV4 signs the host. Server-side calls (HEAD, delete, copy) use `S3_ENDPOINT`. Use path-style addressing.
 - Bucket CORS allows `PUT, GET, HEAD` only from the app origins.
 - After a fan's PUT, the API checks the object with HEAD (size, content type) before accepting the clip. Rejected clips' objects are deleted.

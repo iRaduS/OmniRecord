@@ -1,0 +1,8 @@
+.claude
+node_modules
+dist
+coverage
+yarn.lock
+*.md
+services/analyzer
+packages/db/prisma/migrations

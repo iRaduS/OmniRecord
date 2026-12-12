@@ -1,0 +1,10 @@
+{
+  "extends": "../config/tsconfig.node.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist/cjs",
+    "declaration": true,
+    "sourceMap": true
+  },
+  "include": ["src"]
+}
