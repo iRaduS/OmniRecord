@@ -565,7 +565,7 @@ function Who() {
             className="flex min-w-0 flex-col gap-4 rounded-[32px] bg-card p-[18px] shadow-e1"
           >
             <div
-              className="unmask h-[220px] overflow-hidden rounded-md lg:h-[300px]"
+              className="unmask h-[220px] overflow-clip rounded-md lg:h-[300px]"
               style={{ '--i': i } as CSSProperties}
             >
               <div className="settle size-full">

@@ -23,6 +23,16 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
+    /*
+      Pacing. Reveals are measured in viewport heights travelled since the element's top edge came in
+      (cover 0vh), not in percentages of the element, so tall and short things move at the same pace.
+      Every reveal is finished by about 40-50vh of travel: before the element is halfway up the
+      screen, never at the end of the page. A gentle ease-out lets each one settle rather than stop.
+    */
+    :root {
+      --scroll-ease: cubic-bezier(0.33, 1, 0.68, 1);
+    }
+
     /* ---------- Progress line ---------- */
     .scroll-progress {
       display: block;
@@ -78,9 +88,9 @@
 
     /* ---------- Problem ---------- */
     .swell-in {
-      animation: swell-in linear both;
+      animation: swell-in var(--scroll-ease) both;
       animation-timeline: view();
-      animation-range: entry 10% cover 40%;
+      animation-range: cover 4vh cover 40vh;
     }
     @keyframes swell-in {
       from {
@@ -91,9 +101,9 @@
       }
     }
     .land-in {
-      animation: land-in linear both;
+      animation: land-in var(--scroll-ease) both;
       animation-timeline: view();
-      animation-range: entry calc(30% + var(--i, 0) * 14%) cover calc(28% + var(--i, 0) * 4%);
+      animation-range: cover calc(6vh + var(--i, 0) * 2vh) cover calc(32vh + var(--i, 0) * 2vh);
     }
     @keyframes land-in {
       from {
@@ -110,9 +120,9 @@
 
     /* ---------- Sheets: card-coloured sections open as they arrive ---------- */
     .sheet {
-      animation: sheet linear both;
+      animation: sheet var(--scroll-ease) both;
       animation-timeline: view();
-      animation-range: entry 0% entry 80%;
+      animation-range: cover 0vh cover 45vh;
     }
     @keyframes sheet {
       from {
@@ -125,9 +135,9 @@
 
     /* ---------- FEO: the curve draws ---------- */
     .feo-curve svg {
-      animation: draw-across linear both;
+      animation: draw-across var(--scroll-ease) both;
       animation-timeline: view();
-      animation-range: entry 40% cover 55%;
+      animation-range: cover 8vh cover 48vh;
     }
     @keyframes draw-across {
       from {
@@ -140,9 +150,9 @@
 
     /* ---------- Who: photographs unmask and settle ---------- */
     .unmask {
-      animation: unmask linear both;
+      animation: unmask var(--scroll-ease) both;
       animation-timeline: view();
-      animation-range: entry calc(10% + var(--i, 0) * 12%) cover calc(40% + var(--i, 0) * 6%);
+      animation-range: cover calc(4vh + var(--i, 0) * 4vh) cover calc(38vh + var(--i, 0) * 4vh);
     }
     @keyframes unmask {
       from {
@@ -152,10 +162,11 @@
         clip-path: inset(0 0 0 0 round 0);
       }
     }
+    /* Its frame clips with overflow: clip, not hidden, so the frame does not become this timeline's scroller. */
     .settle {
-      animation: settle linear both;
+      animation: settle var(--scroll-ease) both;
       animation-timeline: view();
-      animation-range: entry 0% cover 50%;
+      animation-range: cover 0vh cover 50vh;
     }
     @keyframes settle {
       from {
@@ -172,9 +183,9 @@
       view-timeline: --close block;
     }
     .sunrise {
-      animation: sunrise linear both;
+      animation: sunrise var(--scroll-ease) both;
       animation-timeline: --close;
-      animation-range: entry 0% entry 100%;
+      animation-range: entry 0% entry 70%;
     }
     @keyframes sunrise {
       from {
@@ -189,9 +200,9 @@
       }
     }
     .mark-turn {
-      animation: mark-turn linear both;
+      animation: mark-turn var(--scroll-ease) both;
       animation-timeline: view();
-      animation-range: entry 10% entry 70%;
+      animation-range: cover 4vh cover 34vh;
     }
     @keyframes mark-turn {
       from {

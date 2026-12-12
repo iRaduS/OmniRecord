@@ -320,6 +320,8 @@ Native scrolling only: no smooth-scroll library and no scroll-jacking. Every scr
 - the Who photographs unmask and settle from 1.22 to 1;
 - the closing disc rises behind the last call to action like a sunrise.
 
+**Pacing:** reveals are measured in viewport heights travelled since the element's top edge came in (`cover 0vh`), not in percentages of the element, so tall and short things move at the same pace. Every reveal is finished by 40–50vh of travel, before the element is halfway up the screen, and eases out (`cubic-bezier(.33,1,.68,1)`) so it settles instead of stopping. A clipping frame around a scroll-animated element uses `overflow: clip`, never `hidden`, which would make the frame the timeline's scroller.
+
 Dimming never uses opacity on text a reader still needs: a resting state uses the muted ink, which meets AA. On the fan page, step changes use the View Transitions API (the screen slides 36 px forward or back, the action bar and the event photo stay in place), the event photo settles in once and drifts and dims as the fan scrolls to the form, a batch meter in the sunset gradient sits above the upload rows, each landed clip pulses its ring once, and the thank-you screen fans out the clips that made it.
 
 ### Reduced motion
