@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import { CONTRACT_VERSION, Uuid, webhookEnvelope } from './common';
+import { Uuid, webhookEnvelope } from './common';
 
-/** OmniMix-1 contract v0.1 (docs/contracts/omnimix.md). */
+/** OmniMix-1 contract (docs/contracts/omnimix.md). 0.2 sends the event's songs as `tracks`. */
+export const OMNIMIX_CONTRACT_VERSION = '0.2';
 
 export const OmniMixJobRequestSchema = z.object({
-  contractVersion: z.literal(CONTRACT_VERSION),
+  contractVersion: z.literal(OMNIMIX_CONTRACT_VERSION),
   jobId: Uuid,
   event: z.object({
     id: Uuid,
@@ -14,13 +15,19 @@ export const OmniMixJobRequestSchema = z.object({
     city: z.string().optional(),
     date: z.string().optional(),
   }),
-  track: z.object({
-    url: z.url(),
-    filename: z.string(),
-    mime: z.string(),
-    durationS: z.number().positive(),
-    sha256: z.string().optional(),
-  }),
+  tracks: z
+    .array(
+      z.object({
+        trackId: Uuid,
+        url: z.url(),
+        filename: z.string(),
+        mime: z.string(),
+        durationS: z.number().positive(),
+        sha256: z.string().optional(),
+      }),
+    )
+    .min(1)
+    .max(5),
   clips: z
     .array(
       z.object({
@@ -115,7 +122,35 @@ export const EdlSchema = z.object({
   version: z.string(),
   durationS: z.number().positive(),
   fps: z.number().positive(),
-  audio: z.object({ source: z.literal('track'), trackOffsetS: z.number().nonnegative() }),
+  audio: z.union([
+    /** 0.1: one song, from `trackOffsetS`. */
+    z.object({ source: z.literal('track'), trackOffsetS: z.number().nonnegative() }),
+    /** 0.2: the song leading each stretch (its transition to the next included), and every transition. */
+    z.object({
+      tracks: z
+        .array(
+          z.object({
+            trackId: Uuid,
+            start: z.number().nonnegative(),
+            end: z.number().positive(),
+            srcIn: z.number().nonnegative(),
+            srcOut: z.number().positive(),
+          }),
+        )
+        .min(1),
+      transitions: z.array(
+        z.object({
+          fromTrackId: Uuid,
+          toTrackId: Uuid,
+          start: z.number().nonnegative(),
+          end: z.number().positive(),
+          technique: z.string(),
+          /** The transition audio was synthesized (ACE-Step); disclose it like `generated` shots. */
+          generated: z.boolean(),
+        }),
+      ),
+    }),
+  ]),
   shots: z
     .array(
       z.object({

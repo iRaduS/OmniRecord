@@ -15,6 +15,7 @@ import type { z } from 'zod';
 import { API_ENV, type ApiEnv } from '../config/env';
 import { notFound } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
+import { toTrack } from '../media/tracks';
 import { StorageService } from '../storage/storage.service';
 
 /** `events.swarm_config` is stored partial; read it with the documented defaults. */
@@ -37,7 +38,7 @@ export function displayPersonaStatus(
 
 const eventInclude = {
   artist: true,
-  track: true,
+  tracks: { orderBy: { createdAt: 'asc' } },
   uploadLinks: { orderBy: { createdAt: 'desc' }, take: 1 },
   renderJobs: { orderBy: { createdAt: 'desc' }, take: 1 },
   ingestionRequests: { select: { id: true }, take: 1 },
@@ -185,9 +186,7 @@ export class EventsService {
         r.personaSets.length > 0,
       ),
       counts: c ?? { clips: 0, readyClips: 0, excludedClips: 0, submissions: 0, contributors: 0 },
-      track: r.track
-        ? { filename: r.track.filename, status: r.track.status, durationS: r.track.durationS }
-        : null,
+      tracks: r.tracks.map(toTrack),
       link: link ? { id: link.id, status: link.status } : null,
       latestRender: render ? { id: render.id, status: render.status } : null,
       selectedCandidateId: r.selectedCandidateId,

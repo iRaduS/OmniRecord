@@ -269,7 +269,7 @@ model Event {
   org               Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
   artist            Artist             @relation(fields: [artistId], references: [id])
   selectedCandidate Candidate?         @relation("EventSelectedCandidate", fields: [selectedCandidateId], references: [id])
-  track             Track?
+  tracks            Track[]
   uploadLinks       UploadLink[]
   submissions       Submission[]
   clips             Clip[]
@@ -284,7 +284,7 @@ model Event {
 model Track {
   id           String      @id @default(uuid()) @db.Uuid
   orgId        String      @map("org_id") @db.Uuid
-  eventId      String      @unique @map("event_id") @db.Uuid
+  eventId      String      @map("event_id") @db.Uuid
   storageKey   String      @map("storage_key")
   filename     String
   mime         String
@@ -297,6 +297,7 @@ model Track {
 
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
+  @@index([eventId])
   @@map("tracks")
 }
 

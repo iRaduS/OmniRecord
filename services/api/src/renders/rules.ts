@@ -30,7 +30,8 @@ export type GenerateCheck =
 
 export function checkGenerate(i: {
   eventStatus: EventStatus;
-  trackStatus: MediaStatus | null;
+  /** Every song of the event; rejected ones are ignored. */
+  trackStatuses: MediaStatus[];
   readyClips: number;
   minReadyClips: number;
   latestRender: RenderStatus | null;
@@ -52,12 +53,15 @@ export function checkGenerate(i: {
           ? 'Publish the upload link before generating.'
           : 'This event can’t generate while it is scoring or after a winner was picked.',
     };
-  if (i.trackStatus !== 'ready')
+  const songs = i.trackStatuses.filter((s) => s !== 'rejected');
+  if (!songs.length || songs.some((s) => s !== 'ready'))
     return {
       ok: false,
       status: 422,
       code: 'track_not_ready',
-      message: 'The song must be uploaded and checked first.',
+      message: songs.length
+        ? 'Wait until every song is checked, or remove the ones that didn’t upload.'
+        : 'Upload at least one song first.',
     };
   if (i.readyClips < i.minReadyClips)
     return {

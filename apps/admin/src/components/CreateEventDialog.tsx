@@ -91,7 +91,7 @@ export function CreateEventDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         title="Create an event"
-        description="One artist, one night. The upload link and QR code open once the song is in."
+        description="One artist, one night. The upload link and QR code open once a song is in."
       >
         <form onSubmit={submit} noValidate className="flex flex-col gap-5">
           {failure ? (

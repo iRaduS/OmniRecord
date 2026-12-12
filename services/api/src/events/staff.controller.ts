@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   ArtistListSchema,
@@ -152,9 +152,9 @@ export class StaffController {
     return this.events.patch(org.orgId, eventId, body);
   }
 
-  // ---------- Track ----------
+  // ---------- Songs ----------
 
-  @Post('events/:eventId/track')
+  @Post('events/:eventId/tracks')
   @MinRole('admin')
   @ApiZodBody(StartTrackUploadBodySchema)
   @ApiZodResponse(TrackUploadSchema, 201)
@@ -166,12 +166,27 @@ export class StaffController {
     return this.track.start(org.orgId, eventId, body);
   }
 
-  @Post('events/:eventId/track/complete')
+  @Post('events/:eventId/tracks/:trackId/complete')
   @HttpCode(200)
   @MinRole('admin')
   @ApiZodResponse(TrackSchema)
-  completeTrack(@CurrentOrg() org: Org, @IdParam('eventId') eventId: string) {
-    return this.track.complete(org.orgId, eventId);
+  completeTrack(
+    @CurrentOrg() org: Org,
+    @IdParam('eventId') eventId: string,
+    @IdParam('trackId') trackId: string,
+  ) {
+    return this.track.complete(org.orgId, eventId, trackId);
+  }
+
+  @Delete('events/:eventId/tracks/:trackId')
+  @HttpCode(204)
+  @MinRole('admin')
+  async removeTrack(
+    @CurrentOrg() org: Org,
+    @IdParam('eventId') eventId: string,
+    @IdParam('trackId') trackId: string,
+  ): Promise<void> {
+    await this.track.remove(org.orgId, eventId, trackId);
   }
 
   // ---------- Upload links ----------

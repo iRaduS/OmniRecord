@@ -201,6 +201,16 @@ export type PatchArtistBody = z.input<typeof PatchArtistBodySchema>;
 
 // ---------- Events ----------
 
+/** One of the event's songs (OmniMix mixes up to `TRACK_UPLOAD_LIMITS.maxTracks`). */
+export const TrackSchema = z.object({
+  id: z.string(),
+  filename: z.string(),
+  status: MediaStatusSchema,
+  durationS: z.number().nullable(),
+  rejectReason: z.string().nullable(),
+});
+export type Track = z.infer<typeof TrackSchema>;
+
 export const EventSummarySchema = z.object({
   id: z.string(),
   artist: z.object({ id: z.string(), name: z.string() }),
@@ -217,9 +227,8 @@ export const EventSummarySchema = z.object({
     submissions: z.number().int(),
     contributors: z.number().int(),
   }),
-  track: z
-    .object({ filename: z.string(), status: MediaStatusSchema, durationS: z.number().nullable() })
-    .nullable(),
+  /** Oldest first; OmniMix picks the order in the mix. */
+  tracks: z.array(TrackSchema),
   link: z.object({ id: z.string(), status: LinkStatusSchema }).nullable(),
   latestRender: z.object({ id: z.string(), status: RenderStatusSchema }).nullable(),
   selectedCandidateId: z.string().nullable(),
@@ -288,6 +297,8 @@ export const PatchEventBodySchema = z.object({
 
 export const TRACK_UPLOAD_LIMITS = {
   maxBytes: 200 * 1024 * 1024,
+  /** Songs per event: every one plays in every candidate (about 45 s each in 3 minutes). */
+  maxTracks: 4,
   allowedMimeTypes: UPLOAD_LIMITS.allowedTrackMimeTypes,
 } as const;
 
@@ -301,13 +312,6 @@ export const TrackUploadSchema = z.object({
   trackId: z.string(),
   putUrl: z.string(),
   headers: z.record(z.string(), z.string()),
-});
-export const TrackSchema = z.object({
-  id: z.string(),
-  filename: z.string(),
-  status: MediaStatusSchema,
-  durationS: z.number().nullable(),
-  rejectReason: z.string().nullable(),
 });
 
 // ---------- Upload links ----------

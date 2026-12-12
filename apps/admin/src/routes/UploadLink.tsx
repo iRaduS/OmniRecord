@@ -34,9 +34,8 @@ export default function UploadLinkPage() {
     );
   const link = links.data.items[0];
   if (!link) {
-    // The song must be in storage; checking it can still be running.
-    const noTrack =
-      !event.track || event.track.status === 'pending_upload' || event.track.status === 'rejected';
+    // A song must be in storage; checking it can still be running.
+    const noTrack = !event.tracks.some((t) => ['uploaded', 'probing', 'ready'].includes(t.status));
     return (
       <EmptyState
         title="Create the upload link"
@@ -52,7 +51,7 @@ export default function UploadLinkPage() {
         }
       >
         {noTrack
-          ? 'Upload the song first. The link opens once the song is in.'
+          ? 'Upload a song first. The link opens once a song is in.'
           : 'One link and QR code for the whole event. Fans need no app and no account.'}
       </EmptyState>
     );

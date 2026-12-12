@@ -73,7 +73,8 @@ export const useEvent = (org: string, ev: string, live = false) =>
       ['rendering', 'scoring'].includes(q.state.data?.status ?? '') ||
       // The song check and personas are pushed by the live stream; poll only while it is down.
       (!isLive(org) &&
-        (q.state.data?.track?.status === 'probing' || q.state.data?.personaStatus === 'pending'))
+        (q.state.data?.tracks.some((t) => t.status === 'probing') ||
+          q.state.data?.personaStatus === 'pending'))
         ? 4000
         : false,
   });
@@ -367,10 +368,13 @@ export const startTrackUpload = (
   org: string,
   ev: string,
   body: { filename: string; mime: string; sizeBytes: number },
-) => api(TrackUploadSchema, 'POST', `/orgs/${org}/events/${ev}/track`, body);
+) => api(TrackUploadSchema, 'POST', `/orgs/${org}/events/${ev}/tracks`, body);
 
-export const completeTrackUpload = (org: string, ev: string) =>
-  api(TrackSchema, 'POST', `/orgs/${org}/events/${ev}/track/complete`, {});
+export const completeTrackUpload = (org: string, ev: string, trackId: string) =>
+  api(TrackSchema, 'POST', `/orgs/${org}/events/${ev}/tracks/${trackId}/complete`, {});
+
+export const removeTrack = (org: string, ev: string, trackId: string) =>
+  api(z.null(), 'DELETE', `/orgs/${org}/events/${ev}/tracks/${trackId}`);
 
 export const useClipMedia = (org: string, clipId: string | null) =>
   useQuery({

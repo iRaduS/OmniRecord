@@ -13,6 +13,7 @@ import {
   submissionSettled,
 } from '../src/public/rules';
 import { decideIngestionFailure, readIngestionResult } from '../src/results/ingestion';
+import { takesPlace } from '../src/media/tracks';
 import { decideClip, decideTrack, readProbeResult } from '../src/results/probe';
 import { extensionFor, storageKeys } from '../src/storage/keys';
 
@@ -409,5 +410,16 @@ describe('small helpers', () => {
     assert.equal(initials('mihai'), 'M');
     assert.equal(slugify('Northside Live! Ștefan'), 'northside-live-stefan');
     assert.equal(slugify('!!!'), 'org');
+  });
+});
+
+describe('song limit', () => {
+  it('counts every song but rejected ones and uploads abandoned for an hour', () => {
+    const at = (min: number) => new Date(now.getTime() - min * 60_000);
+    assert.equal(takesPlace({ status: 'ready', createdAt: at(600) }, now), true);
+    assert.equal(takesPlace({ status: 'probing', createdAt: at(1) }, now), true);
+    assert.equal(takesPlace({ status: 'pending_upload', createdAt: at(10) }, now), true);
+    assert.equal(takesPlace({ status: 'pending_upload', createdAt: at(61) }, now), false);
+    assert.equal(takesPlace({ status: 'rejected', createdAt: at(1) }, now), false);
   });
 });
