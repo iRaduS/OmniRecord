@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { parseEventCorrelation } from '../jobs/lifecycle';
 
 /** What changed for an event; the dashboard refetches the matching queries. */
-export type LiveTopic = 'clips' | 'event' | 'jobs' | 'personas' | 'links';
+export type LiveTopic = 'clips' | 'event' | 'jobs' | 'personas' | 'links' | 'renders';
 export type LiveListener = (topics: LiveTopic[]) => void;
 
 export const liveKey = (orgId: string, eventId: string) => `${orgId}:${eventId}`;

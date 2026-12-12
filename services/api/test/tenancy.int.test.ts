@@ -54,6 +54,8 @@ interface World {
   eventB: string;
   linkA: string;
   clipA: string;
+  renderA: string;
+  candidateA: string;
   personaA: string;
   tokenA: string;
   tokenB: string;
@@ -152,6 +154,11 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ['PATCH', `${o}/personas/${w.personaA}`, { enabled: false }],
       ['GET', `${e}/jobs`],
       ['GET', `${e}/live`],
+      ['POST', `${e}/renders`],
+      ['GET', `${e}/renders`],
+      ['GET', `${o}/renders/${w.renderA}`],
+      ['POST', `${o}/renders/${w.renderA}/retry`],
+      ['GET', `${o}/candidates/${w.candidateA}/media`],
     ];
   };
 
@@ -196,6 +203,11 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ['PATCH', `${o}/personas/${w.personaA}`, { enabled: false }],
       ['GET', `${e}/jobs`],
       ['GET', `${e}/live`],
+      ['POST', `${e}/renders`],
+      ['GET', `${e}/renders`],
+      ['GET', `${o}/renders/${w.renderA}`],
+      ['POST', `${o}/renders/${w.renderA}/retry`],
+      ['GET', `${o}/candidates/${w.candidateA}/media`],
       ['DELETE', `${o}/invitations/${w.inviteA}`],
       [
         'POST',
@@ -239,6 +251,9 @@ describe('tenancy and auth (integration)', { skip }, () => {
     assert.equal(persona.enabled, true);
     assert.equal(members, 1);
     assert.equal(await prisma.ingestionRequest.count({ where: { eventId: w.eventA } }), 0);
+    assert.equal(await prisma.renderJob.count({ where: { eventId: w.eventA } }), 1);
+    const render = await prisma.renderJob.findUniqueOrThrow({ where: { id: w.renderA } });
+    assert.equal(render.status, 'failed', 'no retry from another org');
     const invites = await prisma.invitation.findMany({ where: { orgId: w.orgA } });
     assert.deepEqual(
       invites.map((i) => [i.id, i.revokedAt]),
@@ -257,6 +272,9 @@ describe('tenancy and auth (integration)', { skip }, () => {
       const denied = await call('PATCH', `${o}/events/${w.eventA}`, w.tokenB, { title: 'No' });
       assert.equal(denied.statusCode, 403);
       assert.equal(denied.json().error.code, 'forbidden');
+      const generate = await call('POST', `${o}/events/${w.eventA}/renders`, w.tokenB);
+      assert.equal(generate.statusCode, 403);
+      assert.equal((await call('GET', `${o}/renders/${w.renderA}`, w.tokenB)).statusCode, 200);
     } finally {
       await prisma.membership.deleteMany({ where: { orgId: w.orgA, userId: w.userB } });
     }
@@ -584,6 +602,20 @@ async function seed(prisma: PrismaClient): Promise<World> {
     },
   });
   const nowS = Math.floor(Date.now() / 1000);
+  const render = await prisma.renderJob.create({
+    data: {
+      orgId: orgA.id,
+      eventId: eventA.id,
+      status: 'failed',
+      requestedCandidates: 1,
+      targetDurationS: 180,
+      aspect: '16:9',
+      candidates: {
+        create: { orgId: orgA.id, index: 0, storageKey: 'cand.mp4', edlKey: 'cand.edl.json' },
+      },
+    },
+    include: { candidates: true },
+  });
   return {
     userA: userA.id,
     userB: userB.id,
@@ -594,6 +626,8 @@ async function seed(prisma: PrismaClient): Promise<World> {
     eventB: eventB.id,
     linkA: linkA.id,
     clipA: clipA.id,
+    renderA: render.id,
+    candidateA: render.candidates[0]!.id,
     personaA: set.personas[0]!.id,
     tokenA: signAccessToken(env!.JWT_SECRET, userA.id, nowS),
     tokenB: signAccessToken(env!.JWT_SECRET, userB.id, nowS),

@@ -4,7 +4,7 @@ import { isDemo, streamEvents } from './client';
 import { qk } from './queries';
 
 export type LiveStatus = 'off' | 'connecting' | 'live' | 'reconnecting';
-type Topic = 'clips' | 'event' | 'jobs' | 'personas' | 'links';
+type Topic = 'clips' | 'event' | 'jobs' | 'personas' | 'links' | 'renders';
 
 /**
  * Keeps the event's screens current while it is open: the API pushes which topics changed
@@ -29,6 +29,10 @@ export function useLiveEvent(orgId: string, eventId: string): LiveStatus {
         else if (t === 'personas')
           void qc.invalidateQueries({ queryKey: qk.personas(orgId, eventId) });
         else if (t === 'links') void qc.invalidateQueries({ queryKey: qk.links(orgId, eventId) });
+        else if (t === 'renders') {
+          void qc.invalidateQueries({ queryKey: qk.renders(orgId, eventId) });
+          void qc.invalidateQueries({ queryKey: ['orgs', orgId, 'renders'] });
+        }
       }
     };
     let attempt = 0;
@@ -39,7 +43,8 @@ export function useLiveEvent(orgId: string, eventId: string): LiveStatus {
             `/orgs/${orgId}/events/${eventId}/live`,
             (event, data) => {
               if (event === 'ready') {
-                if (attempt > 0) refetch(['event', 'clips', 'jobs', 'personas', 'links']);
+                if (attempt > 0)
+                  refetch(['event', 'clips', 'jobs', 'personas', 'links', 'renders']);
                 attempt = 0;
                 setStatus('live');
               } else if (event === 'change') {
