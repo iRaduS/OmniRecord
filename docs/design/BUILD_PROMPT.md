@@ -20,12 +20,13 @@ Your job: implement the approved design system, **Encore**, and build the three 
 
 The user loves this identity. Every detail in `docs/DESIGN.md` matters. Match it exactly, keep it accessible, and make the light and dark themes match smoothly.
 
-## 1. Get the design work into your checkout
+## 1. Your starting point
 
-The monorepo skeleton (M0) is on `main`. The design work lives on the local branch `refs/heads/claude/design-identity-5add44`, which is not merged into `main` and not pushed.
+You start from the design branch `claude/design-identity-5add44`, which already has `main` (the M0 skeleton) merged in. Check that `docs/DESIGN.md`, `design/tokens/` and `apps/` are all present.
 
-1. Check whether your checkout has `docs/DESIGN.md`.
-2. If it doesn't, tell the user and ask whether to merge `refs/heads/claude/design-identity-5add44` into your branch. Merge only after they say yes.
+If you were started from a plain `main` instead:
+1. Tell the user.
+2. Ask whether to merge `refs/heads/claude/design-identity-5add44` into your branch. Merge only after they say yes.
 
 The design branch adds:
 - `docs/DESIGN.md`
