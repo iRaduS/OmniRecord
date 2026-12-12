@@ -10,7 +10,7 @@ After every concert, artists post "send us your videos!" on Instagram. The clips
 
 ## What OmniRecord does
 
-1. **An organizer or record label creates an event** for one artist, attaches the song, and gets a secure upload link and QR code.
+1. **An organizer or record label creates an event** for one artist, attaches up to 4 songs, and gets a secure upload link and QR code.
 2. **Fans scan the QR at the venue** and upload clips of at most 15 seconds, alone or as a group, with name, email and consent.
 3. **Ingestion** crawls the artist's social media and delivers **fan persona cards** plus facts about the fan base.
 4. **OmniMix-1**, our own video model, edits the clip pool into N candidate **3-minute mashups**.

@@ -51,7 +51,7 @@ OmniRecord is a platform for **record labels, festival and concert organizers, a
 ### 4.3 Rendering and scoring (automatic once started)
 
 1. The organizer clicks **Generate** when enough clips are in (configurable, default 20 ready clips) and the personas are ready.
-2. OmniRecord sends the clip pool and the song to OmniMix-1, which returns N candidate mashups of about 3 minutes. It may leave clips out.
+2. OmniRecord sends the clip pool and the songs to OmniMix-1, which returns N candidate mashups of about 3 minutes. With several songs it orders them, plays a section of each and mixes the transitions like a DJ. It may leave clips out.
 3. Each candidate is analyzed once (cuts, picture and sound quality, energy, beat sync) and described once, shot by shot.
 4. The swarm spawns one agent run per persona per candidate. Each agent reacts in character: when it would scroll away, what it would feel, share and comment, and a score per criterion.
 5. Scores are combined into an FEO score out of 100 per candidate, and candidates are ranked.
@@ -102,7 +102,7 @@ Each persona is a slice of the artist's real audience, with a **weight** equal t
 **In:** everything in section 6.
 
 **Out (later):**
-- multiple headliners per event, and more than one song per event
+- multiple headliners per event, and more than 4 songs per event
 - publishing to Instagram or TikTok, and pulling real post metrics back to recalibrate FEO
 - fan accounts, email verification, CAPTCHA
 - automatic moderation (NSFW, faces of minors); the organizer excludes clips by hand
@@ -114,7 +114,7 @@ Each persona is a slice of the artist's real audience, with a **weight** equal t
 | Term | Meaning |
 |---|---|
 | **Event** | One show of one artist. It owns a track, upload links, submissions and renders. |
-| **Track** | The song file the mashup is built on. Required for rendering. |
+| **Track** | A song the mashup is built on. An event has 1 to 4; each plays in every candidate. At least one is required for rendering. |
 | **Upload link** | The secret URL behind the QR code. It only allows creating submissions for its event. |
 | **Submission** | One upload session by a fan or a group: its contributors, its consent record and its clips. |
 | **Contributor** | A person credited on a submission (name + email). |

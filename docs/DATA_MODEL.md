@@ -20,7 +20,7 @@ erDiagram
   organizations ||--o{ artists : owns
   organizations ||--o{ events : owns
   artists ||--o{ events : headlines
-  events ||--o| tracks : "song"
+  events ||--o{ tracks : "songs"
   events ||--o{ upload_links : has
   upload_links ||--o{ submissions : receives
   submissions ||--o{ contributors : credits
@@ -55,7 +55,7 @@ erDiagram
 |---|---|---|
 | `artists` | id, org_id, name, handles jsonb `{youtube, instagram, tiktok, spotify}`, created_at | one artist per event in the POC; the dashboard sets `youtube`, `instagram` and `tiktok` as full profile URLs, validated per platform (`checkArtistLink` in contracts) |
 | `events` | id, org_id, artist_id, title, venue, city, starts_at, status `event_status`, persona_status `persona_status`, swarm_config jsonb, selected_candidate_id (nullable), selected_by, selected_at, created_by, created_at, updated_at | index (org_id, status) |
-| `tracks` | id, org_id, event_id (unique), storage_key, filename, mime, size_bytes, duration_s, sha256, status `media_status`, reject_reason, created_at | required before the link can be published |
+| `tracks` | id, org_id, event_id, storage_key, filename, mime, size_bytes, duration_s, sha256, status `media_status`, reject_reason, created_at | up to 4 per event, index (event_id); at least one is needed before the link is published |
 | `upload_links` | id, org_id, event_id, token_hash (unique), token_enc, token_prefix, status `link_status`, opens_at, closes_at, max_submissions, created_by, created_at | lookup by `sha256(token)`; `token_enc` (AES-GCM) lets members show the QR again |
 | `consent_versions` | id, version (unique), text, created_at | immutable once used |
 | `submissions` | id, org_id, event_id, upload_link_id, status `submission_status`, consent_version_id, consent_accepted_at, ip_hash, user_agent, upload_token_hash, expires_at, created_at | `expires_at` = created + 1 h until completed |
@@ -109,8 +109,9 @@ Clip reject reasons: `too_long`, `too_large`, `unreadable`, `no_video_stream`, `
 
 - **Tenancy:** for every org-scoped endpoint, a member of another org gets `404` and an unauthenticated call gets `401`.
 - **Auth:** a refresh token works once; reusing it revokes its family; a disabled user can't log in or refresh.
-- An event moves to `collecting` only with an artist and a `ready` track.
-- Generate requires `collecting`, `review` or `failed`, a `ready` song, no render in flight and at least `MIN_READY_CLIPS` ready, non-excluded clips. The render asks for `min(OMNIMIX_TARGET_DURATION_S, song length)`. Scoring waits for personas `ready` or `fallback`.
+- An event moves to `collecting` only with an artist and at least one song in storage.
+- An event holds at most `TRACK_UPLOAD_LIMITS.maxTracks` (4) songs; rejected ones and uploads abandoned for an hour don't count. Songs can't change while the event is `rendering` or `scoring`.
+- Generate requires `collecting`, `review` or `failed`, every non-rejected song `ready` (at least one), no render in flight and at least `MIN_READY_CLIPS` ready, non-excluded clips. The render asks for `min(OMNIMIX_TARGET_DURATION_S, total length of the ready songs)`. Scoring waits for personas `ready` or `fallback`.
 - A render's status only moves forward (`queued → submitted → running → completed | failed | cancelled`); nothing changes after a final status except Retry. A candidate is `received` only after a HEAD finds its video in the bucket.
 - A clip is `ready` only if probe duration ≤ 15.0 s (+0.25 s container tolerance), size ≤ 200 MB and a video stream exists.
 - Selecting a winner requires `review`, and the candidate must belong to that event's latest scored render.
