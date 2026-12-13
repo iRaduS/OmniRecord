@@ -1,0 +1,165 @@
+{
+  "note": "Edit list for scripts/cut-demo.mjs. Times are a mark from the take's marks.json plus seconds; speed > 1 plays faster. fade crossfades from the previous segment, for a jump between takes.",
+  "output": "out/demo/killa-fonic-demo.mp4",
+  "background": "0xFBF7FF",
+  "fadeSeconds": 0.4,
+  "endFadeSeconds": 1.2,
+  "segments": [
+    {
+      "name": "sign in",
+      "take": "take",
+      "track": "desktop",
+      "from": "start+0.3",
+      "to": "events+0.3",
+      "speed": 1.3
+    },
+    {
+      "name": "events",
+      "take": "take",
+      "track": "desktop",
+      "from": "events+0.3",
+      "to": "members",
+      "speed": 1.2
+    },
+    {
+      "name": "members",
+      "take": "take",
+      "track": "desktop",
+      "from": "members",
+      "to": "create",
+      "speed": 2
+    },
+    {
+      "name": "new event form",
+      "take": "take",
+      "track": "desktop",
+      "from": "create",
+      "to": "overview",
+      "speed": 2.2
+    },
+    {
+      "name": "overview",
+      "take": "take",
+      "track": "desktop",
+      "from": "overview",
+      "to": "link",
+      "speed": 1.3
+    },
+    {
+      "name": "upload link",
+      "take": "take",
+      "track": "desktop",
+      "from": "link",
+      "to": "overview-wait+0.6",
+      "speed": 1.25
+    },
+    {
+      "name": "fan: who",
+      "take": "take",
+      "track": "phone",
+      "from": "fan+0.2",
+      "to": "fan-consent",
+      "speed": 1.5,
+      "fade": true
+    },
+    {
+      "name": "fan: consent and send",
+      "take": "take",
+      "track": "phone",
+      "from": "fan-consent",
+      "to": "fan-sent+6.4",
+      "speed": 1.3
+    },
+    {
+      "name": "live on the dashboard",
+      "take": "take",
+      "track": "desktop",
+      "from": "fan-sent+0.9",
+      "to": "fan-sent+7.2",
+      "speed": 1,
+      "fade": true
+    },
+    {
+      "name": "clips",
+      "take": "take2",
+      "track": "desktop",
+      "from": "start+0.4",
+      "to": "clip-playing-0.2",
+      "speed": 1.25,
+      "fade": true
+    },
+    {
+      "name": "clip preview",
+      "take": "take2",
+      "track": "desktop",
+      "from": "clip-playing-0.2",
+      "to": "clip-playing+5.1",
+      "speed": 1
+    },
+    {
+      "name": "personas",
+      "take": "take2",
+      "track": "desktop",
+      "from": "clip-playing+5.1",
+      "to": "renders",
+      "speed": 1.3
+    },
+    {
+      "name": "renders",
+      "take": "take2",
+      "track": "desktop",
+      "from": "renders",
+      "to": "jobs",
+      "speed": 1.25
+    },
+    {
+      "name": "jobs",
+      "take": "take2",
+      "track": "desktop",
+      "from": "jobs",
+      "to": "results",
+      "speed": 1.5
+    },
+    {
+      "name": "results",
+      "take": "take2",
+      "track": "desktop",
+      "from": "results",
+      "to": "picked",
+      "speed": 1.25
+    },
+    {
+      "name": "pick",
+      "take": "take2",
+      "track": "desktop",
+      "from": "picked",
+      "to": "video-playing",
+      "speed": 1
+    },
+    {
+      "name": "the top pick",
+      "take": "take2",
+      "track": "desktop",
+      "from": "video-playing",
+      "to": "video-playing+10",
+      "speed": 1
+    }
+  ],
+  "audio": [
+    {
+      "file": "out/demo/media/IMG_5132.mp4",
+      "segment": "clip preview",
+      "at": "clip-playing",
+      "seconds": 4.6,
+      "volume": 1.6
+    },
+    {
+      "file": "out/demo/media/video-b.mp4",
+      "segment": "the top pick",
+      "at": "video-playing",
+      "from": 0.02,
+      "seconds": 10,
+      "volume": 0.85
+    }
+  ]
+}

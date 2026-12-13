@@ -43,3 +43,17 @@ Screens are re-captured from the running apps on demo data: `node scripts/captur
 - **Footage:** the ChatGPT stills aren't reproducible. Unzip the shared `OmniRecord-footage.zip` into `public/footage/`.
 
 Narration, music and sound effects stay in git (about 5 MB): regenerating them costs ElevenLabs credits and changes the word timings.
+
+## Platform demo (screen recording)
+
+A plain screen recording of the running platform on a real event, from sign-in to the picked video: no titles, narration or music, only the sound of the clips that play on screen. The Killa Fonic cut is `out/demo/killa-fonic-demo.mp4` (gitignored).
+
+```bash
+node scripts/record-demo.mjs --event <eventId> [--from <section>] [--take <name>] [--dry] <clip>...
+node scripts/cut-demo.mjs                        # demo-edl.json → out/demo/killa-fonic-demo.mp4
+```
+
+- `record-demo.mjs` drives the dashboard (1920×1080) and the fan upload page (a phone) with Playwright and records each as an mp4 from Chrome's screencast, with a drawn pointer, plus `marks.json` with the moment of every beat. It needs the whole stack running (`yarn dev` and the analyzer) and reads `SEED_DEMO_EMAIL` and `SEED_DEMO_PASSWORD` from `.env` (`ENV_FILE` points elsewhere, as from a worktree).
+- A fan really uploads the clips through the event's link. The pick is staged and never sent: the selection request is blocked and the page leaves for the video inside the undo window.
+- `--dry` stops before Send and the pick. `--from clips` signs in off camera and records from that section on, with no upload.
+- `demo-edl.json` lists the segments by take and mark, with a speed for each. The sound of the clip preview and of the picked video comes from copies in `out/demo/media/`.
