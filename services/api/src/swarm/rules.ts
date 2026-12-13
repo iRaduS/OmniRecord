@@ -29,6 +29,21 @@ export const STAGE_STATUS: Record<SwarmStage, CandidateStatus> = {
   score: 'scoring',
 };
 
+type PersonaRef = { key: string; name: string; weight: number };
+
+/**
+ * The personas a render's verdicts are about, heaviest first, whatever the event's active set is
+ * now; empty before the Swarm has run on it.
+ */
+export function scoredPersonas(evaluations: Array<{ persona: PersonaRef }>): PersonaRef[] {
+  const byKey = new Map<string, PersonaRef>();
+  for (const { persona: p } of evaluations)
+    byKey.set(p.key, { key: p.key, name: p.name, weight: p.weight });
+  return [...byKey.values()].sort(
+    (a, b) => b.weight - a.weight || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
+  );
+}
+
 /** Persona runs one Swarm run plans: P × N × R, plus one editor pass per candidate. */
 export const plannedCalls = (candidates: number, personas: number, repeats: number) =>
   candidates + candidates * personas * repeats;

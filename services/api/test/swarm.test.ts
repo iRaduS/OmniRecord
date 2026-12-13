@@ -5,6 +5,7 @@ import {
   decideSwarm,
   plannedCalls,
   restartStage,
+  scoredPersonas,
   swarmSteps,
   type SwarmState,
 } from '../src/swarm/rules';
@@ -212,5 +213,31 @@ describe('the Swarm steps on the Renders screen', () => {
       next: { kind: 'done' },
     });
     assert.equal(steps[3]!.status, 'done');
+  });
+});
+
+describe('the personas a render shows', () => {
+  const ev = (key: string, weight: number) => ({
+    persona: { key, name: key.toUpperCase(), weight },
+  });
+
+  it('names each persona its verdicts are about once, heaviest first', () => {
+    assert.deepEqual(
+      scoredPersonas([
+        ev('rave-kid', 0.2),
+        ev('superfan', 0.4),
+        ev('rave-kid', 0.2),
+        ev('audio', 0.2),
+      ]),
+      [
+        { key: 'superfan', name: 'SUPERFAN', weight: 0.4 },
+        { key: 'audio', name: 'AUDIO', weight: 0.2 },
+        { key: 'rave-kid', name: 'RAVE-KID', weight: 0.2 },
+      ],
+    );
+  });
+
+  it('is empty before the Swarm has run', () => {
+    assert.deepEqual(scoredPersonas([]), []);
   });
 });
