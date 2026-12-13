@@ -245,13 +245,11 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
       },
     });
     if (!r) throw notFound('This render');
-    const personas = await this.prisma.persona.findMany({
-      where: { orgId, enabled: true, personaSet: { eventId: r.eventId, active: true } },
-      orderBy: [{ weight: 'desc' }, { key: 'asc' }],
-    });
     const error = r.error as { code?: string; message?: string } | null;
     const swarm = await this.swarm.view({
       id: r.id,
+      orgId,
+      eventId: r.eventId,
       status: r.status,
       candidates: r.candidates,
       config: readSwarmConfig(r.event.swarmConfig),
@@ -270,7 +268,7 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
         status: c.status,
         durationS: c.durationS,
       })),
-      personas: personas.map((p) => ({ key: p.key, name: p.name, weight: p.weight })),
+      personas: swarm.personas,
       swarm: swarm.swarm,
     };
   }

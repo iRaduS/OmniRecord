@@ -27,6 +27,7 @@ import {
   decideSwarm,
   plannedCalls,
   restartStage,
+  scoredPersonas,
   swarmSteps,
   type SwarmNext,
 } from './rules';
@@ -404,6 +405,8 @@ export class SwarmService implements OnModuleInit {
   /** The Swarm steps and the swarm block of the render progress (Renders screen). */
   async view(r: {
     id: string;
+    orgId: string;
+    eventId: string;
     status: string;
     candidates: Array<{
       id: string;
@@ -414,12 +417,16 @@ export class SwarmService implements OnModuleInit {
       editorReview: unknown;
     }>;
     config: SwarmConfig;
-  }): Promise<{ steps: RenderProgress['steps']; swarm: RenderProgress['swarm'] }> {
+  }): Promise<{
+    steps: RenderProgress['steps'];
+    swarm: RenderProgress['swarm'];
+    personas: RenderProgress['personas'];
+  }> {
     const ids = r.candidates.map((c) => c.id);
     const [evaluations, stageJobs, state] = await Promise.all([
       this.prisma.evaluation.findMany({
         where: { candidateId: { in: ids } },
-        include: { persona: { select: { key: true } } },
+        include: { persona: { select: { key: true, name: true, weight: true } } },
         orderBy: [{ updatedAt: 'desc' }],
       }),
       this.prisma.job.findMany({
@@ -482,6 +489,7 @@ export class SwarmService implements OnModuleInit {
     );
     const used = evaluations.reduce((s, e) => s + (usageOf(e.usage).calls ?? 0), 0) + editorCalls;
     return {
+      personas: await this.renderPersonas(r.orgId, r.eventId, r.config, evaluations),
       steps,
       swarm: {
         total: evaluations.length,
@@ -508,12 +516,16 @@ export class SwarmService implements OnModuleInit {
     });
     if (!r) throw notFound('This render');
     const config = readSwarmConfig(r.event.swarmConfig);
-    const personas = await this.personasFor(this.prisma, orgId, r.eventId, config);
     const ids = r.candidates.map((c) => c.id);
     const evaluations = await this.prisma.evaluation.findMany({
       where: { candidateId: { in: ids } },
-      select: { status: true, usage: true },
+      select: {
+        status: true,
+        usage: true,
+        persona: { select: { key: true, name: true, weight: true } },
+      },
     });
+    const personas = await this.renderPersonas(orgId, r.eventId, config, evaluations);
     const live = r.candidates.filter((c) => c.status !== 'expected' && c.status !== 'failed');
     const ranked = [...live].sort(
       (a, b) => (a.score?.rank ?? 1e6 + a.index) - (b.score?.rank ?? 1e6 + b.index),
@@ -561,7 +573,7 @@ export class SwarmService implements OnModuleInit {
       },
       llmCalls: { used, max: config.maxLlmCalls },
       budgetReached: used >= config.maxLlmCalls,
-      personas: personas.map((p) => ({ key: p.key, name: p.name, weight: p.weight })),
+      personas,
       candidates,
     };
   }
@@ -714,6 +726,19 @@ export class SwarmService implements OnModuleInit {
       lastVerdictAt: settledAt.length ? new Date(Math.max(...settledAt)) : null,
       quorum: config.quorum,
     };
+  }
+
+  /** A render's verdicts name the personas they scored; before any, the ones the next run would. */
+  private async renderPersonas(
+    orgId: string,
+    eventId: string,
+    config: SwarmConfig,
+    evaluations: Array<{ persona: { key: string; name: string; weight: number } }>,
+  ) {
+    const scored = scoredPersonas(evaluations);
+    if (scored.length) return scored;
+    const next = await this.personasFor(this.prisma, orgId, eventId, config);
+    return next.map((p) => ({ key: p.key, name: p.name, weight: p.weight }));
   }
 
   private personasFor(db: Db, orgId: string, eventId: string, config: SwarmConfig) {
