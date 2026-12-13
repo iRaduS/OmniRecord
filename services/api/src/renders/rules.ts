@@ -268,7 +268,7 @@ const STAGE: Record<string, string> = {
   rendering: 'rendering',
 };
 
-/** The Renders screen's step list. Steps after OmniMix belong to the swarm (M4) and stay pending. */
+/** The Renders screen's step list: snapshot, OmniMix, then the Swarm's steps (pending when absent). */
 export function renderSteps(r: {
   status: RenderStatus;
   createdAt: Date;
@@ -279,6 +279,7 @@ export function renderSteps(r: {
   error: { message?: string } | null;
   clipCount: number;
   candidates: Array<{ status: string }>;
+  swarmSteps?: RenderProgress['steps'];
 }): RenderProgress['steps'] {
   const iso = (d: Date | null) => d?.toISOString() ?? null;
   const got = r.candidates.filter((c) => c.status !== 'expected' && c.status !== 'failed').length;
@@ -309,14 +310,16 @@ export function renderSteps(r: {
     error:
       r.status === 'failed' || r.status === 'cancelled' ? (r.error?.message ?? 'Failed') : null,
   };
-  const later = (['analyze', 'perceive', 'swarm', 'score'] as const).map((key) => ({
-    key,
-    status: 'pending' as const,
-    startedAt: null,
-    finishedAt: null,
-    detail: null,
-    error: null,
-  }));
+  const later =
+    r.swarmSteps ??
+    (['analyze', 'perceive', 'swarm', 'score'] as const).map((key) => ({
+      key,
+      status: 'pending' as const,
+      startedAt: null,
+      finishedAt: null,
+      detail: null,
+      error: null,
+    }));
   return [
     {
       key: 'snapshot',

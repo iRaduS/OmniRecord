@@ -297,6 +297,32 @@ export function fakeEditorReview(system: string, user: string, seed: number): Ed
   };
 }
 
+const FAKE_MOMENTS = ['intro', 'verse', 'singalong', 'drop', 'pyro', 'crowd surf'] as const;
+
+/** Captions for every "SHOT n" heading of a vision request; stable for the same shots. */
+export function fakePerception(user: string, seed: number) {
+  const shots = [...user.matchAll(/SHOT (\d+),/g)].map((m) => Number(m[1]));
+  return {
+    shots: shots.map((n) => {
+      const rng = mulberry32(fnv1a(`${n}:${seed}`));
+      const performer = rng() > 0.4;
+      return {
+        n,
+        whatHappens: performer
+          ? 'The artist works the stage while the crowd jumps'
+          : 'Hands and phones up in the crowd under the lights',
+        view: pick(rng, ['front row, centre', 'middle of the floor', 'side of the stage']),
+        performerVisible: performer,
+        crowdVisible: true,
+        moment: pick(rng, FAKE_MOMENTS),
+        obstruction: rng() > 0.7 ? 'phone screens in the lower third' : 'none',
+        onScreenText: 'none',
+        visualEnergy: Math.floor(rng() * 11),
+      };
+    }),
+  };
+}
+
 export class FakeProvider implements LlmProvider {
   readonly id: string;
   readonly capabilities: LlmProvider['capabilities'];
@@ -321,7 +347,9 @@ export class FakeProvider implements LlmProvider {
           ? fakeVerdict(request.system, user, seed)
           : name === SCHEMA_NAMES.editorReview
             ? fakeEditorReview(request.system, user, seed)
-            : undefined;
+            : name === SCHEMA_NAMES.perception
+              ? fakePerception(user, seed)
+              : undefined;
       if (value === undefined) {
         throw new LlmError(`the fake backend cannot answer schema "${name ?? 'none'}"`, {
           backendId: this.id,

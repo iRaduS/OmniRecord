@@ -2,6 +2,7 @@
 export const SCHEMA_NAMES = {
   verdict: 'persona_verdict',
   editorReview: 'editor_review',
+  perception: 'shot_perception',
 } as const;
 
 /**

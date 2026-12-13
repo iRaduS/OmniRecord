@@ -581,6 +581,18 @@ export const CreditsSchema = z.object({
   fans: z.array(z.object({ name: z.string(), clipCount: z.number().int() })),
 });
 
+/**
+ * POST renders/:id/retry: a failed render, or a scored render's failed persona runs: all of them,
+ * or with `cell` ("personaKey:candidateId") the failed repeats of one cell.
+ */
+export const RetryRenderBodySchema = z.object({
+  cell: z
+    .string()
+    .regex(/^[a-z0-9-]+:[0-9a-f-]{36}$/i, 'personaKey:candidateId')
+    .optional(),
+});
+export const SelectBodySchema = z.object({ candidateId: z.uuid() });
+
 export const SelectionSchema = z.object({
   eventId: z.string(),
   candidateId: z.string(),

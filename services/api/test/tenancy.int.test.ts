@@ -173,6 +173,10 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ['GET', `${o}/renders/${w.renderA}`],
       ['POST', `${o}/renders/${w.renderA}/retry`],
       ['GET', `${o}/candidates/${w.candidateA}/media`],
+      ['POST', `${o}/renders/${w.renderA}/swarm`],
+      ['GET', `${o}/renders/${w.renderA}/candidates`],
+      ['GET', `${o}/candidates/${w.candidateA}/credits`],
+      ['POST', `${e}/selection`, { candidateId: w.candidateA }],
     ];
   };
 
@@ -233,6 +237,10 @@ describe('tenancy and auth (integration)', { skip }, () => {
       ['GET', `${o}/renders/${w.renderA}`],
       ['POST', `${o}/renders/${w.renderA}/retry`],
       ['GET', `${o}/candidates/${w.candidateA}/media`],
+      ['POST', `${o}/renders/${w.renderA}/swarm`],
+      ['GET', `${o}/renders/${w.renderA}/candidates`],
+      ['GET', `${o}/candidates/${w.candidateA}/credits`],
+      ['POST', `${e}/selection`, { candidateId: w.candidateA }],
       ['DELETE', `${o}/invitations/${w.inviteA}`],
       [
         'POST',

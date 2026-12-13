@@ -87,7 +87,7 @@ describe('fake backend', () => {
   });
 
   it('refuses unknown schemas and prompts without bounds', async () => {
-    await assert.rejects(fake.complete(ask('x', 'shot_perception')), /cannot answer schema/);
+    await assert.rejects(fake.complete(ask('x', 'clip_tagging')), /cannot answer schema/);
     await assert.rejects(
       fake.complete({ ...ask('x'), content: [{ type: 'text', text: 'hello' }] }),
       /no video bounds/,

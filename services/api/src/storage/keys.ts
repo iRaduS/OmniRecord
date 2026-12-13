@@ -36,6 +36,9 @@ export const storageKeys = {
     `${eventPrefix(orgId, eventId)}/renders/${renderId.toLowerCase()}/candidates/${candidateId.toLowerCase()}.mp4`,
   candidateEdl: (orgId: string, eventId: string, renderId: string, candidateId: string) =>
     `${eventPrefix(orgId, eventId)}/renders/${renderId.toLowerCase()}/candidates/${candidateId.toLowerCase()}.edl.json`,
+  /** Where candidate.analyze writes `dossier.json`, `poster.jpg` and `frames/`. */
+  candidateAnalysis: (orgId: string, eventId: string, renderId: string, candidateId: string) =>
+    `${eventPrefix(orgId, eventId)}/renders/${renderId.toLowerCase()}/candidates/${candidateId.toLowerCase()}/analysis`,
 };
 
 /** Presigned URL lifetimes (docs/ARCHITECTURE.md §8). */

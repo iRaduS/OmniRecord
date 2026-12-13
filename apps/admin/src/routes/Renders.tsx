@@ -17,7 +17,7 @@ import { Check, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errorMessage } from '../api/client';
-import { useRender, useRetryRender } from '../api/queries';
+import { swarmBusy, useMe, useRender, useRetryRender, useStartSwarm } from '../api/queries';
 import type { RenderProgress } from '@omnirecord/contracts';
 import { isScored, swarmCells, toPersonaInfo, watchLine } from '../adapters';
 import { SectionTitle } from '../components/states';
@@ -153,10 +153,14 @@ function Narration({ p }: { p: RenderProgress }) {
 }
 
 export default function RendersPage() {
-  const { orgId, event } = useEventCtx();
+  const { orgId, eventId, event } = useEventCtx();
   const renderId = event.latestRender?.id;
   const q = useRender(orgId, renderId, 'progress');
   const retry = useRetryRender(orgId, renderId ?? '');
+  const startSwarm = useStartSwarm(orgId, eventId, renderId ?? '');
+  const me = useMe();
+  const role = me.data?.memberships.find((x) => x.orgId === orgId)?.role;
+  const canEdit = role === 'owner' || role === 'admin';
   const spring = useSpring('pop');
 
   if (!renderId)
@@ -192,6 +196,18 @@ export default function RendersPage() {
   const quorumMet = p.swarm.total > 0 && p.swarm.done / p.swarm.total >= p.swarm.quorum;
   const swarmDone = p.steps.find((s) => s.key === 'swarm')?.status === 'done';
   const scored = isScored(p);
+  const busy = swarmBusy(p);
+  const canRunSwarm = canEdit && p.status === 'completed' && !busy && event.status !== 'completed';
+  const runSwarm = canRunSwarm ? (
+    <Button
+      variant={scored ? 'secondary' : 'primary'}
+      onClick={() => startSwarm.mutate()}
+      loading={startSwarm.isPending}
+      loadingLabel="Starting the Swarm"
+    >
+      {scored ? 'Score again' : 'Run the Swarm'}
+    </Button>
+  ) : null;
   const nameOf = (k: string) => personas.find((x) => x.key === k)!;
   const letter = (id: string) => p.candidates.find((c) => c.id === id)?.letter ?? id;
 
@@ -200,21 +216,30 @@ export default function RendersPage() {
       <SectionTitle
         aside={
           scored ? (
-            <Button asChild>
-              <Link to="../results" relative="path">
-                See the results
-              </Link>
-            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              {runSwarm}
+              <Button asChild>
+                <Link to="../results" relative="path">
+                  See the results
+                </Link>
+              </Button>
+            </div>
           ) : p.status === 'failed' || p.status === 'cancelled' ? (
             <Chip tone="danger">Render failed</Chip>
           ) : (
-            <Chip tone="live">
-              {p.steps.find((s) => s.key === 'swarm')?.status === 'active'
-                ? `Scoring, ${p.swarm.done} of ${p.swarm.total}`
-                : p.status === 'completed'
-                  ? 'Candidates ready'
-                  : 'Rendering'}
-            </Chip>
+            <div className="flex flex-wrap items-center gap-3">
+              <Chip tone="live">
+                {p.steps.find((s) => s.key === 'swarm')?.status === 'active'
+                  ? `Scoring, ${p.swarm.done} of ${p.swarm.total}`
+                  : busy
+                    ? (STEP_TITLE[p.steps.find((s) => s.status === 'active')?.key ?? 'swarm'] ??
+                      'The Swarm')
+                    : p.status === 'completed'
+                      ? 'Candidates ready'
+                      : 'Rendering'}
+              </Chip>
+              {runSwarm}
+            </div>
           )
         }
       >

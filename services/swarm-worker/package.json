@@ -12,6 +12,7 @@
     "swarm:dry-run": "node --require ts-node/register/transpile-only src/dry-run.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1000.0",
     "@nestjs/common": "^11.2.0",
     "@nestjs/core": "^11.2.0",
     "@omnirecord/contracts": "0.1.0",

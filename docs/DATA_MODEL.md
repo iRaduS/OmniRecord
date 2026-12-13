@@ -78,7 +78,7 @@ erDiagram
 | `render_job_clips` | render_job_id, clip_id | PK (render_job_id, clip_id); the snapshot sent to OmniMix |
 | `candidates` | id, org_id, render_job_id, index, storage_key, edl_key, duration_s, width, height, status `candidate_status`, dossier_key, perception jsonb, timeline_text, editor_review jsonb, created_at | unique (render_job_id, index) |
 | `evaluations` | id, org_id, candidate_id, persona_id, repeat_index, status `evaluation_status`, verdict jsonb, anomaly, backend_id, model, latency_ms, usage jsonb, error, created_at, updated_at | unique (candidate_id, persona_id, repeat_index) |
-| `candidate_scores` | candidate_id (PK), org_id, feo, absolute, relative, craft, rank, criteria jsonb, retention jsonb, hook_retention, half_life_s, disagreement, share_intent, top_comments jsonb, by_persona jsonb, computed_at | written by `swarm.aggregate` |
+| `candidate_scores` | candidate_id (PK), org_id, feo, absolute, relative, craft, rank, criteria jsonb, retention jsonb, hook_retention, half_life_s, disagreement, share_intent, top_comments jsonb, by_persona jsonb, computed_at | written by `swarm.aggregate`; the scores are null for a candidate no persona could judge (craft: when the editor pass failed) |
 
 ### Plumbing
 

@@ -9,7 +9,7 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 - **Teams:** organisations, roles and invites by email work (an admin copies the invite link; no email is sent yet). Teammates set up from the README's "For teammates" section.
 - **Challenge:** the team entered hackstage's **Content & Production** challenge; the presentation site says so.
 - **M3 on the real model:** Generate sends the clip pool to OmniMix-1 on dgx11 through an SSH tunnel; three distinct candidates come back into RustFS and show on the Renders screen ([run](#omnimix-1-run-2026-12-12)).
-- **Not wired yet:** the database side of M4 (candidate analysis, swarm consumers), so Results still runs only on demo data.
+- **M4 on the database (2026-12-13):** a completed render starts the Swarm by itself (or "Run the Swarm" on the Renders screen): candidate analysis, vision captions, editor pass, persona agents and FEO scores, shown on Results. Tried on three real 3-minute candidates with five ingested personas on the OpenAI backend.
 - **Next:** the swarm on the database. See [Next up](#next-up).
 
 ## Workstreams
@@ -76,15 +76,16 @@ Hackathon POC. Each milestone ends in something demoable, with mocks standing in
 - [x] OmniMix-1 HTTP service on dgx11 (`omni_records/src/omnimix/service`): contract v0.1, durable job store, webhook outbox, N candidates from edit recipes; tunnel via `yarn omnimix:tunnel`
 
 ### M4: The swarm
-- [ ] analyzer: `candidate.analyze` (cuts with light normalization, quality per shot, audio energy, beats, rises, cuts on beat, keyframes); it must produce `CandidateDossierSchema` (example in `services/swarm-worker/test/fixtures/candidate-analysis.json`)
+- [x] analyzer: `candidate.analyze` (cuts with light normalization, quality per shot, audio energy, beats, rises, cuts on beat, keyframes); it produces `CandidateDossierSchema`. About 6 s for a 3-minute candidate
 - [x] swarm-worker: LLM layer (openai-compatible + deterministic fake, per-role backends from config), timeline renderer with a PII scrubber, editor pass
-- [ ] swarm-worker: perception (keyframe captions)
+- [x] swarm-worker: perception (keyframe captions, 4 shots per vision call)
 - [x] swarm-worker: persona agents with validation and one repair attempt
 - [x] swarm-worker: aggregation as pure functions with hand-checked tests → `candidate_scores` shape, top-K; decisions in [SWARM.md](SWARM.md) §5–6
 - [x] `swarm:dry-run`: 5 personas × 3 fixture edits on the fake backend (strong 84, naive 58, bad 33, stable across runs)
-- [ ] swarm-worker: consumers read and write the database (`swarm.evaluate`, `swarm.aggregate`)
+- [x] swarm-worker: consumers read and write the database (`swarm.perceive`, `swarm.editor`, `swarm.evaluate`, `swarm.aggregate`)
 - [ ] llm-bridge on the Mac mini (codex / claude CLIs); sanity set run per backend (`swarm:dry-run --use-env`); no real model tried yet
-- [ ] api: candidates, credits and selection for the built Results screen; Swarm settings in the admin
+- [x] api: the Swarm starts when a render completes, or from the Renders screen; candidates, credits and selection for the Results screen
+- [ ] Swarm settings in the admin
 
 ### M5: Demo
 - [x] Presentation site (`apps/web`): problem, how it works, FEO, for labels/organizers, "Open dashboard"
@@ -140,7 +141,7 @@ Run on the local stack against the real model: Postgres and RabbitMQ in docker, 
 
 **Found, still open:**
 - Throughput through the tunnel is about 0.5 MB/s (INFRA §4). Before the demo, give OmniMix the public S3 endpoint.
-- With M4 not wired, a completed render leaves the event in `scoring`, where Generate is refused. The run reset the test event to `collecting` by hand.
+- ~~With M4 not wired, a completed render leaves the event in `scoring`, where Generate is refused.~~ Fixed: the Swarm now starts on its own and moves the event to `review`.
 - Some Wan bridges fail OmniMix's black-frame check on dark concert footage and are drawn as luma fades (2 of 7 in one candidate).
 
 ## Next up

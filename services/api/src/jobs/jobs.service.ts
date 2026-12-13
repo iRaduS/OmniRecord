@@ -30,6 +30,7 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
   private sweeper?: NodeJS.Timeout;
   private readonly failedHooks = new Map<string, JobFinalHook>();
   private readonly runningHooks = new Map<string, JobFinalHook>();
+  private readonly doneHooks = new Map<string, JobFinalHook>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -94,6 +95,10 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
     this.runningHooks.set(refType, hook);
   }
 
+  onDone(refType: string, hook: JobFinalHook): void {
+    this.doneHooks.set(refType, hook);
+  }
+
   /** Apply a worker's lifecycle signal to the row. Idempotent: duplicates and stale ones are skipped. */
   async applySignal(jobId: string, signal: JobSignal, tries = 0): Promise<Job | null> {
     const row = await this.prisma.job.findUnique({ where: { id: jobId } });
@@ -121,11 +126,16 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
       { jobId, type: row.type, correlationId: row.correlationId, status: updated.status },
       'job updated',
     );
-    const hooks = updated.status === 'failed' ? this.failedHooks : this.runningHooks;
-    if (updated.status === 'failed' || (updated.status === 'running' && row.status === 'queued')) {
-      const hook = row.refType ? hooks.get(row.refType) : undefined;
-      if (hook) await hook(updated);
-    }
+    const hooks =
+      updated.status === 'failed'
+        ? this.failedHooks
+        : updated.status === 'done'
+          ? this.doneHooks
+          : updated.status === 'running' && row.status === 'queued'
+            ? this.runningHooks
+            : undefined;
+    const hook = row.refType ? hooks?.get(row.refType) : undefined;
+    if (hook) await hook(updated);
     return updated;
   }
 

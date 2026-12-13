@@ -24,9 +24,10 @@ import { OmniMixSubmitConsumer } from './renders/omnimix.consumer';
 import { RendersController } from './renders/renders.controller';
 import { RendersService } from './renders/renders.service';
 import { ProbeResultsService } from './results/probe.service';
+import { SwarmService } from './swarm/swarm.service';
 import { WebhooksController } from './webhooks/webhooks.controller';
 
-/** M1–M3: auth, orgs, invites, events, uploads, links, personas, jobs, fan endpoints, renders. */
+/** M1–M4: auth, orgs, invites, events, uploads, links, personas, jobs, fan endpoints, renders, swarm. */
 @Global()
 @Module({
   controllers: [
@@ -57,6 +58,7 @@ import { WebhooksController } from './webhooks/webhooks.controller';
     OmniMixClient,
     RendersService,
     OmniMixSubmitConsumer,
+    SwarmService,
   ],
   exports: [JobsService, RateLimitService],
 })

@@ -1227,6 +1227,18 @@ export async function fixtureFetch(method: string, path: string, body?: unknown)
     save();
     return renderProgress(sim);
   }
+  if (method === 'POST' && (r = m('/orgs/:orgId/renders/:renderId/swarm'))) {
+    // Demo data: every persona run starts again, as after "Score again".
+    const sim = state.renders[r.renderId] ?? fail(404, 'not_found', 'Render not found.');
+    const p = renderProgress(sim);
+    if (sim.mode === 'instant') {
+      sim.mode = 'live';
+      sim.startedAt = now() - 1e6;
+    }
+    p.swarm.cells.forEach((c) => (sim.retriedAt[`${c.personaKey}:${c.candidateId}`] = now()));
+    save();
+    return renderProgress(sim);
+  }
   if (method === 'GET' && (r = m('/orgs/:orgId/renders/:renderId/candidates'))) {
     const sim = state.renders[r.renderId] ?? fail(404, 'not_found', 'Render not found.');
     return candidatesFor(sim);

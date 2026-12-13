@@ -136,6 +136,22 @@ export class StorageService {
     }
   }
 
+  /** A small object's body as text (EDLs, dossiers), or null when it isn't there. */
+  async getText(key: string): Promise<string | null> {
+    const client = this.need(this.internal);
+    try {
+      const res = await client.send(
+        new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }),
+        { abortSignal: AbortSignal.timeout(10_000) },
+      );
+      return (await res.Body?.transformToString('utf-8')) ?? null;
+    } catch (err) {
+      const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+      if (status === 404 || (err as { name?: string }).name === 'NoSuchKey') return null;
+      throw err;
+    }
+  }
+
   /** Deletes objects; a missing key is not an error. */
   async remove(keys: Array<string | null | undefined>): Promise<void> {
     const client = this.need(this.internal);

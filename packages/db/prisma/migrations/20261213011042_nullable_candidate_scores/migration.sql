@@ -1,0 +1,9 @@
+-- AlterTable
+ALTER TABLE "candidate_scores" ALTER COLUMN "feo" DROP NOT NULL,
+ALTER COLUMN "absolute" DROP NOT NULL,
+ALTER COLUMN "relative" DROP NOT NULL,
+ALTER COLUMN "craft" DROP NOT NULL,
+ALTER COLUMN "criteria" DROP NOT NULL,
+ALTER COLUMN "hook_retention" DROP NOT NULL,
+ALTER COLUMN "disagreement" DROP NOT NULL,
+ALTER COLUMN "share_intent" DROP NOT NULL;

@@ -250,16 +250,38 @@ export const useRender = (
     enabled: !!id,
     refetchInterval: (q) => {
       const s = q.state.data?.status;
-      if (
-        s === 'completed' &&
-        !q.state.data?.swarm.running &&
-        !q.state.data?.swarm.cells.some((c) => c.repeats.some((r) => r.status === 'queued'))
-      )
-        return mode === 'results' ? 10_000 : false;
+      if (s === 'completed' && !swarmBusy(q.state.data)) return mode === 'results' ? 10_000 : false;
       if (s === 'failed' || s === 'cancelled') return false;
       return mode === 'results' ? 10_000 : 2000;
     },
   });
+
+/** The Swarm is measuring, describing, judging or scoring this render. */
+export function swarmBusy(p: z.infer<typeof RenderProgressSchema> | undefined): boolean {
+  if (!p) return false;
+  const swarmSteps = ['analyze', 'perceive', 'swarm', 'score'];
+  return (
+    p.steps.some((st) => swarmSteps.includes(st.key) && st.status === 'active') ||
+    p.swarm.running > 0 ||
+    p.swarm.cells.some((c) => c.repeats.some((r) => r.status === 'queued'))
+  );
+}
+
+/** Run the Swarm on a render's candidates now; again on a scored render replaces its scores. */
+export function useStartSwarm(org: string, ev: string, renderId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api(RenderProgressSchema, 'POST', `/orgs/${org}/renders/${renderId}/swarm`, {}),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.render(org, renderId), data);
+      void qc.invalidateQueries({ queryKey: qk.event(org, ev) });
+      void qc.invalidateQueries({ queryKey: qk.candidates(org, renderId) });
+      toast.success('The Swarm is scoring the candidates');
+    },
+    onError: (e) => toast.error(`The Swarm didn't start. ${errorMessage(e)}`),
+  });
+}
 
 export const useCandidates = (org: string, id: string | null | undefined, enabled = true) =>
   useQuery({

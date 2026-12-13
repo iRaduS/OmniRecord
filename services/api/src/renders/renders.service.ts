@@ -25,6 +25,7 @@ import { LiveService } from '../live/live.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { storageKeys } from '../storage/keys';
 import { StorageService } from '../storage/storage.service';
+import { SwarmService } from '../swarm/swarm.service';
 import { OmniMixClient } from './omnimix.client';
 import {
   GENERATE_FROM,
@@ -32,7 +33,6 @@ import {
   candidateLetter,
   checkGenerate,
   decideRender,
-  idleSwarm,
   isFinal,
   renderSteps,
   signalFromWebhook,
@@ -61,6 +61,7 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
     private readonly jobs: JobsService,
     private readonly live: LiveService,
     private readonly omnimix: OmniMixClient,
+    private readonly swarm: SwarmService,
     @Inject(API_ENV) private readonly env: ApiEnv,
     @InjectPinoLogger(RendersService.name) private readonly logger: PinoLogger,
   ) {}
@@ -249,6 +250,12 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
       orderBy: [{ weight: 'desc' }, { key: 'asc' }],
     });
     const error = r.error as { code?: string; message?: string } | null;
+    const swarm = await this.swarm.view({
+      id: r.id,
+      status: r.status,
+      candidates: r.candidates,
+      config: readSwarmConfig(r.event.swarmConfig),
+    });
     return {
       id: r.id,
       eventId: r.eventId,
@@ -256,7 +263,7 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
       createdAt: r.createdAt.toISOString(),
       completedAt: r.completedAt?.toISOString() ?? null,
       error: error ? { code: error.code ?? 'failed', message: error.message ?? 'Failed' } : null,
-      steps: renderSteps({ ...r, error, clipCount: r._count.clips }),
+      steps: renderSteps({ ...r, error, clipCount: r._count.clips, swarmSteps: swarm.steps }),
       candidates: r.candidates.map((c) => ({
         id: c.id,
         letter: candidateLetter(c.index),
@@ -264,7 +271,7 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
         durationS: c.durationS,
       })),
       personas: personas.map((p) => ({ key: p.key, name: p.name, weight: p.weight })),
-      swarm: idleSwarm(readSwarmConfig(r.event.swarmConfig)),
+      swarm: swarm.swarm,
     };
   }
 
@@ -423,6 +430,13 @@ export class RendersService implements OnModuleInit, OnApplicationBootstrap, OnM
         'render status changed',
       );
     this.live.emit(r.orgId, r.eventId, ['renders', ...(d.event ? (['event'] as const) : [])]);
+    // The candidates are in: the Swarm scores them (docs/SWARM.md §1).
+    if (d.event === 'scoring')
+      await this.swarm
+        .start(r.id, { mode: 'auto' })
+        .catch((err: unknown) =>
+          this.logger.error({ renderId, err: String(err) }, 'the Swarm could not start'),
+        );
   }
 
   /** Mark a candidate received once its video is in the bucket (HEAD), never twice. */

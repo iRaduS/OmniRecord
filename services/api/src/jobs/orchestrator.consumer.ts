@@ -1,13 +1,14 @@
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
-import { Uuid } from '@omnirecord/contracts';
+import { CandidateAnalyzeResultSchema, Uuid } from '@omnirecord/contracts';
 import { NonRetryableJobError, ORCHESTRATOR_QUEUE } from '@omnirecord/queue';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { z } from 'zod';
 import { PersonasService } from '../personas/personas.service';
 import { QueueService } from '../queue/queue.service';
 import { readIngestionResult } from '../results/ingestion';
-import { readProbeResult } from '../results/probe';
+import { analyzerEnvelope, readProbeResult } from '../results/probe';
 import { ProbeResultsService } from '../results/probe.service';
+import { SwarmService } from '../swarm/swarm.service';
 import { JobsService } from './jobs.service';
 
 /**
@@ -24,7 +25,14 @@ export const JobSignalBodySchema = z.looseObject({
 export const RESULT_KEYS = {
   probe: 'results.analyzer.media.probe',
   ingestion: 'results.analyzer.ingestion.request',
+  candidate: 'results.analyzer.candidate.analyze',
 } as const;
+
+const CandidateAnalyzeMessageSchema = analyzerEnvelope(
+  'candidate.analyze',
+  CandidateAnalyzeResultSchema,
+);
+const readCandidateAnalysis = (body: unknown) => CandidateAnalyzeMessageSchema.parse(body);
 
 const SIGNAL = /^job\.(running|done|failed)\.[a-z.]+$/;
 
@@ -36,6 +44,7 @@ export class OrchestratorConsumer implements OnApplicationBootstrap {
     private readonly jobs: JobsService,
     private readonly probes: ProbeResultsService,
     private readonly personas: PersonasService,
+    private readonly swarm: SwarmService,
     @InjectPinoLogger(OrchestratorConsumer.name) private readonly logger: PinoLogger,
   ) {}
 
@@ -68,6 +77,10 @@ export class OrchestratorConsumer implements OnApplicationBootstrap {
     }
     if (routingKey === RESULT_KEYS.ingestion) {
       await this.personas.applyResult(readOrReject(readIngestionResult, body, routingKey));
+      return;
+    }
+    if (routingKey === RESULT_KEYS.candidate) {
+      await this.swarm.applyAnalysis(readOrReject(readCandidateAnalysis, body, routingKey));
       return;
     }
     this.logger.debug({ routingKey }, 'signal not handled here, acked');

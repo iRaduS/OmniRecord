@@ -158,6 +158,34 @@ export const MediaProbeResultSchema = z.discriminatedUnion('status', [
 ]);
 export type MediaProbeResult = z.infer<typeof MediaProbeResultSchema>;
 
+/**
+ * Outcome of a candidate.analyze job:
+ * - `analyzed`: `dossierKey` holds a `CandidateDossierSchema` JSON, keyframes sit next to it.
+ * - `failed`: the candidate could not be measured (unreadable video, retries exhausted).
+ */
+export const CandidateAnalyzeResultSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('analyzed'),
+    candidateId: Uuid,
+    dossierKey: z.string().min(1),
+    shots: z.int().min(1),
+    durationS: z.number().positive(),
+  }),
+  z.object({
+    status: z.literal('failed'),
+    candidateId: Uuid.optional(),
+    code: errorCode,
+    message: z.string(),
+    retryable: z.boolean(),
+  }),
+]);
+export type CandidateAnalyzeResult = z.infer<typeof CandidateAnalyzeResultSchema>;
+
+/** Payloads of the swarm jobs. The job row's `refId` names the same row. */
+export const SwarmCandidatePayloadSchema = z.object({ candidateId: Uuid });
+export const SwarmEvaluatePayloadSchema = z.object({ evaluationId: Uuid });
+export const SwarmAggregatePayloadSchema = z.object({ renderJobId: Uuid });
+
 const analyzerResult = <T extends JobType, R extends z.ZodTypeAny>(type: T, result: R) =>
   z.object({
     jobId: Uuid,
@@ -177,6 +205,7 @@ const analyzerResult = <T extends JobType, R extends z.ZodTypeAny>(type: T, resu
 export const AnalyzerResultMessageSchema = z.discriminatedUnion('type', [
   analyzerResult('media.probe', MediaProbeResultSchema),
   analyzerResult('ingestion.request', IngestionResultSchema),
+  analyzerResult('candidate.analyze', CandidateAnalyzeResultSchema),
 ]);
 export type AnalyzerResultMessage = z.infer<typeof AnalyzerResultMessageSchema>;
 

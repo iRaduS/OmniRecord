@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
+from analyzer.candidate.models import CandidateAnalyzed, CandidateAnalyzeFailed
 from analyzer.envelope import ResultMessage
 from analyzer.ingestion.models import IngestionFailed, IngestionReady, IngestionRequest
 from analyzer.ingestion.raw import RawStore
@@ -37,6 +38,7 @@ REF = UUID("3f0c5a8e-1c2d-4b7a-9a51-0d2f7a6b9e10")
 REQUEST = UUID("a6c2b1de-1f0e-4c3b-9a2d-5e6f7a8b9c0d")
 CLIP = f"orgs/{REF}/events/{REF}/clips/{REF}"
 TRACK = f"orgs/{REF}/events/{REF}/track/{REF}"
+CANDIDATE = f"orgs/{REF}/events/{REF}/renders/{REF}/candidates/{REF}"
 
 
 def message(job_type: str, result: WireModel, attempt: int = 1) -> dict:
@@ -227,6 +229,24 @@ def fixtures(tmp: Path) -> dict[str, dict]:
                 reason="too_long",
                 message="The clip is 20.0 s long; the limit is 15.25 s.",
                 probe=phone_clip().model_copy(update={"duration_s": 20.0}),
+            ),
+        ),
+        "candidate-analyze-analyzed": message(
+            "candidate.analyze",
+            CandidateAnalyzed(
+                candidate_id=REF,
+                dossier_key=f"{CANDIDATE}/analysis/dossier.json",
+                shots=74,
+                duration_s=181.2,
+            ),
+        ),
+        "candidate-analyze-failed": message(
+            "candidate.analyze",
+            CandidateAnalyzeFailed(
+                candidate_id=REF,
+                code="video_missing",
+                message="the candidate video is not in the bucket",
+                retryable=False,
             ),
         ),
         "media-probe-rejected-corrupt": message(

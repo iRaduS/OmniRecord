@@ -565,17 +565,18 @@ model Evaluation {
 model CandidateScore {
   candidateId   String   @id @map("candidate_id") @db.Uuid
   orgId         String   @map("org_id") @db.Uuid
-  feo           Int
-  absolute      Float
-  relative      Float
-  craft         Float
+  // Null when no persona gave a valid verdict (craft: when the editor pass failed).
+  feo           Int?
+  absolute      Float?
+  relative      Float?
+  craft         Float?
   rank          Int
-  criteria      Json
+  criteria      Json?
   retention     Json
-  hookRetention Float    @map("hook_retention")
+  hookRetention Float?   @map("hook_retention")
   halfLifeS     Float?   @map("half_life_s")
-  disagreement  Float
-  shareIntent   Float    @map("share_intent")
+  disagreement  Float?
+  shareIntent   Float?   @map("share_intent")
   topComments   Json     @map("top_comments")
   byPersona     Json     @map("by_persona")
   computedAt    DateTime @default(now()) @map("computed_at") @db.Timestamptz

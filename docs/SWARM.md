@@ -27,6 +27,8 @@ flowchart TB
 
 P = enabled personas (default 5), N = candidates (from OmniMix, typically 5–10), R = repeats per persona (default 1; 2–3 reduces noise).
 
+**How a run starts and moves** (`services/api/src/swarm`): when OmniMix-1 completes a render, the API starts the Swarm by itself; admins can also start it from the Renders screen ("Run the Swarm", or "Score again" on a scored render, which replaces the scores). Each candidate restarts from what is stored: no dossier → `candidate.analyze`, no timeline → `swarm.perceive`, else straight to scoring. Workers report `job.running|done|failed.<type>`, and after each settled job the API's pure `decideSwarm` picks the next step under a row lock on the render: wait, spawn the editor and persona runs once every candidate is described, aggregate once every run has settled at quorum, or stop. A run below quorum waits for the failed verdicts to be retried; the event moves to `review` once every candidate is scored.
+
 ## 2. Stage A: analysis (`services/analyzer`, job `candidate.analyze`)
 
 Input: the candidate MP4 and its EDL. When OmniMix supplies the EDL, its shots and clip ids are used directly; otherwise cuts are detected.

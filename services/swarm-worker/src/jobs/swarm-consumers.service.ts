@@ -4,11 +4,19 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common';
-import type { JobEnvelope, JobType } from '@omnirecord/contracts';
-import { NonRetryableJobError, QueueClient } from '@omnirecord/queue';
+import {
+  SwarmAggregatePayloadSchema,
+  SwarmCandidatePayloadSchema,
+  SwarmEvaluatePayloadSchema,
+  type JobEnvelope,
+  type JobType,
+} from '@omnirecord/contracts';
+import { DEFAULT_MAX_ATTEMPTS, NonRetryableJobError, QueueClient } from '@omnirecord/queue';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { WORKER_ENV, type WorkerEnv } from '../config/env';
 import { LLM_ROLES, LlmRegistry } from '../llm/registry';
+import { toJobError } from './job-errors';
+import { SwarmJobs } from './swarm-jobs.service';
 
 export const SWARM_JOB_TYPES = [
   'swarm.perceive',
@@ -18,11 +26,10 @@ export const SWARM_JOB_TYPES = [
 ] as const satisfies readonly JobType[];
 
 /**
- * Registers one consumer per swarm job type. The swarm's logic is in place (personas/evaluate,
- * editor/editor, aggregate/aggregate, swarm/pipeline for the in-memory version); the handlers
- * still need the database wiring that loads a job's rows and writes evaluations and
- * candidate_scores. Until then a job dead-letters immediately instead of retrying, so it is
- * visible in the DLQ. Handlers will map failures with toJobError (jobs/job-errors.ts).
+ * Registers one consumer per swarm job type and reports each job's lifecycle to the API's
+ * orchestrator (`job.running|done|failed.<type>` on omnirecord.events), which moves the job rows
+ * and decides the next stage. Failures go through the queue's retry policy; a failed agent run
+ * (invalid output twice, a refusal) dead-letters at once (jobs/job-errors.ts).
  */
 @Injectable()
 export class SwarmConsumersService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -31,6 +38,7 @@ export class SwarmConsumersService implements OnApplicationBootstrap, OnModuleDe
   constructor(
     @Inject(WORKER_ENV) private readonly env: WorkerEnv,
     private readonly llm: LlmRegistry,
+    private readonly jobs: SwarmJobs,
     @InjectPinoLogger(SwarmConsumersService.name) private readonly logger: PinoLogger,
   ) {
     this.queue = new QueueClient(env.RABBITMQ_URL, logger);
@@ -43,17 +51,70 @@ export class SwarmConsumersService implements OnApplicationBootstrap, OnModuleDe
       this.logger.info({ role, backendId: target.backendId, model: target.model }, 'llm role');
     }
     for (const type of SWARM_JOB_TYPES) {
-      this.queue.consumeJobs(type, (envelope) => this.notImplemented(envelope), {
+      this.queue.consumeJobs(type, (envelope) => this.run(envelope), {
         prefetch: this.env.WORKER_PREFETCH,
       });
     }
     this.logger.info({ types: SWARM_JOB_TYPES }, 'swarm consumers registered');
   }
 
-  private async notImplemented(envelope: JobEnvelope): Promise<void> {
-    throw new NonRetryableJobError(
-      `handler for ${envelope.type} is not wired to the database yet (M4)`,
-    );
+  /** One delivery: signal running, do the work, signal done or failed (final when no retry follows). */
+  async run(envelope: JobEnvelope): Promise<void> {
+    const { jobId, attempt, type } = envelope;
+    const final = attempt >= DEFAULT_MAX_ATTEMPTS;
+    await this.signal('running', type, { jobId, attempt });
+    try {
+      await this.dispatch(envelope, final);
+    } catch (err) {
+      const error = toJobError(err);
+      await this.signal('failed', type, {
+        jobId,
+        attempt,
+        error: error.message.slice(0, 2000),
+        final: final || error instanceof NonRetryableJobError,
+      });
+      throw error;
+    }
+    await this.signal('done', type, { jobId, attempt });
+  }
+
+  private async dispatch(envelope: JobEnvelope, final: boolean): Promise<void> {
+    const payload = (schema: {
+      safeParse: (v: unknown) => { success: boolean; data?: unknown };
+    }) => {
+      const parsed = schema.safeParse(envelope.payload);
+      if (!parsed.success) throw new NonRetryableJobError(`invalid ${envelope.type} payload`);
+      return parsed.data;
+    };
+    switch (envelope.type) {
+      case 'swarm.perceive': {
+        const { candidateId } = payload(SwarmCandidatePayloadSchema) as { candidateId: string };
+        return this.jobs.perceive(candidateId, final);
+      }
+      case 'swarm.editor': {
+        const { candidateId } = payload(SwarmCandidatePayloadSchema) as { candidateId: string };
+        return this.jobs.editor(candidateId);
+      }
+      case 'swarm.evaluate': {
+        const { evaluationId } = payload(SwarmEvaluatePayloadSchema) as { evaluationId: string };
+        return this.jobs.evaluate(evaluationId, envelope.attempt, final);
+      }
+      case 'swarm.aggregate': {
+        const { renderJobId } = payload(SwarmAggregatePayloadSchema) as { renderJobId: string };
+        return this.jobs.aggregate(renderJobId);
+      }
+      default:
+        throw new NonRetryableJobError(`the swarm worker does not handle ${envelope.type}`);
+    }
+  }
+
+  private async signal(kind: 'running' | 'done' | 'failed', type: JobType, body: object) {
+    try {
+      await this.queue.publishEvent(`job.${kind}.${type}`, body);
+    } catch (err) {
+      // The job row lags behind; the work itself is stored, and the next signal catches up.
+      this.logger.warn({ kind, type, err: String(err) }, 'job signal not published');
+    }
   }
 
   async onModuleDestroy(): Promise<void> {
